@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Globe, Check, X, Loader2 } from 'lucide-react';
+import { Globe, Check, X } from 'lucide-react';
 
 // --- Constants & Helpers ---
 
