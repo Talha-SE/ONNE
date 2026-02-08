@@ -1,6 +1,6 @@
-import { useEffect, useState, useRef, useCallback } from 'react';
+import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Globe, Check, X, ChevronDown, Loader2 } from 'lucide-react';
+import { Globe, ChevronDown } from 'lucide-react';
 import clsx from 'clsx';
 
 // --- Constants & Helpers ---
