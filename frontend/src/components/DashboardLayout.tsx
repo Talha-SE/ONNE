@@ -27,6 +27,7 @@ import {
   Users
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import LanguageBanner from './LanguageBanner';
 
 interface DashboardLayoutProps {
   children: ReactNode;
@@ -521,6 +522,8 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
           collapsed ? 'lg:ml-20' : 'lg:ml-[280px]'
         }`}
       >
+        <LanguageBanner />
+        
         {/* Top Header */}
         <header className="sticky top-0 z-30 h-20 bg-white/70 dark:bg-background/80 backdrop-blur-2xl border-b border-gray-200/50 dark:border-white/5 flex items-center px-4 lg:px-8 transition-all">
           

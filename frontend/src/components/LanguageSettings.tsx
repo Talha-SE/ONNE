@@ -1,205 +1,22 @@
-import { useEffect, useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Globe, Check, X, ChevronDown, Loader2, MapPin } from 'lucide-react';
 import clsx from 'clsx';
-
-// --- Constants & Helpers ---
-
-const languageOptions = [
-  { value: 'en', label: 'English' },
-  { value: 'es', label: 'Español' },
-  { value: 'fr', label: 'Français' },
-  { value: 'de', label: 'Deutsch' },
-  { value: 'it', label: 'Italiano' },
-  { value: 'pt', label: 'Português' },
-  { value: 'ru', label: 'Русский' },
-  { value: 'ja', label: '日本語' },
-  { value: 'ko', label: '한국어' },
-  { value: 'zh-CN', label: '中文 (简体)' },
-  { value: 'hi', label: 'हिन्दी' },
-  { value: 'ur', label: 'اردو' },
-  { value: 'ar', label: 'العربية' }
-];
-
-const supportedLanguageCodes = new Set(languageOptions.map((option) => option.value));
-
-const countryToLanguageMap: Record<string, string> = {
-  US: 'en', GB: 'en', CA: 'en', AU: 'en', NZ: 'en', IE: 'en', SG: 'en',
-  IN: 'hi', PK: 'ur', BD: 'hi',
-  ES: 'es', MX: 'es', AR: 'es', CL: 'es', CO: 'es', PE: 'es', VE: 'es',
-  FR: 'fr', BE: 'fr',
-  DE: 'de', AT: 'de', CH: 'de',
-  IT: 'it',
-  PT: 'pt', BR: 'pt',
-  RU: 'ru', UA: 'ru', KZ: 'ru',
-  JP: 'ja',
-  KR: 'ko',
-  CN: 'zh-CN', HK: 'zh-CN', TW: 'zh-CN', MO: 'zh-CN',
-  AE: 'ar', SA: 'ar', EG: 'ar', MA: 'ar', DZ: 'ar'
-};
-
-const normalizeLanguageCode = (code: string | undefined | null) => {
-  if (!code) return null;
-  const sanitized = code.trim().toLowerCase();
-  if (sanitized.startsWith('zh')) return 'zh-CN';
-  if (sanitized.startsWith('pt')) return 'pt';
-  if (sanitized.startsWith('en')) return 'en';
-  if (sanitized.startsWith('es')) return 'es';
-  if (sanitized.startsWith('hi')) return 'hi';
-  if (sanitized.startsWith('ur')) return 'ur';
-  if (sanitized.startsWith('ar')) return 'ar';
-  if (sanitized.startsWith('ru')) return 'ru';
-  if (sanitized.startsWith('ja')) return 'ja';
-  if (sanitized.startsWith('ko')) return 'ko';
-  if (sanitized.startsWith('fr')) return 'fr';
-  if (sanitized.startsWith('de')) return 'de';
-  if (sanitized.startsWith('it')) return 'it';
-  return sanitized;
-};
-
-const resolveLanguageFromIpwho = (geoData: any) => {
-  if (!geoData) return null;
-  const { country_code: countryCode } = geoData;
-
-  if (countryCode) {
-    const normalizedCountry = countryCode.toUpperCase();
-    const mappedLanguage = countryToLanguageMap[normalizedCountry];
-    if (mappedLanguage && supportedLanguageCodes.has(mappedLanguage)) {
-      return mappedLanguage;
-    }
-  }
-  return null;
-};
-
-const resolveLanguageFromNavigator = () => {
-  if (typeof navigator === 'undefined') return null;
-  const sources = [
-    ...(Array.isArray(navigator.languages) ? navigator.languages : []),
-    navigator.language,
-    (navigator as any).userLanguage
-  ].filter(Boolean);
-
-  for (const source of sources) {
-    const normalized = normalizeLanguageCode(source);
-    if (normalized && supportedLanguageCodes.has(normalized)) return normalized;
-  }
-  return null;
-};
+import { useLanguageDetection } from '../hooks/useLanguageDetection';
 
 // --- Component ---
 
 export default function LanguageSettings() {
-  const [selectedLanguage, setSelectedLanguage] = useState(() => {
-    try {
-      if (typeof window !== 'undefined') {
-        return localStorage.getItem('user-language') || 'en';
-      }
-    } catch (e) { console.error(e); }
-    return 'en';
-  });
-
-  const [autoDetectEnabled, setAutoDetectEnabled] = useState(() => {
-    try {
-      if (typeof window !== 'undefined') {
-        return localStorage.getItem('auto-detect-enabled') !== 'false';
-      }
-    } catch (e) { console.error(e); }
-    return true;
-  });
-
-  const [pendingLanguage, setPendingLanguage] = useState<string | null>(null);
-  const [isDetecting, setIsDetecting] = useState(false);
-
-  // Listen for external changes (e.g. from Detector)
-  useEffect(() => {
-    const handleLanguageChange = (e: CustomEvent) => {
-      setSelectedLanguage(e.detail);
-    };
-    window.addEventListener('language-change', handleLanguageChange as EventListener);
-    return () => window.removeEventListener('language-change', handleLanguageChange as EventListener);
-  }, []);
-
-  const detectLanguage = useCallback(async () => {
-    if (!autoDetectEnabled) return;
-
-    setIsDetecting(true);
-    try {
-      // 1. Try IP Geolocation
-      const response = await fetch('https://ipwho.is/');
-      if (!response.ok) throw new Error('IP detection failed');
-      
-      const data = await response.json();
-      const detectedFromIp = resolveLanguageFromIpwho(data);
-
-      if (detectedFromIp && detectedFromIp !== selectedLanguage) {
-        setPendingLanguage(detectedFromIp);
-        setIsDetecting(false);
-        return;
-      }
-
-      // 2. Fallback to Navigator if IP yielded nothing or same language
-      const detectedFromNav = resolveLanguageFromNavigator();
-      if (detectedFromNav && detectedFromNav !== selectedLanguage) {
-         // Optionally confirm for navigator too, or just auto-switch? 
-         // User asked for "using ip to identify location... make sure it is working... ask for confirmation"
-         // We will only confirm if it changes.
-         setPendingLanguage(detectedFromNav);
-      }
-
-    } catch (error) {
-      console.error('Language detection failed:', error);
-      // Fallback
-      const detectedFromNav = resolveLanguageFromNavigator();
-      if (detectedFromNav && detectedFromNav !== selectedLanguage) {
-         setPendingLanguage(detectedFromNav);
-      }
-    } finally {
-      setIsDetecting(false);
-    }
-  }, [autoDetectEnabled, selectedLanguage]);
-
-  useEffect(() => {
-    if (autoDetectEnabled) {
-      detectLanguage();
-    } else {
-      setPendingLanguage(null);
-    }
-  }, [autoDetectEnabled, detectLanguage]);
-
-  const handleManualChange = (val: string) => {
-    setSelectedLanguage(val);
-    setPendingLanguage(null);
-    localStorage.setItem('user-language', val);
-    localStorage.setItem('language-approved', 'true');
-
-    // Notify Detector
-    window.dispatchEvent(new CustomEvent('language-change', { detail: val }));
-
-    if (val === 'en') {
-        // Clear Google Translate cookie
-        document.cookie = 'googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
-        document.cookie = 'googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; domain=' + window.location.hostname;
-        window.location.reload();
-    }
-  };
-
-  const confirmLanguage = () => {
-    if (pendingLanguage) {
-      handleManualChange(pendingLanguage);
-    }
-  };
-
-  const dismissConfirmation = () => {
-    setPendingLanguage(null);
-  };
-
-  const toggleAutoDetect = () => {
-    const newState = !autoDetectEnabled;
-    setAutoDetectEnabled(newState);
-    localStorage.setItem('auto-detect-enabled', String(newState));
-    // Notify Detector
-    window.dispatchEvent(new CustomEvent('auto-detect-change', { detail: newState }));
-  };
+  const {
+    selectedLanguage,
+    autoDetectEnabled,
+    pendingLanguage,
+    isDetecting,
+    handleManualChange,
+    confirmLanguage,
+    dismissConfirmation,
+    toggleAutoDetect,
+    languageOptions
+  } = useLanguageDetection();
 
   return (
     <div className="bg-white dark:bg-slate-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden shadow-sm transition-shadow hover:shadow-md p-6">
