@@ -128,7 +128,8 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
       const token = localStorage.getItem('onne_token');
       if (!token) return;
 
-      const response = await fetch('http://localhost:3001/api/auth/guilds', {
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL;
+      const response = await fetch(`${apiUrl}/api/auth/guilds`, {
         headers: {
           'Authorization': `Bearer ${token}`,
         },

@@ -248,7 +248,8 @@ export default function Birthdays() {
     if (!selectedGuildId) return;
     setLoadingMembers(true);
     try {
-      const response = await fetch(`http://localhost:3001/api/guilds/${selectedGuildId}/members`, {
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL;
+      const response = await fetch(`${apiUrl}/api/guilds/${selectedGuildId}/members`, {
         headers: { 'Authorization': `Bearer ${localStorage.getItem('onne_token')}` }
       });
       if (response.ok) {

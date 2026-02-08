@@ -26,7 +26,7 @@ router.post('/callback', async (req, res) => {
         client_secret: config.discord.clientSecret,
         grant_type: 'authorization_code',
         code: code,
-        redirect_uri: 'http://localhost:3000/login',
+        redirect_uri: `${config.api.frontendUrl}/login`,
       }),
     });
 
