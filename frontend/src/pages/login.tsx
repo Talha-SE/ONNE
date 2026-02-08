@@ -25,7 +25,8 @@ export default function Login() {
 
   const handleOAuthCallback = async (code: string) => {
     try {
-      const response = await fetch('http://localhost:3001/api/auth/callback', {
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+      const response = await fetch(`${apiUrl}/api/auth/callback`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ code }),
@@ -47,7 +48,8 @@ export default function Login() {
 
   const handleDiscordLogin = () => {
     const clientId = '1469661728190234736';
-    const redirectUri = encodeURIComponent('http://localhost:3000/login');
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+    const redirectUri = encodeURIComponent(`${appUrl}/login`);
     const scope = encodeURIComponent('identify guilds');
     
     window.location.href = `https://discord.com/api/oauth2/authorize?client_id=${clientId}&redirect_uri=${redirectUri}&response_type=code&scope=${scope}`;
