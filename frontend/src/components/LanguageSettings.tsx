@@ -49,7 +49,7 @@ export default function LanguageSettings() {
       </div>
 
       <div className="space-y-4">
-        <div className="flex flex-col sm:flex-row gap-4 items-center">
+        <div className="flex flex-col sm:flex-row gap-4 items-end">
             <div className="w-full sm:w-1/2">
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                     Current Language
@@ -70,14 +70,14 @@ export default function LanguageSettings() {
                 </div>
             </div>
 
-            <div className="w-full sm:w-1/2">
+            <div className="w-full sm:w-1/2 h-[46px] flex items-center">
                {isDetecting ? (
-                 <div className="flex items-center gap-2 p-3 rounded-lg bg-gray-50 dark:bg-slate-900/50 border border-gray-100 dark:border-gray-700">
+                 <div className="w-full flex items-center gap-2 p-3 rounded-lg bg-gray-50 dark:bg-slate-900/50 border border-gray-100 dark:border-gray-700">
                     <Loader2 className="w-4 h-4 animate-spin text-indigo-500" />
                     <span className="text-sm text-gray-500 dark:text-gray-400">Detecting location...</span>
                  </div>
                ) : autoDetectEnabled && (
-                 <div className="flex items-center gap-2 p-3 rounded-lg bg-gray-50 dark:bg-slate-900/50 border border-gray-100 dark:border-gray-700">
+                 <div className="w-full flex items-center gap-2 p-3 rounded-lg bg-gray-50 dark:bg-slate-900/50 border border-gray-100 dark:border-gray-700">
                     <div className="w-2 h-2 rounded-full bg-green-500" />
                     <span className="text-sm text-gray-600 dark:text-gray-400">
                         Location-based detection active
