@@ -209,4 +209,16 @@ vercel logs
 
 # View environment variables
 vercel env ls
+
+### Nginx Management (Backend)
+
+```bash
+# Edit your specific config
+sudo nano /etc/nginx/sites-available/onne-api
+
+# Test configuration for errors
+sudo nginx -t
+
+# Restart Nginx to apply changes
+sudo systemctl restart nginx
 ```
