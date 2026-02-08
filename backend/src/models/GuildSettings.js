@@ -1,0 +1,173 @@
+import mongoose from 'mongoose';
+
+const guildSettingsSchema = new mongoose.Schema({
+  guildId: {
+    type: String,
+    required: true,
+    unique: true,
+    index: true,
+  },
+  // Welcome settings
+  welcomeEnabled: {
+    type: Boolean,
+    default: false,
+  },
+  aiWelcomeEnabled: {
+    type: Boolean,
+    default: false,
+  },
+  welcomeChannelId: String,
+  welcomeMessage: {
+    type: String,
+    default: 'Welcome {user} to {server}! You are member #{memberCount}',
+  },
+  welcomeVariants: [{
+    message: String,
+    weight: { type: Number, default: 50 }, // For A/B testing
+    sentCount: { type: Number, default: 0 },
+    metrics: {
+      d1: { type: Number, default: 0 },
+      d7: { type: Number, default: 0 },
+      d30: { type: Number, default: 0 },
+      sampleSize: { type: Number, default: 0 }
+    }
+  }],
+  // DM Welcome
+  dmWelcomeEnabled: {
+    type: Boolean,
+    default: false,
+  },
+  dmWelcomeMessage: {
+    type: String,
+    default: 'Welcome to the server! Please read the rules.',
+  },
+  // Captcha Verification
+  captchaEnabled: {
+    type: Boolean,
+    default: false,
+  },
+  captchaVerifiedRoleId: String, // Role to give after successful verification
+  onboardingChecklist: [{
+    task: String,
+    link: String,
+  }],
+  
+  // Goodbye settings
+  goodbyeEnabled: {
+    type: Boolean,
+    default: false,
+  },
+  goodbyeChannelId: String,
+  goodbyeMessage: {
+    type: String,
+    default: 'Goodbye {user}! We will miss you.',
+  },
+
+  // Auto-roles
+  autoRoles: [{
+    type: String,
+  }],
+  roleWorkflowsEnabled: {
+    type: Boolean,
+    default: false,
+  },
+  roleWorkflows: [{
+    name: String,
+    trigger: {
+      type: { type: String, enum: ['join', 'message', 'reaction'] },
+      value: String // channelId, emoji, amount, etc.
+    },
+    actions: [{
+      type: { type: String, enum: ['add_role', 'remove_role', 'send_message'] },
+      value: String // roleId, message content
+    }],
+    enabled: { type: Boolean, default: true }
+  }],
+  
+  // Moderation settings
+  moderation: {
+    moderationScope: {
+      type: String,
+      enum: ['all', 'selected'],
+      default: 'all'
+    },
+    monitoredChannels: [{
+      type: String
+    }],
+    toxicity: {
+      enabled: { type: Boolean, default: false },
+      threshold: { type: Number, default: 0.8 }, // 0.0 to 1.0
+      action: { type: String, enum: ['delete', 'warn', 'timeout', 'ban'], default: 'delete' },
+      autoTimeoutDuration: { type: Number, default: 60 } // Minutes
+    },
+    imageAnalysis: {
+      enabled: { type: Boolean, default: false },
+      threshold: { type: Number, default: 0.8 }, // 0.0 to 1.0
+      action: { type: String, enum: ['delete', 'warn', 'timeout', 'ban'], default: 'delete' },
+      autoTimeoutDuration: { type: Number, default: 60 } // Minutes
+    },
+    antiRaid: {
+      enabled: { type: Boolean, default: false },
+      joinThreshold: { type: Number, default: 10 }, // Joins per minute
+      action: { type: String, enum: ['lockdown', 'kick', 'ban', 'verify'], default: 'lockdown' },
+      accountAgeDays: { type: Number, default: 7 }, // Min account age in days
+      lockdownDuration: { type: Number, default: 30 }, // Minutes
+      notifyStaff: { type: Boolean, default: true }
+    },
+    antiSpam: {
+      enabled: { type: Boolean, default: false },
+      maxMentions: { type: Number, default: 5 },
+      maxLinks: { type: Number, default: 3 },
+      action: { type: String, enum: ['delete', 'warn', 'timeout', 'ban'], default: 'warn' }
+    },
+    antiLink: {
+      enabled: { type: Boolean, default: false },
+      allowedDomains: [{ type: String }],
+      action: { type: String, enum: ['delete', 'warn', 'timeout', 'ban'], default: 'delete' }
+    },
+    badWords: {
+      enabled: { type: Boolean, default: false },
+      words: [{ type: String }],
+      action: { type: String, enum: ['delete', 'warn', 'timeout', 'ban'], default: 'delete' }
+    },
+    birthdays: {
+      enabled: { type: Boolean, default: false },
+      channelId: String,
+      roleId: String,
+      message: {
+        type: String,
+        default: 'Happy Birthday {user}! 🎂 Hope you have an amazing day!',
+      },
+      time: { type: String, default: '09:00' },
+      mentionRole: { type: Boolean, default: false }
+    },
+    translation: {
+      enabled: { type: Boolean, default: false },
+      targetLanguages: { type: [String], default: ['English'] },
+      model: { type: String, enum: ['small', 'medium', 'large'], default: 'small' },
+      channels: [{ type: String }], // empty means all if scope is all, but better to follow moderation pattern
+      scope: { type: String, enum: ['all', 'selected'], default: 'selected' }
+    }
+  },
+  modLogChannelId: String,
+  // Premium features
+  premium: {
+    type: Boolean,
+    default: false,
+  },
+  createdAt: {
+    type: Date,
+    default: Date.now,
+  },
+  updatedAt: {
+    type: Date,
+    default: Date.now,
+  },
+});
+
+guildSettingsSchema.pre('save', function(next) {
+  this.updatedAt = new Date();
+  next();
+});
+
+export const GuildSettings = mongoose.model('GuildSettings', guildSettingsSchema);

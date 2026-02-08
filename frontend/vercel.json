@@ -1,0 +1,13 @@
+{
+  "$schema": "https://schema.vercel.com/project.json",
+  "framework": "nextjs",
+  "buildCommand": "npm run build",
+  "devCommand": "npm run dev",
+  "installCommand": "npm install",
+  "env": {
+    "NEXT_PUBLIC_API_URL": {
+      "description": "URL of the backend API",
+      "value": "https://your-api-domain.com"
+    }
+  }
+}

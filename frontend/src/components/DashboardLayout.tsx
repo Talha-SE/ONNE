@@ -1,0 +1,620 @@
+import { ReactNode, useState, useEffect } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/router';
+import { 
+  Home, 
+  Settings, 
+  BarChart3, 
+  Shield, 
+  Megaphone,
+  UserCog,
+  X,
+  Moon,
+  Sun,
+  Sparkles,
+  ChevronLeft,
+  LogOut,
+  ChevronDown,
+  Search,
+  Check,
+  Plus,
+  Menu,
+  MessageSquare,
+  Cake,
+  BarChart2,
+  Languages,
+  MessageSquarePlus,
+  Users
+} from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+
+interface DashboardLayoutProps {
+  children: ReactNode;
+}
+
+const navigationGroups = [
+  {
+    title: 'Overview',
+    items: [
+      { name: 'Dashboard', href: '/dashboard', icon: Home },
+      { name: 'Analytics', href: '/dashboard/analytics', icon: BarChart3 },
+    ]
+  },
+  {
+    title: 'Management',
+    items: [
+      { name: 'Moderation', href: '/dashboard/moderation', icon: Shield },
+      { name: 'Welcome', href: '/dashboard/welcome', icon: MessageSquare },
+      { name: 'Roles', href: '/dashboard/roles', icon: UserCog },
+      { name: 'Maintenance', href: '/dashboard/maintenance', icon: Sparkles },
+      { name: 'Members & Bots', href: '/dashboard/members', icon: Users },
+    ]
+  },
+  {
+    title: 'Utilities',
+    items: [
+      { name: 'AI Translation', href: '/dashboard/translation', icon: Languages },
+      { name: 'Announcements', href: '/dashboard/announcements', icon: Megaphone },
+      { name: 'Polls', href: '/dashboard/polls', icon: BarChart2 },
+    ]
+  },
+  {
+    title: 'Games & Fun',
+    items: [
+      { name: 'Birthdays', href: '/dashboard/birthdays', icon: Cake },
+    ]
+  },
+  {
+    title: 'System',
+    items: [
+      { name: 'Feedback & Request', href: '/dashboard/feedback', icon: MessageSquarePlus },
+      { name: 'Settings', href: '/dashboard/settings', icon: Settings },
+    ]
+  }
+];
+
+export default function DashboardLayout({ children }: DashboardLayoutProps) {
+  const router = useRouter();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  const [darkMode, setDarkMode] = useState(false);
+  const [user, setUser] = useState<any>(null);
+  const [guilds, setGuilds] = useState<any[]>([]);
+  const [selectedGuildId, setSelectedGuildId] = useState<string | null>(null);
+  const [loadingGuilds, setLoadingGuilds] = useState(true);
+  const [isMobile, setIsMobile] = useState(false);
+  const [serverDropdownOpen, setServerDropdownOpen] = useState(false);
+  const [serverSearchQuery, setServerSearchQuery] = useState('');
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      const target = event.target as HTMLElement;
+      if (!target.closest('.server-selector-dropdown') && !target.closest('.server-selector-trigger')) {
+        setServerDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  useEffect(() => {
+    const checkMobile = () => {
+      setIsMobile(window.innerWidth < 1024);
+    };
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
+  }, []);
+
+  useEffect(() => {
+    const userData = localStorage.getItem('onne_user');
+    if (userData) {
+      setUser(JSON.parse(userData));
+    }
+    
+    // Load selected guild from localStorage
+    const savedGuildId = localStorage.getItem('onne_selected_guild');
+    if (savedGuildId) {
+      setSelectedGuildId(savedGuildId);
+    }
+    
+    fetchGuilds();
+  }, []);
+
+  const fetchGuilds = async () => {
+    try {
+      const token = localStorage.getItem('onne_token');
+      if (!token) return;
+
+      const response = await fetch('http://localhost:3001/api/auth/guilds', {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        setGuilds(data.guilds || []);
+        
+        // Auto-select first guild if none selected
+        const currentSelectedGuild = localStorage.getItem('onne_selected_guild');
+        if (data.guilds.length > 0 && !currentSelectedGuild) {
+          selectGuild(data.guilds[0].id);
+        }
+      }
+    } catch (error) {
+      console.error('Failed to fetch guilds:', error);
+    } finally {
+      setLoadingGuilds(false);
+    }
+  };
+
+  const selectGuild = (guildId: string) => {
+    setSelectedGuildId(guildId);
+    localStorage.setItem('onne_selected_guild', guildId);
+    window.dispatchEvent(new CustomEvent('guildChanged', { detail: { guildId } }));
+  };
+
+  const handleAddBot = () => {
+    const clientId = '1469661728190234736';
+    const permissions = '8'; // Administrator
+    const inviteUrl = `https://discord.com/api/oauth2/authorize?client_id=${clientId}&permissions=${permissions}&scope=bot`;
+    window.open(inviteUrl, '_blank');
+  };
+
+  const toggleDarkMode = async (e?: React.MouseEvent) => {
+    // 1. Get click coordinates for the circle center
+    const x = e?.clientX ?? window.innerWidth / 2;
+    const y = e?.clientY ?? window.innerHeight / 2;
+
+    // 2. Calculate the radius to the furthest corner
+    const endRadius = Math.hypot(
+      Math.max(x, window.innerWidth - x),
+      Math.max(y, window.innerHeight - y)
+    );
+
+    // 3. Check if View Transitions are supported
+    if (!(document as any).startViewTransition) {
+      setDarkMode(!darkMode);
+      if (document.documentElement.classList.contains('dark')) {
+        document.documentElement.classList.remove('dark');
+        localStorage.setItem('theme', 'light');
+      } else {
+        document.documentElement.classList.add('dark');
+        localStorage.setItem('theme', 'dark');
+      }
+      return;
+    }
+
+    // 4. Start the transition
+    const transition = (document as any).startViewTransition(() => {
+      setDarkMode(!darkMode);
+      if (document.documentElement.classList.contains('dark')) {
+        document.documentElement.classList.remove('dark');
+        localStorage.setItem('theme', 'light');
+      } else {
+        document.documentElement.classList.add('dark');
+        localStorage.setItem('theme', 'dark');
+      }
+    });
+
+    // 5. Animate the circular clip-path
+    await transition.ready;
+    
+    // Animate the "new" view (the incoming theme)
+    document.documentElement.animate(
+      {
+        clipPath: [
+          `circle(0px at ${x}px ${y}px)`,
+          `circle(${endRadius}px at ${x}px ${y}px)`,
+        ],
+      },
+      {
+        duration: 500,
+        easing: "ease-in-out",
+        pseudoElement: "::view-transition-new(root)",
+      }
+    );
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem('onne_token');
+    localStorage.removeItem('onne_user');
+    router.push('/login');
+  };
+
+  return (
+    <div className="min-h-screen bg-background transition-colors duration-500 overflow-x-hidden">
+      {/* Background Gradients */}
+      <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden">
+        <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-primary/10 dark:bg-primary/5 rounded-full blur-[120px] animate-pulse" />
+        <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] bg-indigo-500/10 dark:bg-indigo-600/5 rounded-full blur-[120px] animate-pulse" style={{ animationDelay: '2s' }} />
+        <div className="absolute top-[20%] right-[10%] w-[30%] h-[30%] bg-violet-500/5 dark:bg-violet-600/5 rounded-full blur-[100px]" />
+      </div>
+
+      {/* Grid Pattern */}
+      <div className="fixed inset-0 z-0 pointer-events-none opacity-[0.03] dark:opacity-[0.05]" 
+           style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg stroke='%23475569' stroke-width='1'%3E%3Cpath d='M36 34v-1h1v1h-1zm1 0h1v1h-1v-1zm-1 0h-1v1h1v-1zm10-10v1h1v-1h-1zm1 0h1v1h-1v-1zm-1 0h-1v1h1v-1zM24 24v1h1v-1h-1zm1 0h1v1h-1v-1zm-1 0h-1v1h1v-1zM12 34v1h1v-1h-1zm1 0h1v1h-1v-1zm-1 0h-1v1h1v-1zM24 12v1h1v-1h-1zm1 0h1v1h-1v-1zm-1 0h-1v1h1v-1zM36 12v1h1v-1h-1zm1 0h1v1h-1v-1zm-1 0h-1v1h1v-1zM48 24v1h1v-1h-1zm1 0h1v1h-1v-1zm-1 0h-1v1h1v-1zM12 12v1h1v-1h-1zm1 0h1v1h-1v-1zm-1 0h-1v1h1v-1zM12 48v1h1v-1h-1zm1 0h1v1h-1v-1zm-1 0h-1v1h1v-1zM24 36v1h1v-1h-1zm1 0h1v1h-1v-1zm-1 0h-1v1h1v-1zM36 48v1h1v-1h-1zm1 0h1v1h-1v-1zm-1 0h-1v1h1v-1zM48 48v1h1v-1h-1zm1 0h1v1h-1v-1zm-1 0h-1v1h1v-1z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")` }} />
+
+      {/* Mobile Sidebar Backdrop */}
+      <AnimatePresence>
+        {sidebarOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setSidebarOpen(false)}
+            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 lg:hidden"
+          />
+        )}
+      </AnimatePresence>
+
+      {/* Sidebar */}
+      <motion.aside
+        initial={false}
+        animate={{
+          width: isMobile ? '280px' : (collapsed ? '80px' : '280px'),
+          x: isMobile ? (sidebarOpen ? 0 : -280) : 0,
+        }}
+        transition={{ 
+          type: "spring", 
+          stiffness: 400, 
+          damping: 40,
+        }}
+        className={`fixed left-0 top-0 bottom-0 bg-background/70 backdrop-blur-2xl border-r border-border/50 dark:border-white/5 z-50 shadow-2xl lg:shadow-none`}
+      >
+        {/* Collapse Toggle Button */}
+        {!isMobile && (
+          <button
+            onClick={() => setCollapsed(!collapsed)}
+            className="absolute -right-3 top-24 z-[60] flex items-center justify-center w-6 h-6 rounded-full bg-card border border-border/50 dark:border-white/10 shadow-md text-muted-foreground hover:text-primary transition-all duration-200 group"
+          >
+            <ChevronLeft className={`w-3.5 h-3.5 transition-transform duration-300 ${collapsed ? 'rotate-180' : ''}`} />
+          </button>
+        )}
+        <div className="flex flex-col h-full">
+          {/* Logo Section */}
+          <div className="flex items-center justify-between h-20 px-6">
+            <Link href="/" className="flex items-center space-x-3 overflow-hidden group">
+              <div className="relative flex-shrink-0 transition-transform duration-300 group-hover:scale-110">
+                <div className="absolute inset-0 bg-blue-500 blur-xl opacity-20 rounded-full group-hover:opacity-40 transition-opacity"></div>
+                <Sparkles className="relative w-8 h-8 text-blue-600 dark:text-blue-400 drop-shadow-[0_0_8px_rgba(37,99,235,0.3)]" />
+              </div>
+              
+              <AnimatePresence>
+                {(!collapsed || isMobile) && (
+                  <motion.span
+                    initial={{ opacity: 0, x: -10 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -10 }}
+                    className="notranslate text-xl font-black tracking-tight bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 dark:from-blue-400 dark:via-indigo-400 dark:to-violet-400 bg-clip-text text-transparent whitespace-nowrap"
+                  >
+                    ONNE
+                  </motion.span>
+                )}
+              </AnimatePresence>
+            </Link>
+
+            <div className="flex items-center gap-2">
+               {/* Mobile Close Button */}
+               <button
+                onClick={() => setSidebarOpen(false)}
+                className="lg:hidden p-2 rounded-xl hover:bg-gray-100 dark:hover:bg-white/5 text-gray-500 transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+          </div>
+
+          {/* Scrollable Content */}
+          <div className="flex-1 flex flex-col min-h-0">
+            
+            {/* Server Selector Section - Fixed at top of scrollable area but sticky/separate */}
+            <div className="px-4 mb-2 relative z-20">
+              {(!collapsed || isMobile) && (
+                <div className="flex items-center justify-between mb-2 px-2">
+                  <h3 className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em]">
+                    Current Server
+                  </h3>
+                </div>
+              )}
+
+              {loadingGuilds ? (
+                 <div className="h-14 bg-gray-100 dark:bg-white/5 rounded-xl animate-pulse" />
+              ) : (
+                <>
+                  <button
+                    onClick={() => setServerDropdownOpen(!serverDropdownOpen)}
+                    className={`server-selector-trigger w-full flex items-center p-2 rounded-xl border border-border/50 dark:border-white/10 transition-all duration-200 ${
+                      serverDropdownOpen 
+                        ? 'bg-primary/10 ring-2 ring-primary/20' 
+                        : 'bg-card hover:bg-muted/50 dark:bg-white/5 dark:hover:bg-white/10'
+                    } ${(collapsed && !isMobile) ? 'justify-center' : ''}`}
+                  >
+                    {/* Selected Guild Icon */}
+                    <div className="relative flex-shrink-0">
+                       {(guilds.find(g => g.id === selectedGuildId) || guilds[0])?.icon ? (
+                         <img
+                           src={(guilds.find(g => g.id === selectedGuildId) || guilds[0])?.icon}
+                           alt="Server Icon"
+                           className="w-9 h-9 rounded-lg object-cover"
+                         />
+                       ) : (
+                         <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white font-bold text-sm">
+                           {(guilds.find(g => g.id === selectedGuildId) || guilds[0])?.name.charAt(0).toUpperCase() || 'S'}
+                         </div>
+                       )}
+                       <div className="absolute -bottom-1 -right-1 w-3.5 h-3.5 bg-green-500 border-2 border-white dark:border-background rounded-full" />
+                    </div>
+
+                    {(!collapsed || isMobile) && (
+                      <div className="ml-3 flex-1 text-left min-w-0">
+                        <p className="text-sm font-bold text-gray-900 dark:text-white truncate">
+                          {(guilds.find(g => g.id === selectedGuildId) || guilds[0])?.name || 'Select Server'}
+                        </p>
+                        <p className="text-[10px] text-gray-500 font-medium truncate">
+                           Free Plan
+                        </p>
+                      </div>
+                    )}
+
+                    {(!collapsed || isMobile) && (
+                       <ChevronDown className={`w-4 h-4 text-gray-400 transition-transform duration-300 ${serverDropdownOpen ? 'rotate-180' : ''}`} />
+                    )}
+                  </button>
+
+                  <AnimatePresence>
+                    {serverDropdownOpen && (
+                      <motion.div
+                        initial={{ opacity: 0, y: 8, scale: 0.95 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: 8, scale: 0.95 }}
+                        transition={{ duration: 0.2 }}
+                        className={`server-selector-dropdown absolute z-50 w-[280px] p-2 bg-card border border-border/50 dark:border-white/10 rounded-2xl shadow-2xl shadow-black/50 ${
+                          (collapsed && !isMobile) 
+                            ? 'left-full top-0 ml-4' 
+                            : 'top-full left-0 mt-2 w-full'
+                        }`}
+                      >
+                         {/* Search */}
+                         <div className="px-2 pt-2 pb-2">
+                           <div className="relative">
+                             <Search className="absolute left-3 top-2.5 w-4 h-4 text-muted-foreground" />
+                             <input 
+                               type="text" 
+                               placeholder="Find a server..."
+                               value={serverSearchQuery}
+                               onChange={(e) => setServerSearchQuery(e.target.value)}
+                               className="w-full pl-9 pr-4 py-2 bg-muted/50 dark:bg-background border border-transparent focus:border-primary/50 rounded-xl text-sm outline-none text-foreground placeholder-muted-foreground"
+                               autoFocus
+                             />
+                           </div>
+                         </div>
+
+                         {/* List */}
+                         <div className="max-h-60 overflow-y-auto custom-scrollbar my-2 space-y-1 px-1">
+                            {guilds.filter(g => g.name.toLowerCase().includes(serverSearchQuery.toLowerCase())).length > 0 ? (
+                              guilds.filter(g => g.name.toLowerCase().includes(serverSearchQuery.toLowerCase())).map(guild => (
+                                <button
+                                  key={guild.id}
+                                  onClick={() => {
+                                    selectGuild(guild.id);
+                                    setServerDropdownOpen(false);
+                                  }}
+                                  className={`w-full flex items-center p-2 rounded-xl transition-colors ${
+                                    selectedGuildId === guild.id 
+                                      ? 'bg-blue-50 dark:bg-blue-500/10' 
+                                      : 'hover:bg-gray-50 dark:hover:bg-white/5'
+                                  }`}
+                                >
+                                  {guild.icon ? (
+                                    <img src={guild.icon} alt={guild.name} className="w-8 h-8 rounded-lg object-cover mr-3" />
+                                  ) : (
+                                    <div className="w-8 h-8 rounded-lg bg-gray-200 dark:bg-gray-700 flex items-center justify-center text-xs font-bold mr-3 text-gray-500 dark:text-gray-300">
+                                      {guild.name.charAt(0).toUpperCase()}
+                                    </div>
+                                  )}
+                                  <div className="flex-1 text-left truncate">
+                                     <div className={`text-sm font-bold truncate ${selectedGuildId === guild.id ? 'text-blue-600 dark:text-blue-400' : 'text-gray-700 dark:text-gray-300'}`}>
+                                       {guild.name}
+                                     </div>
+                                  </div>
+                                  {selectedGuildId === guild.id && <Check className="w-4 h-4 text-blue-500 ml-2" />}
+                                </button>
+                              ))
+                            ) : (
+                               <div className="py-8 text-center text-xs text-gray-500">
+                                 No servers found.
+                               </div>
+                            )}
+                         </div>
+
+                         {/* Footer */}
+                         <div className="pt-2 border-t border-gray-100 dark:border-white/5">
+                            <button
+                              onClick={handleAddBot}
+                              className="w-full flex items-center justify-center space-x-2 p-2 rounded-xl bg-gray-50 dark:bg-white/5 hover:bg-gray-100 dark:hover:bg-white/10 text-gray-600 dark:text-gray-400 transition-colors text-xs font-bold uppercase tracking-wider"
+                            >
+                               <Plus className="w-4 h-4" />
+                               <span>Add New Server</span>
+                            </button>
+                         </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </>
+              )}
+            </div>
+
+            <div className="flex-1 overflow-y-auto overflow-x-hidden custom-scrollbar py-2">
+            
+            {/* Navigation Groups */}
+
+            {/* Navigation Groups */}
+            {selectedGuildId && (
+              <nav className="px-4 space-y-6">
+                <div className="h-px bg-gray-100 dark:bg-white/5 mx-2" />
+                {navigationGroups.map((group) => (
+                  <div key={group.title} className="space-y-1">
+                    {(!collapsed || isMobile) && (
+                      <h3 className="px-3 mb-2 text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em]">
+                        {group.title}
+                      </h3>
+                    )}
+                    <div className="space-y-0.5">
+                      {group.items.map((item) => {
+                        const isActive = router.pathname === item.href;
+                        return (
+                          <Link
+                            key={item.name}
+                            href={item.href}
+                            className={`group relative flex items-center px-3 py-2.5 rounded-xl transition-all duration-200 ${
+                              isActive
+                                ? 'bg-primary/10 text-primary font-bold'
+                                : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
+                            } ${(collapsed && !isMobile) ? 'justify-center' : ''}`}
+                            title={(collapsed && !isMobile) ? item.name : undefined}
+                          >
+                            <item.icon className={`relative z-10 w-5 h-5 transition-transform duration-200 ${
+                              isActive ? 'scale-110' : 'group-hover:scale-110'
+                            }`} />
+                            
+                            <AnimatePresence>
+                              {(!collapsed || isMobile) && (
+                                <motion.span
+                                  initial={{ opacity: 0, x: -10 }}
+                                  animate={{ opacity: 1, x: 0 }}
+                                  exit={{ opacity: 0, x: -10 }}
+                                  className="relative z-10 ml-3 text-sm"
+                                >
+                                  {item.name}
+                                </motion.span>
+                              )}
+                            </AnimatePresence>
+
+                            {isActive && (
+                              <motion.div
+                                layoutId="activeIndicator"
+                                className="absolute right-2 w-1.5 h-1.5 bg-blue-500 rounded-full shadow-[0_0_8px_rgba(59,130,246,0.5)]"
+                                transition={{ type: "spring", stiffness: 300, damping: 30 }}
+                              />
+                            )}
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </nav>
+            )}
+            </div>
+          </div>
+
+          {/* Footer Actions - Removed logout and collapse (moved to border) */}
+        </div>
+      </motion.aside>
+
+      {/* Main Content Area */}
+      <div
+        className={`transition-all duration-300 ${
+          collapsed ? 'lg:ml-20' : 'lg:ml-[280px]'
+        }`}
+      >
+        {/* Top Header */}
+        <header className="sticky top-0 z-30 h-20 bg-white/70 dark:bg-background/80 backdrop-blur-2xl border-b border-gray-200/50 dark:border-white/5 flex items-center px-4 lg:px-8 transition-all">
+          
+          {/* Mobile Menu Trigger */}
+          <button
+            onClick={() => setSidebarOpen(true)}
+            className="lg:hidden p-2.5 -ml-2 mr-4 text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-white/5 rounded-xl transition-colors"
+          >
+            <Menu className="w-6 h-6" />
+          </button>
+
+          <div className="flex-1 max-w-xl">
+             <div className="relative group hidden md:block">
+               <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                 <svg className="w-4 h-4 text-gray-400 group-focus-within:text-blue-500 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                 </svg>
+               </div>
+               <input 
+                 type="text" 
+                 placeholder="Search for anything..." 
+                 className="w-full pl-11 pr-4 py-2.5 bg-gray-100/50 dark:bg-white/5 border border-transparent focus:border-blue-500/20 focus:bg-white dark:focus:bg-white/10 rounded-2xl text-sm transition-all outline-none text-gray-700 dark:text-gray-200 placeholder-gray-400 dark:placeholder-gray-500 shadow-sm focus:shadow-md"
+               />
+             </div>
+          </div>
+
+          <div className="flex items-center gap-4 ml-auto">
+            {/* Theme Toggle in Header */}
+            <button
+              onClick={toggleDarkMode}
+              className="relative p-2.5 rounded-xl bg-gray-100/50 dark:bg-white/5 border border-gray-200/50 dark:border-white/5 text-gray-600 dark:text-gray-400 hover:bg-white dark:hover:bg-white/10 hover:shadow-lg transition-all duration-300 group overflow-hidden"
+              title={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            >
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={darkMode ? 'dark' : 'light'}
+                  initial={{ y: 20, opacity: 0, rotate: 45 }}
+                  animate={{ y: 0, opacity: 1, rotate: 0 }}
+                  exit={{ y: -20, opacity: 0, rotate: -45 }}
+                  transition={{ duration: 0.3, ease: "backOut" }}
+                  className="relative z-10"
+                >
+                  {darkMode ? (
+                    <Sun className="w-5 h-5 text-amber-500 fill-amber-500/20" />
+                  ) : (
+                    <Moon className="w-5 h-5 text-indigo-600 fill-indigo-600/10" />
+                  )}
+                </motion.div>
+              </AnimatePresence>
+              
+              {/* Background Glow Effect */}
+              <div className={`absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 blur-xl -z-0 ${
+                darkMode ? 'bg-amber-500/20' : 'bg-indigo-500/20'
+              }`} />
+            </button>
+
+            {user && (
+              <>
+                <div className="flex items-center gap-3 px-4 py-1.5 rounded-2xl bg-gray-50 dark:bg-white/5 border border-gray-100 dark:border-white/5">
+                  <div className="flex flex-col items-end hidden sm:flex">
+                    <span className="text-sm font-bold text-gray-900 dark:text-white leading-none">
+                      {user.username}
+                    </span>
+                    <span className="text-[10px] text-blue-600 dark:text-blue-400 font-bold uppercase tracking-wider mt-1">
+                      Administrator
+                    </span>
+                  </div>
+                  <div className="relative">
+                    <img 
+                      src={user.avatar || `https://cdn.discordapp.com/embed/avatars/0.png`}
+                      alt={user.username}
+                      className="w-9 h-9 rounded-xl object-cover ring-2 ring-white dark:ring-card shadow-sm"
+                    />
+                    <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-green-500 border-2 border-white dark:border-background rounded-full"></div>
+                  </div>
+                </div>
+                
+                <button
+                  onClick={handleLogout}
+                  className="p-2.5 rounded-xl bg-red-50 dark:bg-red-400/10 text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-400/20 transition-all duration-200 border border-red-100/50 dark:border-red-400/10"
+                  title="Logout"
+                >
+                  <LogOut className="w-5 h-5" />
+                </button>
+              </>
+            )}
+          </div>
+        </header>
+
+        {/* Page Content */}
+        <main className="p-8 animate-fade-in max-w-7xl mx-auto">
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,140 @@
+import { Router } from 'express';
+import jwt from 'jsonwebtoken';
+import fetch from 'node-fetch';
+import { getClient } from '../../bot/index.js';
+import { config } from '../../config/config.js';
+
+const router = Router();
+
+// Discord OAuth callback
+router.post('/callback', async (req, res) => {
+  const { code } = req.body;
+
+  if (!code) {
+    return res.status(400).json({ error: 'No code provided' });
+  }
+
+  try {
+    // Exchange code for access token
+    const tokenResponse = await fetch('https://discord.com/api/oauth2/token', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body: new URLSearchParams({
+        client_id: config.discord.clientId,
+        client_secret: config.discord.clientSecret,
+        grant_type: 'authorization_code',
+        code: code,
+        redirect_uri: 'http://localhost:3000/login',
+      }),
+    });
+
+    const tokenData = await tokenResponse.json();
+
+    if (!tokenData.access_token) {
+      return res.status(400).json({ error: 'Failed to get access token' });
+    }
+
+    // Get user info
+    const userResponse = await fetch('https://discord.com/api/users/@me', {
+      headers: {
+        Authorization: `Bearer ${tokenData.access_token}`,
+      },
+    });
+
+    const userData = await userResponse.json();
+
+    // Get user's guilds
+    const guildsResponse = await fetch('https://discord.com/api/users/@me/guilds', {
+      headers: {
+        Authorization: `Bearer ${tokenData.access_token}`,
+      },
+    });
+
+    const userGuilds = await guildsResponse.json();
+
+    // Create JWT token
+    const token = jwt.sign(
+      {
+        id: userData.id,
+        username: userData.username,
+        discriminator: userData.discriminator,
+        avatar: userData.avatar,
+        guilds: userGuilds.map(g => g.id),
+      },
+      config.jwt.secret,
+      { expiresIn: '7d' }
+    );
+
+    res.json({
+      token,
+      user: {
+        id: userData.id,
+        username: userData.username,
+        discriminator: userData.discriminator,
+        avatar: `https://cdn.discordapp.com/avatars/${userData.id}/${userData.avatar}.png`,
+      },
+    });
+  } catch (error) {
+    console.error('OAuth error:', error);
+    res.status(500).json({ error: 'Authentication failed' });
+  }
+});
+
+// Get mutual guilds (where both user and bot are present)
+router.get('/guilds', async (req, res) => {
+  try {
+    const authHeader = req.headers.authorization;
+    
+    if (!authHeader) {
+      return res.status(401).json({ error: 'No token provided' });
+    }
+
+    const token = authHeader.replace('Bearer ', '');
+    const decoded = jwt.verify(token, config.jwt.secret);
+    
+    const client = getClient();
+    const userGuildIds = decoded.guilds || [];
+    
+    // Get mutual guilds (where both user and bot are present)
+    const mutualGuilds = [];
+    
+    for (const guildId of userGuildIds) {
+      const guild = client.guilds.cache.get(guildId);
+      if (guild) {
+        mutualGuilds.push({
+          id: guild.id,
+          name: guild.name,
+          icon: guild.iconURL(),
+          memberCount: guild.memberCount,
+        });
+      }
+    }
+
+    res.json({ guilds: mutualGuilds });
+  } catch (error) {
+    console.error('Error fetching guilds:', error);
+    res.status(500).json({ error: 'Failed to fetch guilds' });
+  }
+});
+
+// Verify JWT token
+router.get('/me', (req, res) => {
+  const authHeader = req.headers.authorization;
+  
+  if (!authHeader) {
+    return res.status(401).json({ error: 'No token provided' });
+  }
+
+  const token = authHeader.replace('Bearer ', '');
+
+  try {
+    const decoded = jwt.verify(token, config.jwt.secret);
+    res.json({ authenticated: true, user: decoded });
+  } catch (error) {
+    res.status(401).json({ error: 'Invalid token' });
+  }
+});
+
+export default router;

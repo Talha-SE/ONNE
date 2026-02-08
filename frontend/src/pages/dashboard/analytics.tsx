@@ -1,0 +1,282 @@
+import { useEffect, useState, useCallback } from 'react';
+import Head from 'next/head';
+import DashboardLayout from '@/components/DashboardLayout';
+import StatsCard from '@/components/StatsCard';
+import ActivityChart from '@/components/ActivityChart';
+import TopUsers from '@/components/TopUsers';
+import ChannelActivity from '@/components/ChannelActivity';
+import LoadingScreen from '@/components/LoadingScreen';
+import { 
+  Users, 
+  MessageSquare, 
+  Clock,
+  Hash,
+  BarChart3,
+  TrendingUp,
+  UserMinus
+} from 'lucide-react';
+
+export default function Analytics() {
+  const [selectedGuildId, setSelectedGuildId] = useState<string | null>(null);
+  const [timeRange, setTimeRange] = useState('7d');
+  const [stats, setStats] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+
+  const loadAnalytics = useCallback(async (guildId: string) => {
+    setLoading(true);
+    try {
+      const token = localStorage.getItem('onne_token');
+      const daysMap: any = { '24h': 1, '7d': 7, '30d': 30, '90d': 90 };
+      const days = daysMap[timeRange] || 7;
+      
+      const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+      const response = await fetch(`${API_URL}/api/guilds/${guildId}/stats?days=${days}`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        
+        // Transform data for charts
+        const transformedData = {
+          totalMessages: data.totalMessages || 0,
+          activeUsers: data.activeUsers?.map((u: any) => ({
+            username: u.username,
+            messageCount: u.messageCount,
+            avatar: u.avatar
+          })) || [],
+          channelActivity: await Promise.all((data.channelActivity || []).map(async (ch: any) => {
+            let name = `channel-${ch._id?.slice(0, 6)}`;
+            try {
+              const response = await fetch(`${API_URL}/api/guilds/${guildId}/channels`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+              });
+              if (response.ok) {
+                const channels = await response.json();
+                const channel = channels.find((c: any) => c.id === ch._id);
+                if (channel) name = channel.name;
+              }
+            } catch (e) {}
+            return {
+              id: ch._id,
+              name,
+              messageCount: ch.messageCount,
+              lastActivity: 'Active',
+            };
+          })),
+          messagesPerDay: data.messagesPerDay || [],
+          peakHours: data.peakHours || [],
+          retention: data.retention || { day1: 0, day7: 0, day30: 0 },
+          lurkers: data.lurkers || 0,
+          activeCount: data.activeCount || 0,
+          totalMembers: data.totalMembers || 0,
+          deadChannels: [] as any[]
+        };
+
+        // Post-processing for dead channels with names
+        transformedData.deadChannels = transformedData.channelActivity.filter((ch: any) => ch.messageCount < 5);
+        
+        setStats(transformedData);
+      }
+    } catch (error) {
+      console.error('Failed to load analytics:', error);
+    } finally {
+      setLoading(false);
+    }
+  }, [timeRange]);
+
+  useEffect(() => {
+    const savedGuildId = localStorage.getItem('onne_selected_guild');
+    if (savedGuildId) {
+      setSelectedGuildId(savedGuildId);
+      loadAnalytics(savedGuildId);
+    } else {
+      setLoading(false);
+    }
+    
+    // Listen for guild changes
+    const handleGuildChange = (e: any) => {
+      const guildId = e.detail?.guildId;
+      if (guildId) {
+        setSelectedGuildId(guildId);
+        loadAnalytics(guildId);
+      }
+    };
+    
+    window.addEventListener('guildChanged', handleGuildChange);
+    return () => window.removeEventListener('guildChanged', handleGuildChange);
+  }, [loadAnalytics]);
+
+  useEffect(() => {
+    if (selectedGuildId) {
+      loadAnalytics(selectedGuildId);
+    }
+  }, [timeRange, selectedGuildId, loadAnalytics]);
+
+  if (loading) {
+    return (
+      <DashboardLayout>
+        <LoadingScreen message="Analyzing server data..." />
+      </DashboardLayout>
+    );
+  }
+
+  if (!selectedGuildId) {
+    return (
+      <DashboardLayout>
+        <div className="flex flex-col items-center justify-center h-96 text-center">
+          <BarChart3 className="w-20 h-20 text-indigo-500 mb-6" />
+          <h2 className="text-2xl font-bold mb-3">Select a Server</h2>
+          <p className="text-gray-600 dark:text-gray-400">
+            Select a server to view analytics.
+          </p>
+        </div>
+      </DashboardLayout>
+    );
+  }
+
+  return (
+    <DashboardLayout>
+      <Head>
+        <title>Analytics - ONNE</title>
+      </Head>
+
+      <div className="space-y-6">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-bold mb-2 dark:text-white">Server Analytics</h1>
+            <p className="text-gray-600 dark:text-gray-400">
+              Deep insights into your community health and engagement.
+            </p>
+          </div>
+          <div className="flex bg-white dark:bg-gray-800 rounded-lg p-1 border border-gray-200 dark:border-gray-700 shadow-sm">
+            {['24h', '7d', '30d', '90d'].map((range) => (
+              <button
+                key={range}
+                onClick={() => setTimeRange(range)}
+                className={`px-3 py-1.5 text-sm font-medium rounded-md transition-colors ${
+                  timeRange === range
+                    ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300'
+                    : 'text-gray-600 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-700'
+                }`}
+              >
+                {range}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Retention & Health */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+           <StatsCard
+            title="Day 1 Retention"
+            value={`${Math.round(stats?.retention?.day1 || 0)}%`}
+            icon={Users}
+            trend="+2.5%"
+            trendUp={true}
+            color="blue"
+          />
+           <StatsCard
+            title="Day 7 Retention"
+            value={`${Math.round(stats?.retention?.day7 || 0)}%`}
+            icon={TrendingUp}
+            trend="-1.2%"
+            trendUp={false}
+            color="purple"
+          />
+           <StatsCard
+            title="Active Members"
+            value={stats?.activeCount?.toLocaleString() || '0'}
+            icon={MessageSquare}
+            trend={`${Math.round((stats?.activeCount / (stats?.totalMembers || 1)) * 100)}% of total`}
+            trendUp={true}
+            color="green"
+          />
+           <StatsCard
+            title="Lurkers"
+            value={stats?.lurkers?.toLocaleString() || '0'}
+            icon={UserMinus}
+            trend="Needs engagement"
+            trendUp={false}
+            color="orange"
+          />
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="lg:col-span-2">
+            <ActivityChart data={stats?.messagesPerDay || []} />
+          </div>
+          <div>
+            <TopUsers users={stats?.activeUsers || []} />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <ChannelActivity channels={stats?.channelActivity || []} />
+          
+          {/* Peak Hours & Dead Channels */}
+          <div className="space-y-6">
+             <div className="bg-white dark:bg-gray-800 p-6 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm">
+                <h3 className="text-lg font-bold mb-4 dark:text-white flex items-center gap-2">
+                  <Clock className="w-5 h-5 text-orange-500" />
+                  Peak Activity Hours
+                </h3>
+                <div className="h-48 flex items-end gap-1 pb-2">
+                  {Array.from({ length: 24 }).map((_, i) => {
+                    const hourData = stats?.peakHours?.find((h: any) => h.hour === i);
+                    const count = hourData ? hourData.count : 0;
+                    const max = Math.max(...(stats?.peakHours?.map((h: any) => h.count) || [1]));
+                    const height = max > 0 ? (count / max) * 100 : 0;
+                    
+                    return (
+                      <div key={i} className="flex-1 flex flex-col justify-end group relative h-full">
+                        <div 
+                          className="bg-indigo-200 dark:bg-indigo-900/50 hover:bg-indigo-500 transition-all rounded-t-sm"
+                          style={{ height: `${height}%` }}
+                        ></div>
+                        <div className="opacity-0 group-hover:opacity-100 absolute -top-8 left-1/2 transform -translate-x-1/2 bg-gray-800 text-white text-xs px-2 py-1 rounded pointer-events-none z-10 whitespace-nowrap">
+                          {i}:00 - {count} msgs
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+                <div className="flex justify-between text-xs text-gray-400 border-t border-gray-100 dark:border-gray-700 pt-2">
+                  <span>00:00</span>
+                  <span>06:00</span>
+                  <span>12:00</span>
+                  <span>18:00</span>
+                  <span>23:00</span>
+                </div>
+             </div>
+
+             <div className="bg-white dark:bg-gray-800 p-6 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm">
+                <h3 className="text-lg font-bold mb-4 dark:text-white flex items-center gap-2">
+                  <Hash className="w-5 h-5 text-red-500" />
+                  Dead Channels (Bottom 5)
+                </h3>
+                <div className="space-y-3">
+                  {stats?.deadChannels?.slice(0, 5).map((ch: any) => (
+                    <div key={ch.id} className="flex justify-between items-center p-3 bg-gray-50 dark:bg-gray-700/30 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700/50 transition-colors">
+                      <span className="font-medium text-gray-700 dark:text-gray-300">#{ch.name}</span>
+                      <span className="text-xs font-semibold bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300 px-2 py-1 rounded-full">
+                        {ch.messageCount} msgs
+                      </span>
+                    </div>
+                  ))}
+                  {(!stats?.deadChannels || stats.deadChannels.length === 0) && (
+                    <div className="text-center py-8 text-gray-500 dark:text-gray-400">
+                      <Hash className="w-8 h-8 mx-auto mb-2 opacity-20" />
+                      <p>No dead channels detected!</p>
+                    </div>
+                  )}
+                </div>
+             </div>
+          </div>
+        </div>
+      </div>
+    </DashboardLayout>
+  );
+}

@@ -1,0 +1,793 @@
+import { useEffect, useState, useCallback } from 'react';
+import Head from 'next/head';
+import { useRouter } from 'next/router';
+import DashboardLayout from '@/components/DashboardLayout';
+import LoadingScreen from '@/components/LoadingScreen';
+import { 
+  Shield, 
+  Clock, 
+  MessageSquare, 
+  CheckCircle, 
+  Plus,
+  Trash2,
+  Workflow,
+  Users,
+  Save,
+  Loader2,
+  Zap,
+  X
+} from 'lucide-react';
+import { motion } from 'framer-motion';
+import { fetchRoleRules, createRoleRule, deleteRoleRule, fetchGuildRoles, fetchGuildSettings, updateGuildSettings, createGuildRole, deleteGuildRole } from '@/utils/api';
+
+export default function Roles() {
+  const router = useRouter();
+  const [rules, setRules] = useState<any[]>([]);
+  const [guildRoles, setGuildRoles] = useState<any[]>([]);
+  const [settings, setSettings] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const [savingSettings, setSavingSettings] = useState(false);
+  const [showModal, setShowModal] = useState(false);
+  const [showRoleModal, setShowRoleModal] = useState(false);
+  const [creatingRole, setCreatingRole] = useState(false);
+  const [newRoleData, setNewRoleData] = useState({
+    name: '',
+    color: '#99aab5',
+    permissions: '0',
+  });
+  const [newRule, setNewRule] = useState({
+    name: '',
+    roleId: '',
+    type: 'time_in_server',
+    requirements: {
+      daysInServer: 7,
+      messagesCount: 100,
+      verificationLevel: 'high',
+      minLevel: 5,
+      // Workflow specific
+      workflowType: 'reaction', // reaction, button
+      channelId: '',
+      messageId: '',
+      emoji: '',
+      buttonLabel: '',
+      exclusive: false
+    },
+    temporary: false,
+    durationDays: 0
+  });
+
+  const loadData = useCallback(async () => {
+    const savedGuildId = localStorage.getItem('onne_selected_guild');
+    if (!savedGuildId) return;
+
+    setLoading(true);
+    try {
+      const [rulesData, rolesData, settingsData] = await Promise.all([
+        fetchRoleRules(savedGuildId),
+        fetchGuildRoles(savedGuildId),
+        fetchGuildSettings(savedGuildId)
+      ]);
+      setRules(rulesData);
+      setGuildRoles(rolesData);
+      setSettings(settingsData);
+    } catch (error) {
+      console.error('Error loading roles data:', error);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadData();
+    const handleGuildChange = () => loadData();
+    window.addEventListener('guildChanged', handleGuildChange);
+    return () => window.removeEventListener('guildChanged', handleGuildChange);
+  }, [loadData]);
+
+  // Check for create action from other pages
+  useEffect(() => {
+    if (router.query.action === 'create') {
+      setShowRoleModal(true);
+      // Optional: Clear the query param so it doesn't reopen on refresh
+      // router.replace('/dashboard/roles', undefined, { shallow: true });
+    }
+  }, [router.query]);
+
+  const handleSaveSettings = async () => {
+    const savedGuildId = localStorage.getItem('onne_selected_guild');
+    if (!savedGuildId || !settings) return;
+
+    setSavingSettings(true);
+    try {
+      await updateGuildSettings(savedGuildId, settings);
+    } catch (error) {
+      console.error('Error saving settings:', error);
+    } finally {
+      setSavingSettings(false);
+    }
+  };
+
+  const handleCreateRule = async () => {
+    const savedGuildId = localStorage.getItem('onne_selected_guild');
+    if (!savedGuildId) return;
+
+    try {
+      await createRoleRule(savedGuildId, newRule);
+      setShowModal(false);
+      loadData();
+    } catch (error) {
+      console.error('Error creating rule:', error);
+    }
+  };
+
+  const handleCreateRole = async () => {
+    const savedGuildId = localStorage.getItem('onne_selected_guild');
+    if (!savedGuildId || !newRoleData.name) return;
+
+    setCreatingRole(true);
+    try {
+      await createGuildRole(savedGuildId, newRoleData);
+      setShowRoleModal(false);
+      setNewRoleData({ name: '', color: '#99aab5', permissions: '0' });
+      loadData();
+    } catch (error) {
+      console.error('Error creating role:', error);
+    } finally {
+      setCreatingRole(false);
+    }
+  };
+
+  const handleDeleteGuildRole = async (roleId: string) => {
+    const savedGuildId = localStorage.getItem('onne_selected_guild');
+    if (!savedGuildId) return;
+    if (!confirm('Are you sure you want to delete this Discord role? This will remove it from all members. This action cannot be undone.')) return;
+
+    try {
+      await deleteGuildRole(savedGuildId, roleId);
+      loadData();
+    } catch (error: any) {
+      console.error('Error deleting role:', error);
+      alert(error.response?.data?.error || 'Failed to delete role');
+    }
+  };
+
+  const handleDeleteRule = async (id: string) => {
+    const savedGuildId = localStorage.getItem('onne_selected_guild');
+    if (!savedGuildId) return;
+    if (!confirm('Are you sure you want to delete this rule? This action cannot be undone.')) return;
+
+    try {
+      await deleteRoleRule(savedGuildId, id);
+      loadData();
+    } catch (error) {
+      console.error('Error deleting rule:', error);
+    }
+  };
+
+  if (loading) {
+    return (
+      <DashboardLayout>
+        <LoadingScreen message="Loading role configurations..." />
+      </DashboardLayout>
+    );
+  }
+
+  return (
+    <DashboardLayout>
+      <Head>
+        <title>Role Management - ONNE</title>
+      </Head>
+
+      {/* Header */}
+      <div className="mb-8">
+        <h1 className="text-3xl font-bold text-gray-900 dark:text-white flex items-center gap-3">
+          <Shield className="w-8 h-8 text-indigo-500" />
+          Role Automation
+        </h1>
+        <p className="text-gray-600 dark:text-gray-400 mt-2 max-w-3xl">
+          Configure how roles are assigned to members. Use auto-assignment for new members, 
+          and automation rules for rewarding activity or engagement.
+        </p>
+      </div>
+
+      {/* SECTION 1: Roles & Onboarding */}
+      <div className="mb-10">
+        <div className="flex flex-col md:flex-row md:items-center justify-between mb-4 gap-4">
+          <div>
+            <h2 className="text-xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
+              <Users className="w-5 h-5 text-indigo-500" />
+              Server Roles & Onboarding
+            </h2>
+            <p className="text-sm text-gray-500 dark:text-gray-400">
+              Manage Discord roles and configure auto-assignment for new members.
+            </p>
+          </div>
+          <div className="flex gap-3">
+             <button
+              onClick={() => setShowRoleModal(true)}
+              className="px-4 py-2 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 flex items-center gap-2 transition-colors text-sm font-medium shadow-sm"
+            >
+              <Plus className="w-4 h-4" />
+              Create Discord Role
+            </button>
+            <button
+              onClick={handleSaveSettings}
+              disabled={savingSettings}
+              className="px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-lg hover:bg-indigo-700 disabled:opacity-50 transition-colors flex items-center gap-2 shadow-sm"
+            >
+              {savingSettings ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+              Save Settings
+            </button>
+          </div>
+        </div>
+
+        <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden shadow-sm">
+           <div className="p-4 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/50 flex justify-between items-center">
+              <span className="text-sm font-semibold text-gray-700 dark:text-gray-300">Available Roles</span>
+              <span className="text-xs text-gray-500">Sorted by position</span>
+           </div>
+           
+           <div className="max-h-[400px] overflow-y-auto custom-scrollbar">
+              {guildRoles.filter(r => r.name !== '@everyone').map((role) => (
+                <div key={role.id} className="flex items-center justify-between p-4 border-b border-gray-100 dark:border-gray-800 last:border-0 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
+                   <div className="flex items-center gap-3">
+                      <div className="w-3 h-3 rounded-full" style={{ backgroundColor: role.color !== '#000000' ? role.color : '#99aab5' }}></div>
+                      <div>
+                         <p className="font-medium text-gray-900 dark:text-gray-200 text-sm" style={{ color: role.color !== '#000000' ? role.color : undefined }}>
+                            {role.name}
+                         </p>
+                         {role.managed && <span className="text-xs text-gray-400 flex items-center gap-1"><Shield className="w-3 h-3"/> Managed</span>}
+                      </div>
+                   </div>
+
+                   <div className="flex items-center gap-6">
+                      {/* Auto Assign Toggle */}
+                      {!role.managed && (
+                        <label className="flex items-center gap-2 cursor-pointer group">
+                           <span className="text-sm text-gray-500 dark:text-gray-400 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">Auto-Assign</span>
+                           <div className="relative inline-flex items-center">
+                              <input
+                                type="checkbox"
+                                className="sr-only peer"
+                                checked={settings?.autoRoles?.includes(role.id) || false}
+                                onChange={(e) => {
+                                   const current = settings?.autoRoles || [];
+                                   const newRoles = e.target.checked
+                                     ? [...current, role.id]
+                                     : current.filter((id: string) => id !== role.id);
+                                   setSettings({ ...settings, autoRoles: newRoles });
+                                }}
+                              />
+                              <div className="w-9 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all dark:border-gray-600 peer-checked:bg-indigo-600"></div>
+                           </div>
+                        </label>
+                      )}
+
+                      {/* Delete Button */}
+                      {!role.managed && (
+                        <button 
+                           onClick={() => handleDeleteGuildRole(role.id)}
+                           className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors"
+                           title="Delete Discord Role"
+                        >
+                           <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
+                      {role.managed && (
+                         <div className="w-8"></div> // Spacer
+                      )}
+                   </div>
+                </div>
+              ))}
+           </div>
+        </div>
+      </div>
+
+      {/* SECTION 2: Automation Rules */}
+      <div>
+        <div className="flex flex-col md:flex-row md:items-center justify-between mb-6 gap-4 border-t border-gray-200 dark:border-gray-800 pt-8">
+          <div>
+            <h2 className="text-xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
+              <Zap className="w-5 h-5 text-amber-500" />
+              Automation Rules
+            </h2>
+            <p className="text-sm text-gray-500 dark:text-gray-400">
+              Create rules to grant roles based on time, activity, or interactions.
+            </p>
+          </div>
+          
+          <div className="flex flex-col sm:flex-row gap-4 items-center bg-gray-50 dark:bg-gray-800/50 p-2 rounded-xl">
+             {/* Global Workflow Toggle */}
+             <div className="flex items-center gap-3 px-2">
+                <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Enable Workflows</span>
+                <label className="relative inline-flex items-center cursor-pointer">
+                  <input
+                    type="checkbox"
+                    className="sr-only peer"
+                    checked={settings?.roleWorkflowsEnabled || false}
+                    onChange={(e) => {
+                        setSettings({ ...settings, roleWorkflowsEnabled: e.target.checked });
+                        // Auto-save toggle for better UX? Or rely on the top "Save" button? 
+                        // User might miss the top save button. Let's call API directly or rely on user.
+                        // For consistency with top section, let's keep it state-only until "Save Changes" is clicked?
+                        // Actually, let's auto-save this toggle because it's a global switch often expected to be instant.
+                        // But to be safe and consistent with "Save Changes" button presence, let's just update state.
+                        // However, to ensure it takes effect, we should probably encourage saving.
+                        // I'll leave it as state update, and the user can click "Save Changes" at the top or I can add a save button here too.
+                        // Better: Just update state and show a "Unsaved changes" indicator? 
+                        // Simple approach: Update state, user clicks Save at top.
+                    }}
+                  />
+                  <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-indigo-300 dark:peer-focus:ring-indigo-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-indigo-600"></div>
+                </label>
+             </div>
+
+             <div className="h-6 w-px bg-gray-300 dark:bg-gray-700 hidden sm:block"></div>
+
+             <button
+              onClick={() => setShowModal(true)}
+              className="w-full sm:w-auto px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 flex items-center justify-center gap-2 shadow-md hover:shadow-lg transition-all"
+            >
+              <Plus className="w-4 h-4" />
+              Create New Rule
+            </button>
+          </div>
+        </div>
+
+        {/* Rules Grid */}
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {rules.map((rule) => (
+            <motion.div
+              key={rule._id}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="bg-white dark:bg-gray-800 p-5 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm hover:shadow-md transition-shadow relative group"
+            >
+              {/* Header */}
+              <div className="flex justify-between items-start mb-3">
+                <div className="flex items-center gap-2">
+                   <div className={`p-2 rounded-lg ${
+                      rule.type === 'time_in_server' ? 'bg-blue-100 text-blue-600 dark:bg-blue-900/30' :
+                      rule.type === 'message_count' ? 'bg-green-100 text-green-600 dark:bg-green-900/30' :
+                      rule.type === 'activity_level' ? 'bg-orange-100 text-orange-600 dark:bg-orange-900/30' :
+                      rule.type === 'workflow' ? 'bg-purple-100 text-purple-600 dark:bg-purple-900/30' :
+                      'bg-gray-100 text-gray-600'
+                   }`}>
+                      {rule.type === 'time_in_server' && <Clock className="w-5 h-5" />}
+                      {rule.type === 'message_count' && <MessageSquare className="w-5 h-5" />}
+                      {rule.type === 'activity_level' && <Zap className="w-5 h-5" />}
+                      {rule.type === 'workflow' && <Workflow className="w-5 h-5" />}
+                      {rule.type === 'verification' && <Shield className="w-5 h-5" />}
+                   </div>
+                   <div>
+                      <h3 className="font-bold text-gray-900 dark:text-white leading-tight">
+                         {rule.name}
+                      </h3>
+                      <span className="text-xs text-gray-500 dark:text-gray-400 capitalize">
+                         {rule.type.replace(/_/g, ' ')}
+                      </span>
+                   </div>
+                </div>
+                
+                {/* Delete Button */}
+                <button
+                  onClick={() => handleDeleteRule(rule._id)}
+                  className="p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors"
+                  title="Delete Rule"
+                >
+                  <Trash2 className="w-5 h-5" />
+                </button>
+              </div>
+
+              {/* Details */}
+              <div className="space-y-2 mb-4">
+                 <div className="flex items-center justify-between text-sm p-2 bg-gray-50 dark:bg-gray-900/50 rounded-lg">
+                    <span className="text-gray-500 dark:text-gray-400">Role:</span>
+                    <span className="font-semibold text-indigo-600 dark:text-indigo-400 truncate max-w-[120px]">
+                       {guildRoles.find(r => r.id === rule.roleId)?.name || rule.roleId}
+                    </span>
+                 </div>
+                 <div className="text-sm text-gray-600 dark:text-gray-300 pl-1">
+                    {rule.type === 'time_in_server' && `📅 After ${rule.requirements.daysInServer} days`}
+                    {rule.type === 'message_count' && `💬 After ${rule.requirements.messagesCount} messages`}
+                    {rule.type === 'activity_level' && `⚡ At Level ${rule.requirements.minLevel}`}
+                    {rule.type === 'workflow' && (
+                       <span className="flex items-center gap-1">
+                          {rule.requirements.workflowType === 'reaction' ? '😊 Reaction' : '🔘 Button'} 
+                          <span className="text-gray-400 text-xs">on msg {rule.requirements.messageId?.slice(-4)}</span>
+                       </span>
+                    )}
+                 </div>
+              </div>
+
+              {/* Badges */}
+              <div className="flex flex-wrap gap-2">
+                 {rule.temporary && (
+                    <span className="px-2 py-1 bg-yellow-100 text-yellow-800 text-xs font-medium rounded-full flex items-center gap-1">
+                       <Clock className="w-3 h-3" /> {rule.durationDays}d Temp
+                    </span>
+                 )}
+                 {rule.requirements?.exclusive && (
+                    <span className="px-2 py-1 bg-purple-100 text-purple-800 text-xs font-medium rounded-full">
+                       Exclusive
+                    </span>
+                 )}
+              </div>
+            </motion.div>
+          ))}
+
+          {/* Empty State */}
+          {rules.length === 0 && !loading && (
+            <div className="col-span-full py-12 flex flex-col items-center justify-center text-gray-400 border-2 border-dashed border-gray-200 dark:border-gray-700 rounded-xl bg-gray-50/50 dark:bg-gray-800/30">
+               <Workflow className="w-12 h-12 mb-3 opacity-20" />
+               <p className="text-lg font-medium">No active rules</p>
+               <p className="text-sm">Create a new rule to start automating roles.</p>
+               <button onClick={() => setShowModal(true)} className="mt-4 text-indigo-500 hover:text-indigo-600 font-medium text-sm">
+                  + Create First Rule
+               </button>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {showModal && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <motion.div 
+             initial={{ opacity: 0, scale: 0.95 }}
+             animate={{ opacity: 1, scale: 1 }}
+             className="bg-white dark:bg-gray-800 p-6 rounded-2xl w-full max-w-lg shadow-2xl max-h-[90vh] overflow-y-auto"
+          >
+            <div className="flex justify-between items-center mb-6 border-b border-gray-100 dark:border-gray-700 pb-4">
+               <h2 className="text-2xl font-bold dark:text-white">Create Role Rule</h2>
+               <button onClick={() => setShowModal(false)} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
+                  <X className="w-6 h-6" />
+               </button>
+            </div>
+            
+            <div className="space-y-5">
+              <div>
+                <label className="block text-sm font-semibold mb-1.5 dark:text-gray-300">Rule Name</label>
+                <input
+                  type="text"
+                  placeholder="e.g. Veteran Status"
+                  className="w-full p-3 border border-gray-200 rounded-xl dark:bg-gray-900 dark:border-gray-700 dark:text-white focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
+                  value={newRule.name}
+                  onChange={e => setNewRule({...newRule, name: e.target.value})}
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                 <div>
+                    <label className="block text-sm font-semibold mb-1.5 dark:text-gray-300">Role to Assign</label>
+                    <select
+                      className="w-full p-3 border border-gray-200 rounded-xl dark:bg-gray-900 dark:border-gray-700 dark:text-white focus:ring-2 focus:ring-indigo-500 outline-none"
+                      value={newRule.roleId}
+                      onChange={e => setNewRule({...newRule, roleId: e.target.value})}
+                    >
+                      <option value="">Select role...</option>
+                      {guildRoles.map(role => (
+                        <option key={role.id} value={role.id}>{role.name}</option>
+                      ))}
+                    </select>
+                 </div>
+                 <div>
+                    <label className="block text-sm font-semibold mb-1.5 dark:text-gray-300">Trigger Type</label>
+                    <select
+                      className="w-full p-3 border border-gray-200 rounded-xl dark:bg-gray-900 dark:border-gray-700 dark:text-white focus:ring-2 focus:ring-indigo-500 outline-none"
+                      value={newRule.type}
+                      onChange={e => setNewRule({...newRule, type: e.target.value})}
+                    >
+                      <option value="time_in_server">Time in Server</option>
+                      <option value="message_count">Message Count</option>
+                      <option value="activity_level">Activity Level (XP)</option>
+                      <option value="verification">Verification Level</option>
+                      <option value="workflow">Interactive (Button/Reaction)</option>
+                    </select>
+                 </div>
+              </div>
+
+              {/* Dynamic Requirements */}
+              <div className="bg-gray-50 dark:bg-gray-900/50 p-4 rounded-xl border border-gray-100 dark:border-gray-700">
+                  <h4 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">Configuration</h4>
+                  
+                  {newRule.type === 'workflow' && (
+                    <div className="space-y-4">
+                      <div>
+                        <label className="block text-sm font-medium mb-2 dark:text-gray-300">Interaction Style</label>
+                        <div className="flex gap-4">
+                          <label className={`flex-1 flex items-center justify-center gap-2 p-3 rounded-xl border cursor-pointer transition-all ${newRule.requirements.workflowType === 'reaction' ? 'bg-indigo-50 border-indigo-200 text-indigo-700' : 'bg-white border-gray-200 hover:bg-gray-50'}`}>
+                            <input 
+                              type="radio" 
+                              name="wfType"
+                              className="hidden"
+                              checked={newRule.requirements.workflowType === 'reaction'}
+                              onChange={() => setNewRule({
+                                ...newRule, 
+                                requirements: {...newRule.requirements, workflowType: 'reaction'}
+                              })}
+                            />
+                            <span>😊 Reaction</span>
+                          </label>
+                          <label className={`flex-1 flex items-center justify-center gap-2 p-3 rounded-xl border cursor-pointer transition-all ${newRule.requirements.workflowType === 'button' ? 'bg-indigo-50 border-indigo-200 text-indigo-700' : 'bg-white border-gray-200 hover:bg-gray-50'}`}>
+                            <input 
+                              type="radio" 
+                              name="wfType"
+                              className="hidden"
+                              checked={newRule.requirements.workflowType === 'button'}
+                              onChange={() => setNewRule({
+                                ...newRule, 
+                                requirements: {...newRule.requirements, workflowType: 'button'}
+                              })}
+                            />
+                            <span>🔘 Button</span>
+                          </label>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-3">
+                         <div>
+                            <label className="block text-xs font-medium mb-1 dark:text-gray-400">Channel ID</label>
+                            <input
+                              type="text"
+                              className="w-full p-2 text-sm border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white font-mono"
+                              placeholder="Channel ID"
+                              value={newRule.requirements.channelId || ''}
+                              onChange={e => setNewRule({
+                                ...newRule, 
+                                requirements: {...newRule.requirements, channelId: e.target.value}
+                              })}
+                            />
+                         </div>
+                         <div>
+                            {newRule.requirements.workflowType === 'reaction' ? (
+                               <>
+                                <label className="block text-xs font-medium mb-1 dark:text-gray-400">Message ID</label>
+                                <input
+                                  type="text"
+                                  className="w-full p-2 text-sm border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white font-mono"
+                                  placeholder="Message ID"
+                                  value={newRule.requirements.messageId}
+                                  onChange={e => setNewRule({
+                                    ...newRule, 
+                                    requirements: {...newRule.requirements, messageId: e.target.value}
+                                  })}
+                                />
+                               </>
+                            ) : (
+                               <>
+                                <label className="block text-xs font-medium mb-1 dark:text-gray-400">Button Label</label>
+                                <input
+                                  type="text"
+                                  className="w-full p-2 text-sm border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white"
+                                  placeholder="Get Role"
+                                  value={newRule.requirements.buttonLabel}
+                                  onChange={e => setNewRule({
+                                    ...newRule, 
+                                    requirements: {...newRule.requirements, buttonLabel: e.target.value}
+                                  })}
+                                />
+                               </>
+                            )}
+                         </div>
+                      </div>
+
+                      {newRule.requirements.workflowType === 'reaction' && (
+                        <div>
+                          <label className="block text-xs font-medium mb-1 dark:text-gray-400">Emoji</label>
+                          <input
+                            type="text"
+                            className="w-full p-2 text-sm border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white"
+                            placeholder="🔥 or custom emoji ID"
+                            value={newRule.requirements.emoji}
+                            onChange={e => setNewRule({
+                              ...newRule, 
+                              requirements: {...newRule.requirements, emoji: e.target.value}
+                            })}
+                          />
+                        </div>
+                      )}
+
+                      <label className="flex items-center space-x-3 cursor-pointer p-2 hover:bg-white/50 rounded-lg transition-colors">
+                        <input
+                          type="checkbox"
+                          checked={newRule.requirements.exclusive || false}
+                          onChange={e => setNewRule({
+                            ...newRule,
+                            requirements: {...newRule.requirements, exclusive: e.target.checked}
+                          })}
+                          className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500"
+                        />
+                        <div>
+                          <span className="block text-sm font-medium dark:text-gray-200">Exclusive Mode</span>
+                          <span className="block text-xs text-gray-500">Users can only have ONE role from this group</span>
+                        </div>
+                      </label>
+                    </div>
+                  )}
+
+                  {newRule.type === 'time_in_server' && (
+                    <div>
+                      <label className="block text-sm font-medium mb-1 dark:text-gray-300">Days Required</label>
+                      <input
+                        type="number"
+                        min="0"
+                        className="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white"
+                        value={newRule.requirements.daysInServer}
+                        onChange={e => setNewRule({
+                          ...newRule, 
+                          requirements: {...newRule.requirements, daysInServer: parseInt(e.target.value)}
+                        })}
+                      />
+                    </div>
+                  )}
+                  
+                  {newRule.type === 'activity_level' && (
+                    <div>
+                      <label className="block text-sm font-medium mb-1 dark:text-gray-300">Minimum Level</label>
+                      <input
+                        type="number"
+                        min="1"
+                        className="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white"
+                        value={newRule.requirements.minLevel}
+                        onChange={e => setNewRule({
+                          ...newRule, 
+                          requirements: {...newRule.requirements, minLevel: parseInt(e.target.value)}
+                        })}
+                      />
+                    </div>
+                  )}
+
+                  {newRule.type === 'message_count' && (
+                    <div>
+                      <label className="block text-sm font-medium mb-1 dark:text-gray-300">Messages Count</label>
+                      <input
+                        type="number"
+                        min="1"
+                        className="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white"
+                        value={newRule.requirements.messagesCount}
+                        onChange={e => setNewRule({
+                          ...newRule, 
+                          requirements: {...newRule.requirements, messagesCount: parseInt(e.target.value)}
+                        })}
+                      />
+                    </div>
+                  )}
+              </div>
+
+              {/* Temporary Role Toggle */}
+              <div className="p-4 rounded-xl border border-gray-200 dark:border-gray-700">
+                 <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                       <Clock className="w-5 h-5 text-gray-400" />
+                       <span className="font-medium dark:text-gray-200">Temporary Role</span>
+                    </div>
+                    <label className="relative inline-flex items-center cursor-pointer">
+                      <input
+                        type="checkbox"
+                        className="sr-only peer"
+                        checked={newRule.temporary}
+                        onChange={e => setNewRule({...newRule, temporary: e.target.checked})}
+                      />
+                      <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-indigo-600"></div>
+                    </label>
+                 </div>
+                 
+                 {newRule.temporary && (
+                    <div className="mt-3 pt-3 border-t border-gray-100 dark:border-gray-700">
+                      <label className="block text-sm font-medium mb-1 dark:text-gray-300">Duration (Days)</label>
+                      <input
+                        type="number"
+                        min="1"
+                        className="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white"
+                        value={newRule.durationDays}
+                        onChange={e => setNewRule({...newRule, durationDays: parseInt(e.target.value)})}
+                      />
+                    </div>
+                  )}
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex gap-3 pt-2">
+                <button
+                  onClick={() => setShowModal(false)}
+                  className="flex-1 px-4 py-3 border border-gray-200 text-gray-700 font-semibold rounded-xl hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-700 transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleCreateRule}
+                  className="flex-1 px-4 py-3 bg-indigo-600 text-white font-semibold rounded-xl hover:bg-indigo-700 shadow-lg shadow-indigo-600/20 transition-all"
+                >
+                  Create Rule
+                </button>
+              </div>
+            </div>
+          </motion.div>
+        </div>
+      )}
+
+      {/* Create Discord Role Modal */}
+      {showRoleModal && (
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+          <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+            <div className="p-6 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center bg-indigo-50/50 dark:bg-indigo-900/10">
+              <h3 className="text-xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                <Shield className="w-5 h-5 text-indigo-500" />
+                Create New Role
+              </h3>
+              <button 
+                onClick={() => setShowRoleModal(false)}
+                className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            
+            <div className="p-6 space-y-6">
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Role Name</label>
+                <input
+                  type="text"
+                  placeholder="e.g. VIP Member"
+                  className="w-full px-4 py-2.5 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 outline-none transition-all dark:text-white"
+                  value={newRoleData.name}
+                  onChange={e => setNewRoleData({...newRoleData, name: e.target.value})}
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Role Color</label>
+                <div className="flex gap-4 items-center">
+                  <input
+                    type="color"
+                    className="w-12 h-12 rounded-lg cursor-pointer bg-transparent border-0"
+                    value={newRoleData.color}
+                    onChange={e => setNewRoleData({...newRoleData, color: e.target.value})}
+                  />
+                  <input
+                    type="text"
+                    className="flex-1 px-4 py-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl font-mono text-sm dark:text-white"
+                    value={newRoleData.color}
+                    onChange={e => setNewRoleData({...newRoleData, color: e.target.value})}
+                  />
+                </div>
+              </div>
+
+              <div className="bg-amber-50 dark:bg-amber-900/10 p-4 rounded-xl border border-amber-100 dark:border-amber-900/20">
+                <p className="text-xs text-amber-700 dark:text-amber-400 leading-relaxed">
+                  Note: The role will be created with default permissions and placed at the bottom of the role list. You can adjust permissions and position in Discord.
+                </p>
+              </div>
+
+              <div className="flex gap-3 pt-2">
+                <button
+                  onClick={() => setShowRoleModal(false)}
+                  className="flex-1 px-4 py-3 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 font-semibold rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleCreateRole}
+                  disabled={creatingRole || !newRoleData.name}
+                  className="flex-1 px-4 py-3 bg-indigo-600 text-white font-semibold rounded-xl hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-indigo-600/20 transition-all flex items-center justify-center gap-2"
+                >
+                  {creatingRole ? (
+                    <>
+                      <Loader2 className="w-5 h-5 animate-spin" />
+                      Creating...
+                    </>
+                  ) : (
+                    <>
+                      <CheckCircle className="w-5 h-5" />
+                      Create Role
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </DashboardLayout>
+  );
+}

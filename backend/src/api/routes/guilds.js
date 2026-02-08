@@ -1,0 +1,443 @@
+import { Router } from 'express';
+import { getClient } from '../../bot/index.js';
+import { GuildSettings } from '../../models/GuildSettings.js';
+import { MessageLog } from '../../models/MessageLog.js';
+import { ChannelType, PermissionFlagsBits, AuditLogEvent } from 'discord.js';
+
+const router = Router();
+
+// Get guild information
+router.get('/:guildId', async (req, res) => {
+  try {
+    const { guildId } = req.params;
+    const client = getClient();
+    
+    const guild = client.guilds.cache.get(guildId);
+    if (!guild) {
+      return res.status(404).json({ error: 'Guild not found' });
+    }
+
+    res.json({
+      id: guild.id,
+      name: guild.name,
+      icon: guild.iconURL(),
+      memberCount: guild.memberCount,
+      channels: guild.channels.cache.filter(c => c.isTextBased()).size,
+      roles: guild.roles.cache.size,
+    });
+  } catch (error) {
+    console.error('Error fetching guild:', error);
+    res.status(500).json({ error: 'Failed to fetch guild' });
+  }
+});
+
+// Get guild settings
+router.get('/:guildId/settings', async (req, res) => {
+  try {
+    const { guildId } = req.params;
+    let settings = await GuildSettings.findOne({ guildId });
+    
+    if (!settings) {
+      settings = new GuildSettings({ guildId });
+      await settings.save();
+    }
+
+    res.json(settings);
+  } catch (error) {
+    console.error('Error fetching settings:', error);
+    res.status(500).json({ error: 'Failed to fetch settings' });
+  }
+});
+
+// Update guild settings
+router.post('/:guildId/settings', async (req, res) => {
+  try {
+    const { guildId } = req.params;
+    const updates = req.body;
+
+    let settings = await GuildSettings.findOne({ guildId });
+    if (!settings) {
+      settings = new GuildSettings({ guildId });
+    }
+
+    // Update allowed fields
+    const allowedFields = [
+      'welcomeEnabled',
+      'aiWelcomeEnabled',
+      'welcomeChannelId',
+      'welcomeMessage',
+      'welcomeVariants',
+      'dmWelcomeEnabled',
+      'dmWelcomeMessage',
+      'captchaEnabled',
+      'captchaVerifiedRoleId',
+      'autoRoles',
+      'roleWorkflowsEnabled',
+      'roleWorkflows',
+      'moderation',
+      'modLogChannelId',
+      'onboardingChecklist',
+      'goodbyeEnabled',
+      'goodbyeChannelId',
+      'goodbyeMessage',
+      'goodbyeDmEnabled',
+      'goodbyeDmMessage'
+    ];
+
+    allowedFields.forEach(field => {
+      if (updates[field] !== undefined) {
+        settings[field] = updates[field];
+      }
+    });
+
+    await settings.save();
+    res.json(settings);
+  } catch (error) {
+    console.error('Error updating settings:', error);
+    res.status(500).json({ error: 'Failed to update settings' });
+  }
+});
+
+// Get guild channels
+router.get('/:guildId/channels', async (req, res) => {
+  try {
+    const { guildId } = req.params;
+    const client = getClient();
+    const guild = client.guilds.cache.get(guildId);
+    
+    if (!guild) {
+      return res.status(404).json({ error: 'Guild not found' });
+    }
+
+    const channels = guild.channels.cache
+      .filter(c => c.isTextBased())
+      .map(c => ({
+        id: c.id,
+        name: c.name,
+        type: c.type,
+        parentId: c.parentId
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+
+    res.json(channels);
+  } catch (error) {
+    console.error('Error fetching channels:', error);
+    res.status(500).json({ error: 'Failed to fetch channels' });
+  }
+});
+
+// Get guild roles
+router.get('/:guildId/roles', async (req, res) => {
+  try {
+    const { guildId } = req.params;
+    const client = getClient();
+    const guild = client.guilds.cache.get(guildId);
+    
+    if (!guild) {
+      return res.status(404).json({ error: 'Guild not found' });
+    }
+
+    const roles = guild.roles.cache
+      .map(r => ({
+        id: r.id,
+        name: r.name,
+        color: r.hexColor,
+        permissions: r.permissions.bitfield.toString(),
+        position: r.position,
+        managed: r.managed
+      }))
+      .sort((a, b) => b.position - a.position);
+
+    res.json(roles);
+  } catch (error) {
+    console.error('Error fetching roles:', error);
+    res.status(500).json({ error: 'Failed to fetch roles' });
+  }
+});
+
+// Create guild role
+router.post('/:guildId/roles', async (req, res) => {
+  try {
+    const { guildId } = req.params;
+    const { name, color, permissions, position } = req.body;
+    const client = getClient();
+    const guild = client.guilds.cache.get(guildId);
+    
+    if (!guild) {
+      return res.status(404).json({ error: 'Guild not found' });
+    }
+
+    // Check if bot has permissions to manage roles
+    const botMember = await guild.members.fetch(client.user.id);
+    if (!botMember.permissions.has('ManageRoles')) {
+      return res.status(403).json({ error: 'Bot lacks "Manage Roles" permission' });
+    }
+    
+    const role = await guild.roles.create({
+      name: name || 'New Role',
+      color: color || '#99aab5',
+      permissions: permissions ? BigInt(permissions) : undefined,
+      position: position,
+      reason: 'Created via ServerIQ Dashboard'
+    });
+    
+    res.status(201).json({
+      id: role.id,
+      name: role.name,
+      color: role.hexColor,
+      permissions: role.permissions.bitfield.toString(),
+      position: role.position,
+      managed: role.managed
+    });
+  } catch (error) {
+    console.error('Error creating guild role:', error);
+    res.status(500).json({ error: 'Failed to create guild role' });
+  }
+});
+
+// Delete guild role
+router.delete('/:guildId/roles/:roleId', async (req, res) => {
+  try {
+    const { guildId, roleId } = req.params;
+    const client = getClient();
+    const guild = client.guilds.cache.get(guildId);
+    
+    if (!guild) {
+      return res.status(404).json({ error: 'Guild not found' });
+    }
+
+    const role = guild.roles.cache.get(roleId);
+    if (!role) {
+      return res.status(404).json({ error: 'Role not found' });
+    }
+
+    await role.delete('Deleted via ServerIQ Dashboard');
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Error deleting guild role:', error);
+    res.status(500).json({ error: 'Failed to delete guild role' });
+  }
+});
+
+// Get guild members (with search & pagination)
+router.get('/:guildId/members', async (req, res) => {
+  try {
+    const { guildId } = req.params;
+    const { page = 1, limit = 50, search = '', type = 'all' } = req.query;
+    const client = getClient();
+    const guild = client.guilds.cache.get(guildId);
+
+    if (!guild) {
+      return res.status(404).json({ error: 'Guild not found' });
+    }
+
+    // Ensure we have latest members
+    if (guild.memberCount !== guild.members.cache.size) {
+        try {
+          await guild.members.fetch();
+        } catch (err) {
+          console.warn('Failed to fetch all members, using cache', err);
+        }
+    }
+
+    // Handle Banned Users
+    if (type === 'banned') {
+      const bans = await guild.bans.fetch();
+      let bannedMembers = Array.from(bans.values());
+
+      if (search) {
+        const searchLower = search.toLowerCase();
+        bannedMembers = bannedMembers.filter(b =>
+          b.user.username.toLowerCase().includes(searchLower) ||
+          b.user.id.includes(search)
+        );
+      }
+
+      const total = bannedMembers.length;
+      const paginatedBans = bannedMembers
+        .slice((parseInt(page) - 1) * parseInt(limit), parseInt(page) * parseInt(limit))
+        .map(b => ({
+          id: b.user.id,
+          username: b.user.username,
+          discriminator: b.user.discriminator,
+          nickname: null,
+          avatar: b.user.displayAvatarURL(),
+          roles: [],
+          joinedAt: null,
+          isBot: b.user.bot,
+          status: 'banned',
+          banReason: b.reason
+        }));
+
+      return res.json({
+        members: paginatedBans,
+        pagination: {
+          page: parseInt(page),
+          limit: parseInt(limit),
+          total,
+          pages: Math.ceil(total / parseInt(limit))
+        }
+      });
+    }
+
+    // Handle Recently Kicked (via Audit Logs)
+    if (type === 'kicked') {
+      const auditLogs = await guild.fetchAuditLogs({
+        type: AuditLogEvent.MemberKick,
+        limit: 100
+      });
+      
+      let kickedMembers = Array.from(auditLogs.entries.values());
+
+      if (search) {
+        const searchLower = search.toLowerCase();
+        kickedMembers = kickedMembers.filter(entry =>
+          entry.target?.username.toLowerCase().includes(searchLower) ||
+          entry.target?.id.includes(search)
+        );
+      }
+
+      const total = kickedMembers.length;
+      const paginatedKicks = kickedMembers
+        .slice((parseInt(page) - 1) * parseInt(limit), parseInt(page) * parseInt(limit))
+        .map(entry => ({
+          id: entry.target.id,
+          username: entry.target.username,
+          discriminator: entry.target.discriminator,
+          nickname: null,
+          avatar: entry.target.displayAvatarURL(),
+          roles: [], // Cannot fetch roles for kicked users easily
+          joinedAt: null,
+          kickedAt: entry.createdAt,
+          kickedBy: entry.executor,
+          kickReason: entry.reason,
+          isBot: entry.target.bot,
+          status: 'kicked'
+        }));
+
+      return res.json({
+        members: paginatedKicks,
+        pagination: {
+          page: parseInt(page),
+          limit: parseInt(limit),
+          total,
+          pages: Math.ceil(total / parseInt(limit))
+        }
+      });
+    }
+
+    let members = Array.from(guild.members.cache.values());
+
+    // Filter by type
+    if (type === 'bots') {
+      members = members.filter(m => m.user.bot);
+    } else if (type === 'members') {
+      members = members.filter(m => !m.user.bot);
+    }
+
+    if (search) {
+      const searchLower = search.toLowerCase();
+      members = members.filter(m =>
+        m.user.username.toLowerCase().includes(searchLower) ||
+        (m.nickname && m.nickname.toLowerCase().includes(searchLower)) ||
+        m.id.includes(search)
+      );
+    }
+
+    const total = members.length;
+    const paginatedMembers = members
+      .slice((parseInt(page) - 1) * parseInt(limit), parseInt(page) * parseInt(limit))
+      .map(m => ({
+        id: m.id,
+        username: m.user.username,
+        discriminator: m.user.discriminator,
+        nickname: m.nickname,
+        avatar: m.user.displayAvatarURL(),
+        roles: m.roles.cache.map(r => ({ id: r.id, name: r.name, color: r.hexColor })),
+        joinedAt: m.joinedAt,
+        isBot: m.user.bot,
+        status: m.presence?.status || 'offline'
+      }));
+
+    res.json({
+      members: paginatedMembers,
+      pagination: {
+        page: parseInt(page),
+        limit: parseInt(limit),
+        total,
+        pages: Math.ceil(total / parseInt(limit))
+      }
+    });
+  } catch (error) {
+    console.error('Error fetching members:', error);
+    res.status(500).json({ error: 'Failed to fetch members' });
+  }
+});
+
+// Kick member
+router.post('/:guildId/members/:memberId/kick', async (req, res) => {
+  try {
+    const { guildId, memberId } = req.params;
+    const { reason } = req.body;
+    const client = getClient();
+    const guild = client.guilds.cache.get(guildId);
+
+    if (!guild) return res.status(404).json({ error: 'Guild not found' });
+
+    const member = await guild.members.fetch(memberId);
+    if (!member) return res.status(404).json({ error: 'Member not found' });
+
+    if (!member.kickable) {
+        return res.status(403).json({ error: 'Bot cannot kick this member (missing permissions or hierarchy)' });
+    }
+
+    await member.kick(reason || 'Kicked via Dashboard');
+    res.json({ success: true, message: 'Member kicked' });
+  } catch (error) {
+    console.error('Error kicking member:', error);
+    res.status(500).json({ error: 'Failed to kick member' });
+  }
+});
+
+// Ban member
+router.post('/:guildId/members/:memberId/ban', async (req, res) => {
+  try {
+    const { guildId, memberId } = req.params;
+    const { reason } = req.body;
+    const client = getClient();
+    const guild = client.guilds.cache.get(guildId);
+
+    if (!guild) return res.status(404).json({ error: 'Guild not found' });
+
+    const member = await guild.members.fetch(memberId).catch(() => null);
+    
+    if (member && !member.bannable) {
+         return res.status(403).json({ error: 'Bot cannot ban this member (missing permissions or hierarchy)' });
+    }
+
+    await guild.members.ban(memberId, { reason: reason || 'Banned via Dashboard' });
+    res.json({ success: true, message: 'Member banned' });
+  } catch (error) {
+    console.error('Error banning member:', error);
+    res.status(500).json({ error: 'Failed to ban member' });
+  }
+});
+
+// Unban member
+router.post('/:guildId/members/:memberId/unban', async (req, res) => {
+  try {
+    const { guildId, memberId } = req.params;
+    const client = getClient();
+    const guild = client.guilds.cache.get(guildId);
+
+    if (!guild) return res.status(404).json({ error: 'Guild not found' });
+
+    await guild.members.unban(memberId, 'Unbanned via Dashboard');
+    res.json({ success: true, message: 'Member unbanned' });
+  } catch (error) {
+    console.error('Error unbanning member:', error);
+    res.status(500).json({ error: 'Failed to unban member' });
+  }
+});
+
+export default router;

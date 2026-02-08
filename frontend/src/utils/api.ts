@@ -1,0 +1,281 @@
+import axios from 'axios';
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+
+const api = axios.create({
+  baseURL: API_URL,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
+
+// Add auth token to requests
+api.interceptors.request.use((config) => {
+  if (typeof window !== 'undefined') {
+    const token = config.url?.startsWith('/api/admin') 
+      ? localStorage.getItem('admin_token') 
+      : localStorage.getItem('onne_token');
+      
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+  }
+  return config;
+});
+
+
+// Guild API
+export const fetchGuilds = async () => {
+  const response = await api.get('/api/auth/guilds');
+  return response.data;
+};
+
+export const fetchGuild = async (guildId: string) => {
+  const response = await api.get(`/api/guilds/${guildId}`);
+  return response.data;
+};
+
+export const fetchGuildSettings = async (guildId: string) => {
+  const response = await api.get(`/api/guilds/${guildId}/settings`);
+  return response.data;
+};
+
+export const updateGuildSettings = async (guildId: string, settings: any) => {
+  const response = await api.post(`/api/guilds/${guildId}/settings`, settings);
+  return response.data;
+};
+
+export const fetchGuildStats = async (guildId: string, days: number = 30) => {
+  const response = await api.get(`/api/guilds/${guildId}/stats`, {
+    params: { days },
+  });
+  return response.data;
+};
+
+export const fetchGuildChannels = async (guildId: string) => {
+  const response = await api.get(`/api/guilds/${guildId}/channels`);
+  return response.data;
+};
+
+export const fetchGuildRoles = async (guildId: string) => {
+  const response = await api.get(`/api/guilds/${guildId}/roles`);
+  return response.data;
+};
+
+export const createGuildRole = async (guildId: string, data: { name: string, color?: string, permissions?: string, position?: number }) => {
+  const response = await api.post(`/api/guilds/${guildId}/roles`, data);
+  return response.data;
+};
+
+export const deleteGuildRole = async (guildId: string, roleId: string) => {
+  const response = await api.delete(`/api/guilds/${guildId}/roles/${roleId}`);
+  return response.data;
+};
+
+export const fetchGuildMembers = async (guildId: string, params: { page?: number, limit?: number, search?: string, type?: 'all' | 'members' | 'bots' | 'banned' | 'kicked' } = {}) => {
+  const response = await api.get(`/api/guilds/${guildId}/members`, { params });
+  return response.data;
+};
+
+export const kickMember = async (guildId: string, memberId: string, reason?: string) => {
+  const response = await api.post(`/api/guilds/${guildId}/members/${memberId}/kick`, { reason });
+  return response.data;
+};
+
+export const banMember = async (guildId: string, memberId: string, reason?: string) => {
+  const response = await api.post(`/api/guilds/${guildId}/members/${memberId}/ban`, { reason });
+  return response.data;
+};
+
+export const unbanMember = async (guildId: string, memberId: string) => {
+  const response = await api.post(`/api/guilds/${guildId}/members/${memberId}/unban`);
+  return response.data;
+};
+
+// Moderation
+export const fetchModerationStats = async (guildId: string, days: number = 30) => {
+  const response = await api.get(`/api/moderation/${guildId}/stats`, {
+    params: { days },
+  });
+  return response.data;
+};
+
+export const fetchAppeals = async (guildId: string, status?: string) => {
+  const response = await api.get(`/api/moderation/${guildId}/appeals`, {
+    params: { status },
+  });
+  return response.data;
+};
+
+export const reviewAppeal = async (guildId: string, appealId: string, data: any) => {
+  const response = await api.post(`/api/moderation/${guildId}/appeals/${appealId}/review`, data);
+  return response.data;
+};
+
+// Announcements
+export const fetchAnnouncements = async (guildId: string) => {
+  const response = await api.get(`/api/announcements/${guildId}`);
+  return response.data;
+};
+
+export const createAnnouncement = async (guildId: string, data: any) => {
+  const response = await api.post(`/api/announcements/${guildId}`, data);
+  return response.data;
+};
+
+export const deleteAnnouncement = async (guildId: string, id: string) => {
+  const response = await api.delete(`/api/announcements/${guildId}/${id}`);
+  return response.data;
+};
+
+// Polls
+export const fetchPolls = async (guildId: string) => {
+  const response = await api.get(`/api/polls/${guildId}`);
+  return response.data;
+};
+
+// Admin API
+export const adminLogin = async (data: any) => {
+  const response = await api.post('/api/admin/login', data);
+  return response.data;
+};
+
+export const fetchAdminStats = async () => {
+  const response = await api.get('/api/admin/stats');
+  return response.data;
+};
+
+export const fetchAdminServers = async () => {
+  const response = await api.get('/api/admin/servers');
+  return response.data;
+};
+
+export const fetchAdminUsers = async () => {
+  const response = await api.get('/api/admin/users');
+  return response.data;
+};
+
+export const fetchServerMembers = async (guildId: string) => {
+  const response = await api.get(`/api/admin/servers/${guildId}/members`);
+  return response.data;
+};
+
+export const deleteAdminServer = async (guildId: string) => {
+  const response = await api.delete(`/api/admin/servers/${guildId}`);
+  return response.data;
+};
+
+export const deleteAdminUser = async (userId: string) => {
+  const response = await api.delete(`/api/admin/users/${userId}`);
+  return response.data;
+};
+
+export const sendAdminBroadcast = async (message: string, targetGuildIds?: string[], type: 'channel' | 'dm' = 'channel') => {
+  const response = await api.post('/api/admin/broadcast', { message, targetGuildIds, type });
+  return response.data;
+};
+
+export const createPoll = async (guildId: string, data: any) => {
+  const response = await api.post(`/api/polls/${guildId}`, data);
+  return response.data;
+};
+
+export const deletePoll = async (guildId: string, id: string) => {
+  const response = await api.delete(`/api/polls/${guildId}/${id}`);
+  return response.data;
+};
+
+// Birthdays
+export const fetchBirthdays = async (guildId: string) => {
+  const response = await api.get(`/api/birthdays/${guildId}`);
+  return response.data;
+};
+
+export const fetchUpcomingBirthdays = async (guildId: string) => {
+  const response = await api.get(`/api/birthdays/${guildId}/upcoming`);
+  return response.data;
+};
+
+export const saveBirthday = async (guildId: string, data: { userId: string, date: string }) => {
+  const response = await api.post(`/api/birthdays/${guildId}`, data);
+  return response.data;
+};
+
+export const deleteBirthday = async (guildId: string, userId: string) => {
+  const response = await api.delete(`/api/birthdays/${guildId}/${userId}`);
+  return response.data;
+};
+
+// Roles
+export const fetchRoleRules = async (guildId: string) => {
+  const response = await api.get(`/api/roles/${guildId}`);
+  return response.data;
+};
+
+export const createRoleRule = async (guildId: string, data: any) => {
+  const response = await api.post(`/api/roles/${guildId}`, data);
+  return response.data;
+};
+
+export const deleteRoleRule = async (guildId: string, ruleId: string) => {
+  const response = await api.delete(`/api/roles/${guildId}/${ruleId}`);
+  return response.data;
+};
+
+// Maintenance
+export const fetchMaintenanceSettings = async (guildId: string) => {
+  const response = await api.get(`/api/maintenance/${guildId}`);
+  return response.data;
+};
+
+export const updateMaintenanceSettings = async (guildId: string, settings: any) => {
+  const response = await api.post(`/api/maintenance/${guildId}`, settings);
+  return response.data;
+};
+
+export const scanMaintenance = async (guildId: string) => {
+  const response = await api.get(`/api/maintenance/${guildId}/scan`);
+  return response.data;
+};
+
+export const executeMaintenance = async (guildId: string, action: string, items: any[]) => {
+  const response = await api.post(`/api/maintenance/${guildId}/execute`, { action, targets: items });
+  return response.data;
+};
+
+// Translation
+export const fetchTranslationSettings = async (guildId: string) => {
+  const response = await api.get(`/api/translation/${guildId}`);
+  return response.data;
+};
+
+export const updateTranslationSettings = async (guildId: string, settings: any) => {
+  const response = await api.post(`/api/translation/${guildId}`, settings);
+  return response.data;
+};
+
+// Feedback (User & Admin)
+export const submitFeedback = async (data: any) => {
+  const response = await api.post('/api/feedback', data);
+  return response.data;
+};
+
+export const fetchUserFeedback = async (userId: string) => {
+  const response = await api.get(`/api/feedback/user/${userId}`);
+  return response.data;
+};
+
+export const fetchAllFeedback = async (filters: { status?: string; type?: string } = {}) => {
+  const response = await api.get('/api/feedback/admin/all', { params: filters });
+  return response.data;
+};
+
+export const updateFeedbackStatus = async (id: string, status: string, adminResponse?: string) => {
+  const response = await api.patch(`/api/feedback/${id}/status`, { status, adminResponse });
+  return response.data;
+};
+
+export const deleteFeedback = async (id: string) => {
+  const response = await api.delete(`/api/feedback/${id}`);
+  return response.data;
+};
