@@ -93,7 +93,7 @@ const resolveLanguageFromIpwho = (geoData: any) => {
   if (Array.isArray(languages)) {
     const preferred = languages
       .map((entry: any) => normalizeLanguageCode(entry?.code))
-      .find((languageCandidate: string) => languageCandidate && supportedLanguageCodes.has(languageCandidate));
+      .find((languageCandidate) => languageCandidate && supportedLanguageCodes.has(languageCandidate));
     if (preferred) return preferred;
   }
   return null;
