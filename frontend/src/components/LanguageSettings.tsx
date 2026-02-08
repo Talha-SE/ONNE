@@ -1,6 +1,6 @@
-import { useEffect, useState, useRef, useCallback } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Globe, Check, X, ChevronDown, Loader2 } from 'lucide-react';
+import { Globe, Check, X, ChevronDown, Loader2, MapPin } from 'lucide-react';
 import clsx from 'clsx';
 
 // --- Constants & Helpers ---
@@ -57,31 +57,9 @@ const normalizeLanguageCode = (code: string | undefined | null) => {
   return sanitized;
 };
 
-const resolveLanguageFromGeo = (geoData: any) => {
-  if (!geoData) return null;
-  const { country_code: countryCode, languages } = geoData;
-
-  if (countryCode) {
-    const normalizedCountry = countryCode.toUpperCase();
-    const mappedLanguage = countryToLanguageMap[normalizedCountry];
-    if (mappedLanguage && supportedLanguageCodes.has(mappedLanguage)) {
-      return mappedLanguage;
-    }
-  }
-
-  if (languages) {
-    const preferred = languages
-      .split(',')
-      .map((languageToken: string) => normalizeLanguageCode(languageToken.split(';')[0]))
-      .find((languageCandidate: string) => languageCandidate && supportedLanguageCodes.has(languageCandidate));
-    if (preferred) return preferred;
-  }
-  return null;
-};
-
 const resolveLanguageFromIpwho = (geoData: any) => {
   if (!geoData) return null;
-  const { country_code: countryCode, languages } = geoData;
+  const { country_code: countryCode } = geoData;
 
   if (countryCode) {
     const normalizedCountry = countryCode.toUpperCase();
@@ -89,13 +67,6 @@ const resolveLanguageFromIpwho = (geoData: any) => {
     if (mappedLanguage && supportedLanguageCodes.has(mappedLanguage)) {
       return mappedLanguage;
     }
-  }
-
-  if (Array.isArray(languages)) {
-    const preferred = languages
-      .map((entry: any) => normalizeLanguageCode(entry?.code))
-      .find((languageCandidate) => languageCandidate && supportedLanguageCodes.has(languageCandidate));
-    if (preferred) return preferred;
   }
   return null;
 };
@@ -136,6 +107,9 @@ export default function LanguageSettings() {
     return true;
   });
 
+  const [pendingLanguage, setPendingLanguage] = useState<string | null>(null);
+  const [isDetecting, setIsDetecting] = useState(false);
+
   // Listen for external changes (e.g. from Detector)
   useEffect(() => {
     const handleLanguageChange = (e: CustomEvent) => {
@@ -145,10 +119,58 @@ export default function LanguageSettings() {
     return () => window.removeEventListener('language-change', handleLanguageChange as EventListener);
   }, []);
 
+  const detectLanguage = useCallback(async () => {
+    if (!autoDetectEnabled) return;
+
+    setIsDetecting(true);
+    try {
+      // 1. Try IP Geolocation
+      const response = await fetch('https://ipwho.is/');
+      if (!response.ok) throw new Error('IP detection failed');
+      
+      const data = await response.json();
+      const detectedFromIp = resolveLanguageFromIpwho(data);
+
+      if (detectedFromIp && detectedFromIp !== selectedLanguage) {
+        setPendingLanguage(detectedFromIp);
+        setIsDetecting(false);
+        return;
+      }
+
+      // 2. Fallback to Navigator if IP yielded nothing or same language
+      const detectedFromNav = resolveLanguageFromNavigator();
+      if (detectedFromNav && detectedFromNav !== selectedLanguage) {
+         // Optionally confirm for navigator too, or just auto-switch? 
+         // User asked for "using ip to identify location... make sure it is working... ask for confirmation"
+         // We will only confirm if it changes.
+         setPendingLanguage(detectedFromNav);
+      }
+
+    } catch (error) {
+      console.error('Language detection failed:', error);
+      // Fallback
+      const detectedFromNav = resolveLanguageFromNavigator();
+      if (detectedFromNav && detectedFromNav !== selectedLanguage) {
+         setPendingLanguage(detectedFromNav);
+      }
+    } finally {
+      setIsDetecting(false);
+    }
+  }, [autoDetectEnabled, selectedLanguage]);
+
+  useEffect(() => {
+    if (autoDetectEnabled) {
+      detectLanguage();
+    } else {
+      setPendingLanguage(null);
+    }
+  }, [autoDetectEnabled, detectLanguage]);
+
   const handleManualChange = (val: string) => {
     setSelectedLanguage(val);
+    setPendingLanguage(null);
     localStorage.setItem('user-language', val);
-    localStorage.setItem('language-approved', 'true'); // Manual override implies approval
+    localStorage.setItem('language-approved', 'true');
 
     // Notify Detector
     window.dispatchEvent(new CustomEvent('language-change', { detail: val }));
@@ -159,6 +181,16 @@ export default function LanguageSettings() {
         document.cookie = 'googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; domain=' + window.location.hostname;
         window.location.reload();
     }
+  };
+
+  const confirmLanguage = () => {
+    if (pendingLanguage) {
+      handleManualChange(pendingLanguage);
+    }
+  };
+
+  const dismissConfirmation = () => {
+    setPendingLanguage(null);
   };
 
   const toggleAutoDetect = () => {
@@ -222,7 +254,12 @@ export default function LanguageSettings() {
             </div>
 
             <div className="w-full sm:w-1/2">
-               {autoDetectEnabled && (
+               {isDetecting ? (
+                 <div className="flex items-center gap-2 p-3 rounded-lg bg-gray-50 dark:bg-slate-900/50 border border-gray-100 dark:border-gray-700">
+                    <Loader2 className="w-4 h-4 animate-spin text-indigo-500" />
+                    <span className="text-sm text-gray-500 dark:text-gray-400">Detecting location...</span>
+                 </div>
+               ) : autoDetectEnabled && (
                  <div className="flex items-center gap-2 p-3 rounded-lg bg-gray-50 dark:bg-slate-900/50 border border-gray-100 dark:border-gray-700">
                     <div className="w-2 h-2 rounded-full bg-green-500" />
                     <span className="text-sm text-gray-600 dark:text-gray-400">
@@ -232,6 +269,45 @@ export default function LanguageSettings() {
                )}
             </div>
         </div>
+
+        <AnimatePresence>
+          {pendingLanguage && (
+            <motion.div
+              initial={{ opacity: 0, height: 0, marginTop: 0 }}
+              animate={{ opacity: 1, height: 'auto', marginTop: 16 }}
+              exit={{ opacity: 0, height: 0, marginTop: 0 }}
+              className="overflow-hidden"
+            >
+              <div className="bg-indigo-50 dark:bg-indigo-900/20 border border-indigo-100 dark:border-indigo-800 rounded-lg p-4 flex items-start gap-3">
+                <MapPin className="w-5 h-5 text-indigo-600 dark:text-indigo-400 mt-0.5 shrink-0" />
+                <div className="flex-1">
+                  <p className="text-sm text-indigo-900 dark:text-indigo-100 font-medium">
+                    We detected you're in a region where <span className="font-bold">{languageOptions.find(o => o.value === pendingLanguage)?.label}</span> is spoken.
+                  </p>
+                  <p className="text-xs text-indigo-700 dark:text-indigo-300 mt-1">
+                    Would you like to switch your dashboard language?
+                  </p>
+                  <div className="flex items-center gap-3 mt-3">
+                    <button
+                      onClick={confirmLanguage}
+                      className="flex items-center gap-2 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium rounded-md transition-colors"
+                    >
+                      <Check className="w-3.5 h-3.5" />
+                      Switch to {languageOptions.find(o => o.value === pendingLanguage)?.label}
+                    </button>
+                    <button
+                      onClick={dismissConfirmation}
+                      className="flex items-center gap-2 px-3 py-1.5 bg-white dark:bg-slate-800 border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-slate-700 text-gray-700 dark:text-gray-300 text-xs font-medium rounded-md transition-colors"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                      Keep Current
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </div>
   );
