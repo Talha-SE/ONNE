@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { Hash, Users, MessageSquare, AlertCircle } from 'lucide-react';
+import { Hash, MessageSquare, AlertCircle } from 'lucide-react';
 
 interface ChannelActivityProps {
   channels: Array<{
