@@ -61,13 +61,6 @@ export default function FeedbackPage() {
     }
   };
 
-  const handlePaste = (e: React.ClipboardEvent) => {
-    if (e.clipboardData.files && e.clipboardData.files[0]) {
-      handleFile(e.clipboardData.files[0]);
-    }
-  };
-
-  // Global paste handler
   useEffect(() => {
       const handleGlobalPaste = (e: ClipboardEvent) => {
           if (e.clipboardData?.files && e.clipboardData.files[0]) {

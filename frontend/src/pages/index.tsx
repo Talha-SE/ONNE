@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
+import LanguageBanner from '@/components/LanguageBanner';
 import { 
   Activity, 
   Shield, 
@@ -65,45 +66,48 @@ export default function Home() {
                maskImage: 'radial-gradient(circle at center, black, transparent 80%)'
              }} />
 
-        {/* Navigation */}
-        <nav className="fixed top-0 left-0 right-0 z-[100] border-b border-white/5 bg-[#04060b]/40 backdrop-blur-2xl transition-all duration-300">
-          <div className="max-w-7xl mx-auto px-6 lg:px-12">
-            <div className="flex items-center justify-between h-20">
-              <div className="flex items-center space-x-3 group cursor-pointer">
-                <div className="relative">
-                  <div className="absolute inset-0 bg-blue-500 blur-xl opacity-20 group-hover:opacity-50 transition-all duration-500"></div>
-                  <Sparkles className="relative w-8 h-8 text-blue-500 drop-shadow-[0_0_12px_rgba(59,130,246,0.6)]" />
-                </div>
-                <span className="notranslate text-xl font-black tracking-tighter bg-gradient-to-r from-white via-white to-blue-400 bg-[length:200%_auto] bg-clip-text text-transparent group-hover:bg-right transition-all duration-700">
-                  ONNE
-                </span>
-              </div>
-              
-              <div className="hidden md:flex items-center space-x-10 text-[13px] font-bold uppercase tracking-widest text-gray-500">
-                <a href="#features" className="hover:text-blue-400 transition-all duration-300 hover:scale-105">Features</a>
-                <a href="#ai" className="hover:text-blue-400 transition-all duration-300 hover:scale-105">AI Moderation</a>
-                <a href="#stats" className="hover:text-blue-400 transition-all duration-300 hover:scale-105">Analytics</a>
-              </div>
-
-              <div className="flex items-center space-x-6">
-                <Link 
-                  href="/login"
-                  className="text-[13px] font-bold uppercase tracking-widest text-gray-400 hover:text-white transition-all duration-300 hidden sm:block"
-                >
-                  Log In
-                </Link>
-                <Link 
-                  href="/dashboard"
-                  className="relative group px-8 py-3 bg-white text-black text-[13px] font-black uppercase tracking-widest rounded-full overflow-hidden transition-all duration-500 hover:shadow-[0_0_30px_rgba(255,255,255,0.2)] hover:scale-105 active:scale-95"
-                >
-                  <span className="relative z-10 flex items-center">
-                    Dashboard <ChevronRight className="ml-2 w-4 h-4 group-hover:translate-x-1 transition-transform duration-300" />
+        {/* Navigation Wrapper */}
+        <div className="fixed top-0 left-0 right-0 z-[100] flex flex-col">
+          <LanguageBanner />
+          <nav className="w-full border-b border-white/5 bg-[#04060b]/40 backdrop-blur-2xl transition-all duration-300">
+            <div className="max-w-7xl mx-auto px-6 lg:px-12">
+              <div className="flex items-center justify-between h-20">
+                <div className="flex items-center space-x-3 group cursor-pointer">
+                  <div className="relative">
+                    <div className="absolute inset-0 bg-blue-500 blur-xl opacity-20 group-hover:opacity-50 transition-all duration-500"></div>
+                    <Sparkles className="relative w-8 h-8 text-blue-500 drop-shadow-[0_0_12px_rgba(59,130,246,0.6)]" />
+                  </div>
+                  <span className="notranslate text-xl font-black tracking-tighter bg-gradient-to-r from-white via-white to-blue-400 bg-[length:200%_auto] bg-clip-text text-transparent group-hover:bg-right transition-all duration-700">
+                    ONNE
                   </span>
-                </Link>
+                </div>
+                
+                <div className="hidden md:flex items-center space-x-10 text-[13px] font-bold uppercase tracking-widest text-gray-500">
+                  <a href="#features" className="hover:text-blue-400 transition-all duration-300 hover:scale-105">Features</a>
+                  <a href="#ai" className="hover:text-blue-400 transition-all duration-300 hover:scale-105">AI Moderation</a>
+                  <a href="#stats" className="hover:text-blue-400 transition-all duration-300 hover:scale-105">Analytics</a>
+                </div>
+
+                <div className="flex items-center space-x-6">
+                  <Link 
+                    href="/login"
+                    className="text-[13px] font-bold uppercase tracking-widest text-gray-400 hover:text-white transition-all duration-300 hidden sm:block"
+                  >
+                    Log In
+                  </Link>
+                  <Link 
+                    href="/dashboard"
+                    className="relative group px-8 py-3 bg-white text-black text-[13px] font-black uppercase tracking-widest rounded-full overflow-hidden transition-all duration-500 hover:shadow-[0_0_30px_rgba(255,255,255,0.2)] hover:scale-105 active:scale-95"
+                  >
+                    <span className="relative z-10 flex items-center">
+                      Dashboard <ChevronRight className="ml-2 w-4 h-4 group-hover:translate-x-1 transition-transform duration-300" />
+                    </span>
+                  </Link>
+                </div>
               </div>
             </div>
-          </div>
-        </nav>
+          </nav>
+        </div>
 
         {/* Hero Section */}
         <section className="relative pt-56 pb-32 px-6 lg:px-12">
