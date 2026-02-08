@@ -31,27 +31,24 @@ export async function translateContentBatch(content, targetLanguages, modelSize 
   const model = modelMap[modelSize] || 'open-mistral-7b';
 
   try {
-    const prompt = `Translate the following message into these languages: ${targetLanguages.join(', ')}.
+    const prompt = `You are a professional translator. Task: Translate the exact meaning of the input text into these languages: ${targetLanguages.join(', ')}.
 
-CRITICAL INSTRUCTIONS:
-1. Return a JSON array of objects.
-2. Each object must have "lang" (the language name) and "translated" (the translated text) keys.
-3. Return ONLY the raw JSON array. No markdown blocks, no explanation, no prefixes.
-4. IMPORTANT: Ensure the JSON is valid. Escape any newlines within the translated text as "\\n" and any quotes as "\\\"".
-5. For each translation:
-   - If the input is already in that language, rephrase it slightly.
-   - DO NOT include prefixes like "Translation:" or "Message:".
-   - DO NOT wrap the translated text in extra quotes.
-6. LENGTH LIMIT: Each individual translation MUST NOT exceed 1800 characters. Summarize if necessary.
+STRICT INSTRUCTIONS:
+1. Return ONLY a valid JSON array of objects.
+2. Each object must have "lang" (language name) and "translated" (translated text).
+3. ACCURACY IS PARAMOUNT. Do NOT add polite phrases, conversational filler, or extra context.
+4. If the input is short (e.g., "yeas", "hi"), translate it directly and simply (e.g., "yes", "hello"). Do NOT expand it into a full sentence like "Sure, let's proceed".
+5. If the target language is the same as the source, return the text with corrected grammar/spelling only.
+6. NO Markdown, NO code blocks. Just the raw JSON string.
 
-Message to translate: "${content.substring(0, 5000)}"`;
+Input Text: "${content.substring(0, 5000)}"`;
 
     const response = await mistral.chat({
       model: model,
       messages: [{ role: 'user', content: prompt }],
-      temperature: 0.1, // Lower temperature for more consistent JSON
+      temperature: 0.1,
       max_tokens: 2000,
-      response_format: { type: 'json_object' } // Encourage JSON output
+      response_format: { type: 'json_object' }
     });
 
     let resultText = response.choices[0].message.content.trim();
