@@ -84,6 +84,14 @@ const guildSettingsSchema = new mongoose.Schema({
     enabled: { type: Boolean, default: true }
   }],
   
+  // Maintenance settings
+  maintenance: {
+    autoScan: { type: Boolean, default: false },
+    scanInterval: { type: Number, default: 24 }, // hours
+    autoArchive: { type: Boolean, default: false },
+    autoDeleteRoles: { type: Boolean, default: false }
+  },
+  
   // Moderation settings
   moderation: {
     moderationScope: {

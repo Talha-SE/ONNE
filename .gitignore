@@ -66,8 +66,8 @@ build/
 # Vercel
 .vercel
 
-# Deployment
-DEPLOYMENT_GUIDE.md
+# PM2
+.pm2/
 
 # Miscellaneous
 *.pem

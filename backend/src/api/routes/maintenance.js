@@ -4,6 +4,53 @@ import { GuildSettings } from '../../models/GuildSettings.js';
 
 const router = Router();
 
+// Get maintenance settings
+router.get('/:guildId', async (req, res) => {
+  try {
+    const { guildId } = req.params;
+    let settings = await GuildSettings.findOne({ guildId });
+    
+    if (!settings) {
+      settings = new GuildSettings({ guildId });
+      await settings.save();
+    }
+
+    res.json(settings.maintenance || {
+      autoScan: false,
+      scanInterval: 24,
+      autoArchive: false,
+      autoDeleteRoles: false
+    });
+  } catch (error) {
+    console.error('Error fetching maintenance settings:', error);
+    res.status(500).json({ error: 'Failed to fetch maintenance settings' });
+  }
+});
+
+// Update maintenance settings
+router.post('/:guildId', async (req, res) => {
+  try {
+    const { guildId } = req.params;
+    const updates = req.body;
+
+    let settings = await GuildSettings.findOne({ guildId });
+    if (!settings) {
+      settings = new GuildSettings({ guildId });
+    }
+
+    settings.maintenance = {
+      ...settings.maintenance,
+      ...updates
+    };
+
+    await settings.save();
+    res.json(settings.maintenance);
+  } catch (error) {
+    console.error('Error updating maintenance settings:', error);
+    res.status(500).json({ error: 'Failed to update maintenance settings' });
+  }
+});
+
 // Get maintenance scan results
 router.get('/:guildId/scan', async (req, res) => {
   try {

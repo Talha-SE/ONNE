@@ -47,7 +47,7 @@ const DiscordPreview = ({ message, type = 'welcome' }: { message: string, type?:
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-baseline gap-2">
-            <span className="font-semibold text-white">ONNE Bot</span>
+            <span className="font-semibold text-white">ServerIQ Bot</span>
             <span className="bg-indigo-500 text-[10px] text-white px-1 rounded uppercase font-bold">Bot</span>
             <span className="text-xs text-gray-400">Today at 12:00 PM</span>
           </div>

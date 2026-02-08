@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { getClient } from '../../bot/index.js';
 import { GuildSettings } from '../../models/GuildSettings.js';
 import { MessageLog } from '../../models/MessageLog.js';
+import { ModerationAppeal } from '../../models/ModerationAppeal.js';
 import { ChannelType, PermissionFlagsBits, AuditLogEvent } from 'discord.js';
 
 const router = Router();
@@ -95,6 +96,136 @@ router.post('/:guildId/settings', async (req, res) => {
   } catch (error) {
     console.error('Error updating settings:', error);
     res.status(500).json({ error: 'Failed to update settings' });
+  }
+});
+
+// Get guild stats
+router.get('/:guildId/stats', async (req, res) => {
+  try {
+    const { guildId } = req.params;
+    const { days = 7 } = req.query;
+    const client = getClient();
+    const guild = client.guilds.cache.get(guildId);
+    
+    if (!guild) {
+      return res.status(404).json({ error: 'Guild not found' });
+    }
+
+    const startDate = new Date();
+    startDate.setDate(startDate.getDate() - parseInt(days));
+
+    // 1. Total Messages (All time)
+    const totalMessages = await MessageLog.countDocuments({ guildId });
+
+    // 2. Messages Per Day (Last N days)
+    const messagesPerDay = await MessageLog.aggregate([
+      { 
+        $match: { 
+          guildId, 
+          timestamp: { $gte: startDate } 
+        } 
+      },
+      {
+        $group: {
+          _id: { $dateToString: { format: "%Y-%m-%d", date: "$timestamp" } },
+          count: { $sum: 1 }
+        }
+      },
+      { $sort: { _id: 1 } }
+    ]);
+
+    // Fill in missing days with 0
+    const filledMessagesPerDay = [];
+    for (let i = 0; i < parseInt(days); i++) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      const dateStr = d.toISOString().split('T')[0];
+      const found = messagesPerDay.find(m => m._id === dateStr);
+      filledMessagesPerDay.unshift({
+        date: dateStr,
+        count: found ? found.count : 0
+      });
+    }
+
+    // 3. Channel Activity (Last N days)
+    const channelStats = await MessageLog.aggregate([
+      { 
+        $match: { 
+          guildId, 
+          timestamp: { $gte: startDate } 
+        } 
+      },
+      {
+        $group: {
+          _id: "$channelId",
+          messageCount: { $sum: 1 }
+        }
+      },
+      { $sort: { messageCount: -1 } },
+      { $limit: 10 }
+    ]);
+
+    const channelActivity = channelStats.map(stat => {
+      const channel = guild.channels.cache.get(stat._id);
+      return {
+        id: stat._id,
+        name: channel ? channel.name : 'Unknown Channel',
+        messageCount: stat.messageCount
+      };
+    });
+
+    // 4. Active Users (Last N days)
+    const userStats = await MessageLog.aggregate([
+      { 
+        $match: { 
+          guildId, 
+          timestamp: { $gte: startDate } 
+        } 
+      },
+      {
+        $group: {
+          _id: "$userId",
+          messageCount: { $sum: 1 }
+        }
+      },
+      { $sort: { messageCount: -1 } },
+      { $limit: 10 }
+    ]);
+
+    const activeUsers = await Promise.all(userStats.map(async (stat) => {
+      let user = guild.members.cache.get(stat._id);
+      if (!user) {
+        try {
+          user = await guild.members.fetch(stat._id).catch(() => null);
+        } catch (e) {}
+      }
+      return {
+        _id: stat._id,
+        username: user ? user.user.username : 'Unknown User',
+        avatar: user ? user.user.displayAvatarURL() : null,
+        messageCount: stat.messageCount
+      };
+    }));
+
+    // 5. Appeal Stats
+    const pendingAppeals = await ModerationAppeal.countDocuments({
+      guildId,
+      status: 'pending'
+    });
+
+    res.json({
+      totalMessages,
+      messagesPerDay: filledMessagesPerDay,
+      channelActivity,
+      activeUsers,
+      appealStats: {
+        pending: pendingAppeals
+      }
+    });
+
+  } catch (error) {
+    console.error('Error fetching guild stats:', error);
+    res.status(500).json({ error: 'Failed to fetch guild stats' });
   }
 });
 

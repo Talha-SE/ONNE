@@ -1,7 +1,10 @@
 import { Events } from 'discord.js';
 import { RoleRule } from '../../models/RoleRule.js';
+import { Poll } from '../../models/Poll.js';
 
 export const name = Events.MessageReactionRemove;
+
+const numberEmojis = ['1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣', '🔟'];
 
 export async function execute(reaction, user) {
   // Ignore bot reactions
@@ -22,7 +25,38 @@ export async function execute(reaction, user) {
 
   try {
     // ---------------------------------------------------------
-    // Handle Reaction Roles (RoleRule)
+    // 1. Handle Polls
+    // ---------------------------------------------------------
+    const poll = await Poll.findOne({ messageId: message.id });
+
+    if (poll) {
+      // If poll is closed, we usually don't change the results (they are final)
+      if (poll.status === 'closed' || new Date() > new Date(poll.endsAt)) {
+        return;
+      }
+
+      // Identify option index
+      const emojiName = reaction.emoji.name;
+      const optionIndex = numberEmojis.indexOf(emojiName);
+
+      if (optionIndex !== -1) {
+        // Find the vote to remove
+        const voteIndex = poll.voters.findIndex(v => v.userId === user.id && v.optionIndex === optionIndex);
+
+        if (voteIndex !== -1) {
+          // Remove vote
+          if (poll.options[optionIndex].votes > 0) {
+            poll.options[optionIndex].votes -= 1;
+          }
+          poll.voters.splice(voteIndex, 1);
+          await poll.save();
+        }
+        return; // Done handling poll
+      }
+    }
+
+    // ---------------------------------------------------------
+    // 2. Handle Reaction Roles (RoleRule)
     // ---------------------------------------------------------
     // Find matching rule
     const rules = await RoleRule.find({

@@ -1,7 +1,10 @@
 import { Events } from 'discord.js';
 import { RoleRule } from '../../models/RoleRule.js';
+import { Poll } from '../../models/Poll.js';
 
 export const name = Events.MessageReactionAdd;
+
+const numberEmojis = ['1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣', '🔟'];
 
 export async function execute(reaction, user) {
   // Ignore bot reactions
@@ -22,7 +25,55 @@ export async function execute(reaction, user) {
 
   try {
     // ---------------------------------------------------------
-    // Handle Reaction Roles (RoleRule)
+    // 1. Handle Polls
+    // ---------------------------------------------------------
+    const poll = await Poll.findOne({ messageId: message.id });
+    
+    if (poll) {
+      // Check if poll is active
+      if (poll.status === 'closed' || new Date() > new Date(poll.endsAt)) {
+        // Remove reaction if poll is closed
+        await reaction.users.remove(user.id);
+        
+        // If status wasn't updated yet, update it
+        if (poll.status !== 'closed') {
+          poll.status = 'closed';
+          await poll.save();
+        }
+        return;
+      }
+
+      // Identify option index
+      const emojiName = reaction.emoji.name;
+      const optionIndex = numberEmojis.indexOf(emojiName);
+
+      if (optionIndex !== -1 && optionIndex < poll.options.length) {
+        // Check if user already voted
+        const existingVoteIndex = poll.voters.findIndex(v => v.userId === user.id);
+
+        if (existingVoteIndex !== -1) {
+          // User already voted
+          if (!poll.allowMultiple) {
+            // Multiple votes not allowed: remove this new reaction
+            await reaction.users.remove(user.id);
+            return; 
+          } else {
+             // Check if they already voted for THIS option (prevent double counting if Discord glitches)
+             const hasVotedForThis = poll.voters.some(v => v.userId === user.id && v.optionIndex === optionIndex);
+             if (hasVotedForThis) return;
+          }
+        }
+
+        // Record vote
+        poll.options[optionIndex].votes += 1;
+        poll.voters.push({ userId: user.id, optionIndex });
+        await poll.save();
+        return; // Done handling poll
+      }
+    }
+
+    // ---------------------------------------------------------
+    // 2. Handle Reaction Roles (RoleRule)
     // ---------------------------------------------------------
     // Find matching rule
     const rules = await RoleRule.find({

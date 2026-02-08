@@ -28,23 +28,19 @@ router.post('/:guildId', async (req, res) => {
       return res.status(400).json({ error: 'Invalid poll data' });
     }
 
-    // Calculate duration for Discord Poll (hours)
-    // Allowed: 1, 4, 8, 24, 72 (3 days), 168 (7 days), 336 (14 days)
-    let discordDuration = 24; 
-    let durationMs = 86400000;
+    // Calculate end date
+    let durationMs = 86400000; // Default 24h
+    if (duration === '1h') durationMs = 3600000;
+    else if (duration === '6h') durationMs = 21600000;
+    else if (duration === '12h') durationMs = 43200000;
+    else if (duration === '3d') durationMs = 259200000;
+    else if (duration === '7d') durationMs = 604800000;
 
-    if (duration === '1h') { discordDuration = 1; durationMs = 3600000; }
-    else if (duration === '6h') { discordDuration = 4; durationMs = 14400000; } // Closest to 6
-    else if (duration === '12h') { discordDuration = 8; durationMs = 28800000; } // Closest to 12
-    else if (duration === '3d') { discordDuration = 72; durationMs = 259200000; }
-    else if (duration === '7d') { discordDuration = 168; durationMs = 604800000; }
-
-    // Prepare Poll Object for DB
     const poll = new Poll({
       guildId,
       channelId,
       question,
-      options: options.map(opt => ({ text: opt, votes: 0 })), // answerId will be added after sending
+      options: options.map(opt => ({ text: opt, votes: 0 })),
       allowMultiple,
       endsAt: new Date(Date.now() + durationMs),
       status: 'active'
@@ -56,37 +52,20 @@ router.post('/:guildId', async (req, res) => {
     if (guild) {
       const channel = guild.channels.cache.get(channelId);
       if (channel && channel.isTextBased()) {
+        const embed = {
+          title: `📊 ${question}`,
+          description: options.map((opt, i) => `${i + 1}️⃣ ${opt}`).join('\n\n'),
+          color: 0x3b82f6,
+          footer: { text: `Ends at ${poll.endsAt.toLocaleString()}` },
+          timestamp: new Date(),
+        };
         
-        try {
-          const message = await channel.send({
-            poll: {
-              question: { text: question },
-              answers: options.map(opt => ({ text: opt })),
-              allowMultiselect: allowMultiple,
-              duration: discordDuration,
-            }
-          });
-          
-          poll.messageId = message.id;
+        const message = await channel.send({ embeds: [embed] });
+        poll.messageId = message.id;
 
-          // Map Discord Answer IDs to our DB Options
-          if (message.poll && message.poll.answers) {
-            // Discord returns answers in same order we sent them? 
-            // Usually yes, but let's map by text to be safe or index if texts are duplicates (Discord allows duplicate texts?)
-            // Discord Poll Answers have `id` and `text`.
-            
-            // Map by index is safest if text is duplicated, but Discord API usually respects order.
-            // Let's assume order is preserved.
-            message.poll.answers.forEach((ans, index) => {
-               if (poll.options[index]) {
-                 poll.options[index].answerId = ans.id;
-               }
-            });
-          }
-        } catch (discordError) {
-          console.error('Discord Poll Error:', discordError);
-          // Fallback or Error? If Discord fails, we shouldn't save the poll as valid
-          return res.status(500).json({ error: 'Failed to create poll on Discord: ' + discordError.message });
+        // Add reactions for voting
+        for (let i = 0; i < options.length; i++) {
+          await message.react(`${i + 1}️⃣`);
         }
       }
     }

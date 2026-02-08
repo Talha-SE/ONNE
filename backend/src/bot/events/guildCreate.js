@@ -33,7 +33,7 @@ export async function execute(guild) {
   // Send welcome message
   try {
     const dashboardUrl = `${config.api.frontendUrl}/dashboard`;
-    const supportUrl = 'https://discord.gg/onne'; // Updated support server link
+    const supportUrl = 'https://discord.gg/serveriq'; // Placeholder - replace with actual support server
 
     const row = new ActionRowBuilder()
       .addComponents(
@@ -55,7 +55,7 @@ export async function execute(guild) {
         title: `Thanks For Inviting ${guild.client.user.username}!`,
         description: `Nearly every setting can be configured per-server with absolutely zero paywalls!\n\n**⚙️ Web Dashboard**\nUse the [dashboard](${dashboardUrl}) to configure nearly every setting to your specific needs.\n\n**🛡️ Advanced Moderation**\nAI-powered content analysis, automated workflows, and a fair appeals system.\n\n**👋 Welcome & Goodbye**\nCustomizable welcome cards, AI greetings, and auto-role assignment.\n\n**📊 Engagement & Analytics**\nTrack active users, message trends, and visualize your community's growth.\n\n**❓ Need Help?**\nUse \`/help\` for more detailed command information or join our [Support Server](${supportUrl}).`,
         footer: {
-          text: 'ONNE • Powering Modern Communities',
+          text: 'ServerIQ • Powering Modern Communities',
           icon_url: guild.client.user.displayAvatarURL()
         },
         timestamp: new Date(),

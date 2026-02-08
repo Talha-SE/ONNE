@@ -16,8 +16,7 @@ const pollSchema = new mongoose.Schema({
   },
   options: [{
     text: { type: String, required: true },
-    votes: { type: Number, default: 0 },
-    answerId: { type: Number } // Discord Poll Answer ID
+    votes: { type: Number, default: 0 }
   }],
   voters: [{
     userId: String,
