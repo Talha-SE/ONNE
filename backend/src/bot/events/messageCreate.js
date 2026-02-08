@@ -121,16 +121,29 @@ const getFlag = (lang) => {
 export const name = Events.MessageCreate;
 
 export async function execute(message) {
+  console.log(`[DEBUG] RAW Message received: ${message.content} from ${message.author?.tag} (Bot: ${message.author?.bot})`);
+
   // Ignore bot messages
-  if (message.author.bot) return;
+  if (message.author.bot) {
+    console.log('[DEBUG] Ignoring bot message');
+    return;
+  }
   
   // Ignore DMs
-  if (!message.guild) return;
+  if (!message.guild) {
+    console.log('[DEBUG] Ignoring DM');
+    return;
+  }
+
+  console.log(`[DEBUG] Processing message in guild ${message.guild.name} (${message.guild.id})`);
 
   try {
     const settings = await GuildSettings.findOne({ guildId: message.guild.id });
+    if (!settings) console.log(`[DEBUG] No settings found for guild ${message.guild.id}`);
+    else console.log(`[DEBUG] Settings found. Translation enabled: ${settings.moderation?.translation?.enabled}`);
 
     // Log message for analytics
+
     await MessageLog.create({
       guildId: message.guild.id,
       channelId: message.channel.id,
@@ -213,8 +226,8 @@ export async function execute(message) {
         ? monitoredChannels && monitoredChannels.includes(message.channel.id)
         : true;
 
-      if (!isMonitored) return;
-
+      // Only run moderation checks if monitored
+      if (isMonitored) {
       const { toxicity, antiSpam, antiLink, badWords } = settings.moderation;
       const helper = {
         sendModLog: async (message, action, reason) => {
@@ -388,6 +401,7 @@ export async function execute(message) {
           }
         }
       }
+      } // End of isMonitored check
     }
 
     // 6. AI Translation

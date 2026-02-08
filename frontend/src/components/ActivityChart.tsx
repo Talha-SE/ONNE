@@ -2,12 +2,12 @@ import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContai
 import { motion } from 'framer-motion';
 
 interface ActivityChartProps {
-  data: Array<{ _id: string; count: number }>;
+  data: Array<{ _id?: string; date?: string; count: number }>;
 }
 
 export default function ActivityChart({ data }: ActivityChartProps) {
   const formattedData = data.map(item => ({
-    date: new Date(item._id).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+    date: new Date(item.date || item._id || '').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
     messages: item.count,
   }));
 

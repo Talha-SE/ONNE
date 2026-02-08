@@ -3,9 +3,10 @@ import { Hash, Users, MessageSquare, AlertCircle } from 'lucide-react';
 
 interface ChannelActivityProps {
   channels: Array<{
-    _id: string;
+    id: string;
+    name: string;
     messageCount: number;
-    uniqueUserCount: number;
+    lastActivity?: string;
   }>;
 }
 
@@ -36,7 +37,6 @@ export default function ChannelActivity({ channels }: ChannelActivityProps) {
             <tr className="text-left text-sm text-muted-foreground border-b border-border/50 dark:border-white/5">
               <th className="pb-3 font-medium">Channel</th>
               <th className="pb-3 font-medium text-center">Messages</th>
-              <th className="pb-3 font-medium text-center">Active Users</th>
               <th className="pb-3 font-medium text-right">Status</th>
             </tr>
           </thead>
@@ -46,7 +46,7 @@ export default function ChannelActivity({ channels }: ChannelActivityProps) {
               
               return (
                 <motion.tr
-                  key={channel._id}
+                  key={channel.id}
                   initial={{ opacity: 0, x: -20 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ duration: 0.3, delay: 0.4 + index * 0.05 }}
@@ -55,19 +55,13 @@ export default function ChannelActivity({ channels }: ChannelActivityProps) {
                   <td className="py-4">
                     <div className="flex items-center space-x-2">
                       <Hash className="w-4 h-4 text-muted-foreground" />
-                      <span className="font-medium text-foreground">{channel._id}</span>
+                      <span className="font-medium text-foreground">{channel.name}</span>
                     </div>
                   </td>
                   <td className="py-4 text-center">
                     <div className="flex items-center justify-center space-x-1">
                       <MessageSquare className="w-4 h-4 text-primary" />
                       <span className="text-foreground">{channel.messageCount.toLocaleString()}</span>
-                    </div>
-                  </td>
-                  <td className="py-4 text-center">
-                    <div className="flex items-center justify-center space-x-1">
-                      <Users className="w-4 h-4 text-green-500" />
-                      <span className="text-foreground">{channel.uniqueUserCount}</span>
                     </div>
                   </td>
                   <td className="py-4 text-right">

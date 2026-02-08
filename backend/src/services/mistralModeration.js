@@ -1,7 +1,11 @@
-import Mistral from '@mistralai/mistralai';
+import MistralClient from '@mistralai/mistralai';
 import { config } from '../config/config.js';
 
-const mistral = config.mistral.apiKey ? new Mistral(config.mistral.apiKey) : null;
+const mistral = config.mistral.apiKey ? new MistralClient(config.mistral.apiKey) : null;
+
+if (!mistral) {
+  console.warn('[Mistral] Client not initialized in Moderation Service. API Key missing?');
+}
 
 /**
  * Analyze content using Mistral AI for toxicity, spam, and harassment

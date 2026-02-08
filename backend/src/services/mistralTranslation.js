@@ -1,7 +1,11 @@
-import Mistral from '@mistralai/mistralai';
+import MistralClient from '@mistralai/mistralai';
 import { config } from '../config/config.js';
 
-const mistral = config.mistral.apiKey ? new Mistral(config.mistral.apiKey) : null;
+const mistral = config.mistral.apiKey ? new MistralClient(config.mistral.apiKey) : null;
+
+if (!mistral) {
+  console.warn('[Mistral] Client not initialized. API Key missing?');
+}
 
 /**
  * Translate content into multiple languages using a single Mistral AI call
@@ -11,17 +15,20 @@ const mistral = config.mistral.apiKey ? new Mistral(config.mistral.apiKey) : nul
  * @returns {Promise<Object[]>} Array of { lang, translated } objects
  */
 export async function translateContentBatch(content, targetLanguages, modelSize = 'small') {
+  console.log(`[Translation] Request: "${content.substring(0, 50)}..." to [${targetLanguages.join(', ')}]`);
+  
   if (!mistral || !content || !targetLanguages || targetLanguages.length === 0) {
+    console.warn('[Translation] Skipped: Invalid input or missing Mistral client');
     return [];
   }
 
   const modelMap = {
-    'small': 'mistral-small-latest',
-    'medium': 'mistral-medium-latest',
-    'large': 'mistral-large-latest'
+    'small': 'open-mistral-7b',      // Changed from mistral-small-latest (paid) to open-mistral-7b (free tier friendly)
+    'medium': 'open-mixtral-8x7b',   // Changed to open-mixtral-8x7b
+    'large': 'mistral-large-latest'  // Keep large as is
   };
 
-  const model = modelMap[modelSize] || 'mistral-small-latest';
+  const model = modelMap[modelSize] || 'open-mistral-7b';
 
   try {
     const prompt = `Translate the following message into these languages: ${targetLanguages.join(', ')}.
@@ -89,6 +96,9 @@ Message to translate: "${content.substring(0, 5000)}"`;
 
   } catch (error) {
     console.error('Mistral AI batch translation error:', error);
+    if (error.response) {
+       console.error('Mistral API Response:', error.response.status, error.response.data);
+    }
     return [];
   }
 }

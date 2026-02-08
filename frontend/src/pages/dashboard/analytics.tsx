@@ -43,6 +43,7 @@ export default function Analytics() {
         const transformedData = {
           totalMessages: data.totalMessages || 0,
           activeUsers: data.activeUsers?.map((u: any) => ({
+            _id: u._id,
             username: u.username,
             messageCount: u.messageCount,
             avatar: u.avatar

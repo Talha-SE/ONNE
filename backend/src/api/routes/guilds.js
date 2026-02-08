@@ -207,7 +207,57 @@ router.get('/:guildId/stats', async (req, res) => {
       };
     }));
 
-    // 5. Appeal Stats
+    // 5. Peak Hours (All time or period?) - Let's use period
+    const peakHoursStats = await MessageLog.aggregate([
+      { 
+        $match: { 
+          guildId, 
+          timestamp: { $gte: startDate } 
+        } 
+      },
+      {
+        $project: {
+          hour: { $hour: "$timestamp" }
+        }
+      },
+      {
+        $group: {
+          _id: "$hour",
+          count: { $sum: 1 }
+        }
+      },
+      { $sort: { _id: 1 } }
+    ]);
+
+    const peakHours = [];
+    for (let i = 0; i < 24; i++) {
+      const found = peakHoursStats.find(h => h._id === i);
+      peakHours.push({
+        hour: i,
+        count: found ? found.count : 0
+      });
+    }
+
+    // 6. Active Count & Lurkers
+    const uniqueActiveUsers = await MessageLog.distinct('userId', {
+      guildId,
+      timestamp: { $gte: startDate }
+    });
+    const activeCount = uniqueActiveUsers.length;
+    const totalMembers = guild.memberCount;
+    const lurkers = Math.max(0, totalMembers - activeCount);
+
+    // 7. Retention (Placeholder/Simple Metric)
+    // Real retention requires tracking join dates vs activity. 
+    // For now, we'll return a basic "Stickiness" metric: Active Users / Total Members
+    const retentionRate = totalMembers > 0 ? (activeCount / totalMembers) * 100 : 0;
+    const retention = {
+      day1: retentionRate, // Placeholder
+      day7: retentionRate, // Placeholder
+      day30: retentionRate // Placeholder
+    };
+
+    // 8. Appeal Stats
     const pendingAppeals = await ModerationAppeal.countDocuments({
       guildId,
       status: 'pending'
@@ -218,6 +268,11 @@ router.get('/:guildId/stats', async (req, res) => {
       messagesPerDay: filledMessagesPerDay,
       channelActivity,
       activeUsers,
+      peakHours,
+      activeCount,
+      totalMembers,
+      lurkers,
+      retention,
       appealStats: {
         pending: pendingAppeals
       }
