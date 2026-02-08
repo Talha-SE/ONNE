@@ -15,6 +15,14 @@ router.post('/callback', async (req, res) => {
   }
 
   try {
+    // Determine the correct redirect_uri based on the request origin
+    // This handles cases where FRONTEND_URL is a comma-separated list
+    const allowedOrigins = config.api.frontendUrl.split(',').map(url => url.trim());
+    const origin = req.get('origin');
+    
+    // Use the request origin if it's in the allowed list, otherwise default to the first one
+    const frontendUrl = allowedOrigins.includes(origin) ? origin : allowedOrigins[0];
+    
     // Exchange code for access token
     const tokenResponse = await fetch('https://discord.com/api/oauth2/token', {
       method: 'POST',
@@ -26,7 +34,7 @@ router.post('/callback', async (req, res) => {
         client_secret: config.discord.clientSecret,
         grant_type: 'authorization_code',
         code: code,
-        redirect_uri: `${config.api.frontendUrl}/login`,
+        redirect_uri: `${frontendUrl}/login`,
       }),
     });
 
