@@ -12,10 +12,6 @@ router.post('/', async (req, res) => {
       return res.status(400).json({ error: 'User information is required' });
     }
 
-    if (!attachment) {
-        return res.status(400).json({ error: 'Image attachment is mandatory' });
-    }
-
     const feedback = new Feedback({
       type,
       title,

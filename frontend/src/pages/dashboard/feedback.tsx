@@ -116,11 +116,6 @@ export default function FeedbackPage() {
       return;
     }
 
-    if (!attachment) {
-      toast.error('Please upload an image (screenshot or reference) to continue.');
-      return;
-    }
-
     setSubmitting(true);
     try {
       await submitFeedback({
@@ -312,7 +307,7 @@ export default function FeedbackPage() {
 
                     <div className="space-y-2">
                       <label className="text-sm font-bold text-foreground">
-                        Attachment <span className="text-red-500">*</span>
+                        Attachment <span className="text-xs font-normal text-muted-foreground ml-2">(Optional)</span>
                         <span className="text-xs font-normal text-muted-foreground ml-2">(Drag & drop, paste, or click to upload)</span>
                       </label>
                       

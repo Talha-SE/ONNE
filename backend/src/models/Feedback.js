@@ -48,7 +48,7 @@ const feedbackSchema = new mongoose.Schema({
   },
   attachment: {
     type: String, // Base64 string
-    required: true,
+    required: false,
   },
   adminResponse: {
     type: String,
