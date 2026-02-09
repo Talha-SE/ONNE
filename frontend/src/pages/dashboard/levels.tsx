@@ -71,6 +71,42 @@ const ColorPicker = ({ label, value, onChange }: any) => (
   </div>
 );
 
+const TEMPLATES = [
+  { id: 'classic', name: 'Classic', description: 'Simple & Clean' },
+  { id: 'wide', name: 'Wide Banner', description: 'Modern & Spacious' },
+  { id: 'neon', name: 'Neon Cyber', description: 'Glow & Sharp' },
+  { id: 'glass', name: 'Glassmorphism', description: 'Minimal & Blur' }
+];
+
+const TEXTURES = [
+  { id: null, name: 'None', preview: 'none' },
+  { 
+    id: 'hearts', 
+    name: 'Love Hearts', 
+    preview: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='60' height='60' fill='%23ff4d4d'/%3E%3Cpath d='M30 45 C30 45 50 35 50 20 C50 10 40 5 30 15 C20 5 10 10 10 20 C10 35 30 45 30 45 Z' fill='%23ff9999' opacity='0.5'/%3E%3C/svg%3E")` 
+  },
+  { 
+    id: 'cheese', 
+    name: 'Swiss Cheese', 
+    preview: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='60' height='60' fill='%23ffcc00'/%3E%3Cpath d='M30 15 L45 45 L15 45 Z' fill='%23e6a800'/%3E%3Ccircle cx='30' cy='30' r='3' fill='%23ffcc00'/%3E%3Ccircle cx='25' cy='40' r='2' fill='%23ffcc00'/%3E%3Ccircle cx='38' cy='38' r='2' fill='%23ffcc00'/%3E%3C/svg%3E")` 
+  },
+  { 
+    id: 'sun', 
+    name: 'Sun Burst', 
+    preview: `repeating-conic-gradient(from 0deg, #ff8c00 0deg 10deg, #ffa500 10deg 20deg)` 
+  },
+  { 
+    id: 'circuit', 
+    name: 'Tech Circuit', 
+    preview: `url("data:image/svg+xml,%3Csvg width='100' height='100' viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='100' height='100' fill='%230f172a'/%3E%3Cpath d='M20 20 L40 20 L40 40 M80 20 L60 20 L60 40 M20 80 L40 80 L40 60 M80 80 L60 80 L60 60' stroke='%230ea5e9' stroke-width='2' fill='none'/%3E%3Ccircle cx='40' cy='40' r='3' fill='%230ea5e9'/%3E%3Ccircle cx='60' cy='60' r='3' fill='%230ea5e9'/%3E%3C/svg%3E")` 
+  },
+  { 
+    id: 'hex', 
+    name: 'Hexagon Grid', 
+    preview: `url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='40' height='40' fill='%23111827'/%3E%3Cpath d='M20 0 L40 10 L40 30 L20 40 L0 30 L0 10 Z' fill='none' stroke='%23374151' stroke-width='1'/%3E%3C/svg%3E")` 
+  }
+];
+
 export default function Levels() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -436,11 +472,73 @@ export default function Levels() {
                     </h3>
 
                     <div className="space-y-6">
-                      <ColorPicker 
-                        label="Background Color" 
-                        value={settings.rankCard.background} 
-                        onChange={(val: string) => setSettings({ ...settings, rankCard: { ...settings.rankCard, background: val } })} 
-                      />
+                      {/* Template Selector */}
+                      <div>
+                        <label className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-3 block">
+                          Select Template
+                        </label>
+                        <div className="grid grid-cols-2 gap-3">
+                          {TEMPLATES.map(t => (
+                            <button
+                              key={t.id}
+                              onClick={() => setSettings({ ...settings, rankCard: { ...settings.rankCard, template: t.id } })}
+                              className={`p-3 rounded-xl border-2 text-left transition-all relative overflow-hidden group ${
+                                (settings.rankCard.template || 'classic') === t.id
+                                  ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20 ring-1 ring-blue-500'
+                                  : 'border-transparent bg-gray-50 dark:bg-gray-700/50 hover:bg-gray-100 dark:hover:bg-gray-700'
+                              }`}
+                            >
+                              <div className="font-bold text-sm text-gray-900 dark:text-white relative z-10">{t.name}</div>
+                              <div className="text-[10px] text-gray-500 dark:text-gray-400 relative z-10">{t.description}</div>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="h-px bg-gray-200 dark:bg-gray-700" />
+
+                      {/* Texture Selector */}
+                      <div>
+                        <label className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-3 block">
+                          Background Texture
+                        </label>
+                        <div className="grid grid-cols-3 gap-2">
+                          {TEXTURES.map(tx => (
+                            <button
+                              key={tx.id || 'none'}
+                              onClick={() => setSettings({ ...settings, rankCard: { ...settings.rankCard, backgroundTexture: tx.id } })}
+                              className={`aspect-square rounded-xl border-2 transition-all relative overflow-hidden group flex flex-col items-center justify-center ${
+                                settings.rankCard.backgroundTexture === tx.id
+                                  ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20 ring-1 ring-blue-500'
+                                  : 'border-transparent bg-gray-50 dark:bg-gray-700/50 hover:bg-gray-100 dark:hover:bg-gray-700'
+                              }`}
+                            >
+                              {tx.id ? (
+                                <div 
+                                  className="w-full h-full absolute inset-0 opacity-30" 
+                                  style={{ background: tx.preview, backgroundColor: settings.rankCard.background }} 
+                                />
+                              ) : (
+                                <div className="text-xs font-mono text-gray-400">None</div>
+                              )}
+                              <span className="relative z-10 text-[10px] font-bold bg-white/80 dark:bg-black/80 px-1.5 py-0.5 rounded backdrop-blur-sm">
+                                {tx.name}
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="h-px bg-gray-200 dark:bg-gray-700" />
+
+                      {/* Hide ColorPicker if texture is selected */}
+                      {!settings.rankCard.backgroundTexture && (
+                        <ColorPicker 
+                          label="Background Color" 
+                          value={settings.rankCard.background} 
+                          onChange={(val: string) => setSettings({ ...settings, rankCard: { ...settings.rankCard, background: val } })} 
+                        />
+                      )}
                       
                       <ColorPicker 
                         label="Progress Bar Color" 
@@ -491,49 +589,172 @@ export default function Levels() {
                       {/* Background */}
                       <div 
                         className="absolute inset-0 w-full h-full transition-colors duration-200"
-                        style={{ backgroundColor: settings.rankCard.background }}
+                        style={{ 
+                          backgroundColor: settings.rankCard.background,
+                          background: settings.rankCard.backgroundTexture 
+                            ? TEXTURES.find(t => t.id === settings.rankCard.backgroundTexture)?.preview 
+                            : settings.rankCard.background
+                        }}
                       />
-                      
-                      {/* Overlay */}
-                      <div 
-                        className="absolute inset-[10px] sm:inset-[20px] rounded-xl transition-colors duration-200"
-                        style={{ backgroundColor: `rgba(0, 0, 0, ${settings.rankCard.overlayOpacity})` }}
-                      />
+                      {/* Texture Overlay (Removed) */}
 
-                      {/* Content Mockup */}
-                      <div className="absolute inset-0 p-4 sm:p-8 flex items-center">
-                        {/* Avatar Circle */}
-                        <div 
-                          className="w-14 h-14 sm:w-24 sm:h-24 rounded-full border-4 z-10 bg-gray-300 shadow-lg flex-shrink-0"
-                          style={{ borderColor: settings.rankCard.progressBarColor }}
-                        />
+                      {/* Content Render Logic based on Template */}
+                      {(() => {
+                        const t = settings.rankCard.template || 'classic';
                         
-                        <div className="ml-4 sm:ml-8 flex-1 z-10 flex flex-col justify-center space-y-1.5 sm:space-y-2">
-                          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-end gap-0.5 sm:gap-0" style={{ color: settings.rankCard.textColor }}>
-                            <span className="text-base sm:text-2xl font-bold truncate">Username</span>
-                            <div className="font-mono text-xs sm:text-xl opacity-90">
-                              <span className="text-[10px] sm:text-sm opacity-70">RANK</span> #1
-                              <span className="text-[10px] sm:text-sm opacity-70 ml-3 sm:ml-4">LEVEL</span> 5
-                            </div>
-                          </div>
-                          
-                          {/* Progress Bar Background */}
-                          <div className="w-full h-5 sm:h-8 bg-black/30 rounded-full overflow-hidden backdrop-blur-sm">
-                            {/* Progress Bar Fill */}
-                            <div 
-                              className="h-full rounded-full transition-all duration-500 ease-out shadow-[0_0_15px_rgba(0,0,0,0.3)]"
-                              style={{ 
-                                width: '70%', 
-                                backgroundColor: settings.rankCard.progressBarColor 
-                              }}
-                            />
-                          </div>
-                          
-                          <div className="text-right text-[10px] sm:text-xs font-mono opacity-80" style={{ color: settings.rankCard.textColor }}>
-                            700 / 1000 XP
-                          </div>
-                        </div>
-                      </div>
+                        // CLASSIC
+                        if (t === 'classic') {
+                          return (
+                            <>
+                              <div 
+                                className="absolute inset-[10px] sm:inset-[20px] rounded-xl transition-colors duration-200"
+                                style={{ backgroundColor: `rgba(0, 0, 0, ${settings.rankCard.overlayOpacity})` }}
+                              />
+                              <div className="absolute inset-0 p-4 sm:p-8 flex items-center">
+                                <div 
+                                  className="w-14 h-14 sm:w-24 sm:h-24 rounded-full border-4 z-10 bg-gray-300 shadow-lg flex-shrink-0"
+                                  style={{ borderColor: settings.rankCard.progressBarColor }}
+                                />
+                                <div className="ml-4 sm:ml-8 flex-1 z-10 flex flex-col justify-center space-y-1.5 sm:space-y-2">
+                                  <div className="flex flex-col sm:flex-row sm:justify-between sm:items-end gap-0.5 sm:gap-0" style={{ color: settings.rankCard.textColor }}>
+                                    <span className="text-base sm:text-2xl font-bold truncate">Username</span>
+                                    <div className="font-mono text-xs sm:text-xl opacity-90">
+                                      <span className="text-[10px] sm:text-sm opacity-70">RANK</span> #1
+                                      <span className="text-[10px] sm:text-sm opacity-70 ml-3 sm:ml-4">LEVEL</span> 5
+                                    </div>
+                                  </div>
+                                  <div className="w-full h-5 sm:h-8 bg-black/30 rounded-full overflow-hidden backdrop-blur-sm">
+                                    <div 
+                                      className="h-full rounded-full transition-all duration-500 ease-out shadow-[0_0_15px_rgba(0,0,0,0.3)]"
+                                      style={{ width: '70%', backgroundColor: settings.rankCard.progressBarColor }}
+                                    />
+                                  </div>
+                                  <div className="text-right text-[10px] sm:text-xs font-mono opacity-80" style={{ color: settings.rankCard.textColor }}>
+                                    700 / 1000 XP
+                                  </div>
+                                </div>
+                              </div>
+                            </>
+                          );
+                        }
+
+                        // WIDE BANNER
+                        if (t === 'wide') {
+                          return (
+                            <>
+                              <div 
+                                className="absolute inset-0 transition-colors duration-200"
+                                style={{ backgroundColor: `rgba(0, 0, 0, ${settings.rankCard.overlayOpacity})` }}
+                              />
+                              <div className="absolute inset-0 flex items-center justify-between px-8 sm:px-12">
+                                <div className="flex flex-col justify-center space-y-2 z-10 flex-1 mr-8">
+                                  <div style={{ color: settings.rankCard.textColor }}>
+                                    <span className="text-xl sm:text-3xl font-black tracking-tight">Username</span>
+                                    <div className="font-mono text-sm sm:text-base opacity-80 mt-1">
+                                      #1 RANK • LEVEL 5
+                                    </div>
+                                  </div>
+                                  <div className="w-full h-3 sm:h-4 bg-white/10 rounded-full overflow-hidden mt-4">
+                                    <div 
+                                      className="h-full rounded-full transition-all duration-500 ease-out"
+                                      style={{ width: '70%', backgroundColor: settings.rankCard.progressBarColor }}
+                                    />
+                                  </div>
+                                  <div className="text-xs font-mono opacity-60" style={{ color: settings.rankCard.textColor }}>
+                                    700 / 1000 XP
+                                  </div>
+                                </div>
+                                <div 
+                                  className="w-20 h-20 sm:w-32 sm:h-32 rounded-2xl shadow-2xl z-10 bg-gray-300 flex-shrink-0 rotate-3 border-4 border-white/10"
+                                  style={{ borderColor: settings.rankCard.progressBarColor }}
+                                />
+                              </div>
+                            </>
+                          );
+                        }
+
+                        // NEON CYBER
+                        if (t === 'neon') {
+                          return (
+                            <>
+                              <div 
+                                className="absolute inset-[15px] border-2 transition-colors duration-200"
+                                style={{ 
+                                  borderColor: settings.rankCard.progressBarColor,
+                                  boxShadow: `0 0 20px ${settings.rankCard.progressBarColor}40, inset 0 0 20px ${settings.rankCard.progressBarColor}40`,
+                                  backgroundColor: `rgba(0, 0, 0, ${Math.max(0.8, settings.rankCard.overlayOpacity)})`
+                                }}
+                              />
+                              <div className="absolute inset-0 p-8 flex items-center gap-6">
+                                <div 
+                                  className="w-24 h-24 sm:w-28 sm:h-28 flex-shrink-0 z-10 bg-gray-300"
+                                  style={{ 
+                                    clipPath: 'polygon(20% 0%, 100% 0%, 100% 80%, 80% 100%, 0% 100%, 0% 20%)',
+                                    border: `2px solid ${settings.rankCard.progressBarColor}` // clip-path hides border, simulated via box-shadow or wrapper if needed
+                                  }}
+                                >
+                                  <div className="absolute inset-0 border-2 opacity-50" style={{ borderColor: settings.rankCard.progressBarColor }} />
+                                </div>
+                                
+                                <div className="flex-1 z-10 space-y-4">
+                                  <div className="flex justify-between items-end border-b pb-2" style={{ borderColor: `${settings.rankCard.progressBarColor}60` }}>
+                                    <span className="text-2xl sm:text-3xl font-bold tracking-widest uppercase" style={{ color: settings.rankCard.textColor, textShadow: `0 0 10px ${settings.rankCard.progressBarColor}` }}>
+                                      Username
+                                    </span>
+                                    <span className="font-mono text-xl" style={{ color: settings.rankCard.progressBarColor }}>
+                                      LVL.05
+                                    </span>
+                                  </div>
+                                  
+                                  <div className="relative h-6 bg-black/50 border border-white/20 skew-x-[-15deg]">
+                                    <div 
+                                      className="h-full transition-all duration-500"
+                                      style={{ 
+                                        width: '70%', 
+                                        backgroundColor: settings.rankCard.progressBarColor,
+                                        boxShadow: `0 0 15px ${settings.rankCard.progressBarColor}`
+                                      }}
+                                    />
+                                    <div className="absolute inset-0 flex items-center justify-center text-[10px] font-bold tracking-widest skew-x-[15deg] text-white mix-blend-difference">
+                                      700 / 1000 XP
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+                            </>
+                          );
+                        }
+
+                        // GLASSMORPHISM
+                        if (t === 'glass') {
+                          return (
+                            <>
+                              <div 
+                                className="absolute inset-[20px] rounded-3xl backdrop-blur-md border border-white/20 shadow-xl transition-colors duration-200"
+                                style={{ backgroundColor: `rgba(255, 255, 255, ${settings.rankCard.overlayOpacity * 0.15})` }}
+                              />
+                              <div className="absolute inset-0 p-8 flex flex-col justify-center items-center z-10 text-center">
+                                <div 
+                                  className="w-20 h-20 sm:w-24 sm:h-24 rounded-[2rem] bg-gray-300 shadow-2xl mb-4"
+                                  style={{ border: '1px solid rgba(255,255,255,0.2)' }}
+                                />
+                                <h3 className="text-2xl sm:text-3xl font-light mb-1" style={{ color: settings.rankCard.textColor }}>Username</h3>
+                                <div className="flex gap-4 text-sm font-medium opacity-80 mb-6" style={{ color: settings.rankCard.textColor }}>
+                                  <span>RANK #1</span>
+                                  <span>•</span>
+                                  <span>LEVEL 5</span>
+                                </div>
+                                <div className="w-full max-w-md h-1.5 bg-black/10 rounded-full overflow-hidden">
+                                  <div 
+                                    className="h-full rounded-full transition-all duration-500"
+                                    style={{ width: '70%', backgroundColor: settings.rankCard.progressBarColor }}
+                                  />
+                                </div>
+                              </div>
+                            </>
+                          );
+                        }
+                      })()}
                     </div>
                     
                     <p className="text-xs text-center text-gray-500 dark:text-gray-400 mt-6 flex items-center justify-center gap-2">

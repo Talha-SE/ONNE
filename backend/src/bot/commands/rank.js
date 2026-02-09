@@ -1,11 +1,9 @@
-import { SlashCommandBuilder, AttachmentBuilder } from 'discord.js';
-import { createCanvas, GlobalFonts } from '@napi-rs/canvas';
+import { SlashCommandBuilder, AttachmentBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } from 'discord.js';
+import { generateRankCard } from '../utils/rankCardGenerator.js';
 import { UserActivity } from '../../models/UserActivity.js';
 import { GuildSettings } from '../../models/GuildSettings.js';
+import { config as botConfig } from '../../config/config.js';
 import path from 'path';
-
-// Optional: Register fonts if you have them locally
-// GlobalFonts.registerFromPath(path.join(__dirname, '..', 'assets', 'fonts', 'Roboto-Regular.ttf'), 'Roboto');
 
 export const data = new SlashCommandBuilder()
   .setName('rank')
@@ -22,6 +20,21 @@ export async function execute(interaction) {
   const targetUser = interaction.options.getUser('user') || interaction.user;
   const guildId = interaction.guild.id;
 
+  // Attempt to resolve GuildMember for nickname support
+  let targetMember = interaction.options.getMember('user');
+  if (!targetMember && interaction.guild) {
+    if (targetUser.id === interaction.user.id) {
+      targetMember = interaction.member;
+    } else {
+      try {
+        targetMember = await interaction.guild.members.fetch(targetUser.id);
+      } catch (e) {
+        // Ignore fetch error, user might not be in guild
+      }
+    }
+  }
+  const target = targetMember || targetUser;
+
   try {
     // Fetch User Activity
     const activity = await UserActivity.findOne({ guildId, userId: targetUser.id });
@@ -35,124 +48,23 @@ export async function execute(interaction) {
     
     // Fetch Settings for Customization
     const settings = await GuildSettings.findOne({ guildId });
-    const config = settings?.leveling?.rankCard || {
-      background: '#23272a',
-      overlayOpacity: 0.7,
-      textColor: '#ffffff',
-      progressBarColor: '#5865F2'
-    };
-
-    // Calculate Progress
-    const currentLevelXp = Math.pow(activity.level / 0.1, 2);
-    const nextLevelXp = Math.pow((activity.level + 1) / 0.1, 2);
-    const progress = (activity.xp - currentLevelXp) / (nextLevelXp - currentLevelXp);
-    const xpNeeded = Math.floor(nextLevelXp - activity.xp);
-
-    // --- CANVAS GENERATION ---
-    const canvas = createCanvas(934, 282);
-    const ctx = canvas.getContext('2d');
-
-    // 1. Background
-    ctx.fillStyle = config.background.startsWith('#') ? config.background : '#23272a';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
     
-    // If background is an image (URL), you'd load it here. Simplified for now.
+    // Generate Rank Card
+    const cardBuffer = await generateRankCard(target, activity, settings, rank);
+    const attachment = new AttachmentBuilder(cardBuffer, { name: 'rank-card.png' });
     
-    // Overlay
-    ctx.fillStyle = `rgba(0, 0, 0, ${config.overlayOpacity})`;
-    ctx.fillRect(20, 20, canvas.width - 40, canvas.height - 40);
-
-    // 2. Avatar
-    // Draw Circle for Avatar
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(141, 141, 80, 0, Math.PI * 2, true);
-    ctx.closePath();
-    ctx.clip();
+    // Create View Leaderboard Button
+    const leaderboardUrl = `${botConfig.api.frontendUrl}/leaderboard/${guildId}`;
     
-    // Load Avatar
-    try {
-        // const avatarURL = targetUser.displayAvatarURL({ extension: 'png', size: 256 });
-        // const avatar = await loadImage(avatarURL);
-        // ctx.drawImage(avatar, 61, 61, 160, 160);
-        // Simulating avatar since we don't have network access in this snippet easily without fetch
-        // In real bot, use loadImage from canvas
-        ctx.fillStyle = '#7289da';
-        ctx.fillRect(61, 61, 160, 160);
-    } catch (e) {
-        ctx.fillStyle = '#7289da';
-        ctx.fillRect(61, 61, 160, 160);
-    }
-    ctx.restore();
-
-    // Avatar Border
-    ctx.strokeStyle = config.progressBarColor; // Use progress color for border
-    ctx.lineWidth = 5;
-    ctx.beginPath();
-    ctx.arc(141, 141, 80, 0, Math.PI * 2, true);
-    ctx.stroke();
+    const row = new ActionRowBuilder()
+      .addComponents(
+        new ButtonBuilder()
+          .setLabel('View Leaderboard')
+          .setStyle(ButtonStyle.Link)
+          .setURL(leaderboardUrl)
+      );
     
-    // Status Indicator (Online/DND/etc - simplified to just a circle)
-    ctx.fillStyle = '#43b581'; // Online green
-    ctx.beginPath();
-    ctx.arc(200, 200, 20, 0, Math.PI * 2, true);
-    ctx.fill();
-
-
-    // 3. Text Info
-    ctx.fillStyle = config.textColor;
-    
-    // Username
-    ctx.font = 'bold 40px Arial';
-    ctx.fillText(targetUser.username, 260, 120);
-    
-    // Discriminator / Tag
-    ctx.font = '24px Arial';
-    ctx.fillStyle = '#b9bbbe';
-    ctx.fillText(`#${targetUser.discriminator || '0'}`, ctx.measureText(targetUser.username).width + 270, 120);
-
-    // Rank & Level
-    ctx.fillStyle = config.textColor;
-    ctx.font = '24px Arial';
-    ctx.fillText('RANK', 580, 80);
-    
-    ctx.font = 'bold 40px Arial';
-    ctx.fillText(`#${rank}`, 660, 80);
-    
-    ctx.fillStyle = config.progressBarColor;
-    ctx.font = '24px Arial';
-    ctx.fillText('LEVEL', 780, 80);
-    
-    ctx.font = 'bold 40px Arial';
-    ctx.fillText(`${activity.level}`, 860, 80);
-
-    // XP Text
-    ctx.fillStyle = '#b9bbbe';
-    ctx.font = '24px Arial';
-    const xpText = `${Math.floor(activity.xp)} / ${Math.floor(nextLevelXp)} XP`;
-    ctx.fillText(xpText, 900 - ctx.measureText(xpText).width, 160);
-
-    // 4. Progress Bar
-    // Background Bar
-    ctx.fillStyle = '#484b4e';
-    ctx.beginPath();
-    ctx.roundRect(260, 180, 640, 30, 15);
-    ctx.fill();
-
-    // Filled Bar
-    ctx.fillStyle = config.progressBarColor;
-    ctx.beginPath();
-    // Clamp progress between 0 and 1
-    const clampedProgress = Math.max(0, Math.min(1, progress));
-    const barWidth = 640 * clampedProgress;
-    if (barWidth > 0) {
-        ctx.roundRect(260, 180, barWidth, 30, 15);
-        ctx.fill();
-    }
-
-    const attachment = new AttachmentBuilder(await canvas.encode('png'), { name: 'rank-card.png' });
-    
-    await interaction.editReply({ files: [attachment] });
+    await interaction.editReply({ files: [attachment], components: [row] });
 
   } catch (error) {
     console.error('Error generating rank card:', error);

@@ -102,7 +102,9 @@ const guildSettingsSchema = new mongoose.Schema({
     noXpChannels: [String],
     noXpRoles: [String],
     rankCard: {
+      template: { type: String, default: 'classic' },
       background: { type: String, default: '#23272a' },
+      backgroundTexture: { type: String, default: null },
       overlayOpacity: { type: Number, default: 0.7 },
       textColor: { type: String, default: '#ffffff' },
       progressBarColor: { type: String, default: '#5865F2' }

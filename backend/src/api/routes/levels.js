@@ -76,17 +76,60 @@ router.get('/:guildId/leaderboard', async (req, res) => {
       
     const total = await UserActivity.countDocuments({ guildId, xp: { $gt: 0 } });
     
-    // Enrich with Discord user data (optional, or let frontend fetch)
-    // We'll return IDs and let frontend/bot handle display
+    // Enrich with Discord user data
+    const client = getClient();
+    const guild = client.guilds.cache.get(guildId);
+    
+    const enrichedLeaderboard = await Promise.all(leaderboard.map(async (user) => {
+        let username = 'Unknown User';
+        let avatar = null;
+        let discriminator = '0000';
+        
+        try {
+            if (guild) {
+                // Try fetching member first
+                try {
+                    const member = await guild.members.fetch(user.userId);
+                    username = member.displayName;
+                    avatar = member.user.displayAvatarURL({ extension: 'png', size: 128 });
+                    discriminator = member.user.discriminator;
+                } catch (e) {
+                    // Fallback to user fetch if not in guild anymore
+                    const discordUser = await client.users.fetch(user.userId);
+                    username = discordUser.username;
+                    avatar = discordUser.displayAvatarURL({ extension: 'png', size: 128 });
+                    discriminator = discordUser.discriminator;
+                }
+            } else {
+                // Guild not found (bot left?), try fetching user directly
+                const discordUser = await client.users.fetch(user.userId);
+                username = discordUser.username;
+                avatar = discordUser.displayAvatarURL({ extension: 'png', size: 128 });
+                discriminator = discordUser.discriminator;
+            }
+        } catch (e) {
+            // User likely deleted or bot cannot see them
+            console.error(`Failed to fetch user ${user.userId}:`, e.message);
+        }
+
+        return {
+            ...user.toObject(),
+            username,
+            avatar,
+            discriminator
+        };
+    }));
     
     res.json({
-      data: leaderboard,
+      data: enrichedLeaderboard,
       pagination: {
         total,
         page: parseInt(page),
         limit: parseInt(limit),
         pages: Math.ceil(total / parseInt(limit))
-      }
+      },
+      guildName: guild ? guild.name : 'Unknown Server',
+      guildIcon: guild ? guild.iconURL() : null
     });
   } catch (error) {
     console.error('Error fetching leaderboard:', error);

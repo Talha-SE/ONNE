@@ -1,4 +1,4 @@
-import { Events } from 'discord.js';
+import { Events, AttachmentBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } from 'discord.js';
 import { GuildSettings } from '../../models/GuildSettings.js';
 import { MessageLog } from '../../models/MessageLog.js';
 import { ModerationLog } from '../../models/ModerationLog.js';
@@ -6,6 +6,8 @@ import { UserActivity } from '../../models/UserActivity.js';
 import { RoleManager } from '../../services/roleManager.js';
 import { moderateContent, moderateImage } from '../../services/mistralModeration.js';
 import { translateContentBatch } from '../../services/mistralTranslation.js';
+import { generateRankCard } from '../utils/rankCardGenerator.js';
+import { config as botConfig } from '../../config/config.js';
 
 const LANGUAGE_FLAGS = {
   'english': '🇺🇸',
@@ -202,27 +204,52 @@ export async function execute(message) {
              await activity.save();
              
              // Level Up Message
-             if (leveling.levelUpMessage) {
-               const msgContent = leveling.levelUpMessage
-                 .replace('{user}', `<@${message.author.id}>`)
-                 .replace('{level}', newLevel);
-               
-               try {
-                 if (leveling.levelUpChannelId === 'dm') {
-                   await message.author.send(msgContent).catch(() => {});
-                 } else if (leveling.levelUpChannelId) {
-                   const channel = message.guild.channels.cache.get(leveling.levelUpChannelId);
-                   if (channel && channel.isTextBased()) {
-                     await channel.send(msgContent);
-                   }
-                 } else {
-                   // Default: Current Channel
-                   await message.channel.send(msgContent);
-                 }
-               } catch (err) {
-                 console.error('Error sending level up message:', err);
-               }
-             }
+            if (leveling.levelUpMessage) {
+              const msgContent = leveling.levelUpMessage
+                .replace('{user}', `<@${message.author.id}>`)
+                .replace('{level}', newLevel);
+              
+              try {
+                // Generate Rank Card
+                const rank = await UserActivity.countDocuments({ guildId: message.guild.id, xp: { $gt: activity.xp } }) + 1;
+                const cardBuffer = await generateRankCard(message.member || message.author, activity, settings, rank);
+                const attachment = new AttachmentBuilder(cardBuffer, { name: 'levelup.png' });
+
+                // Create View Leaderboard Button
+                const leaderboardUrl = `${botConfig.api.frontendUrl}/leaderboard/${message.guild.id}`;
+                const row = new ActionRowBuilder()
+                  .addComponents(
+                    new ButtonBuilder()
+                      .setLabel('View Leaderboard')
+                      .setStyle(ButtonStyle.Link)
+                      .setURL(leaderboardUrl)
+                  );
+
+                const payload = { content: msgContent, files: [attachment], components: [row] };
+
+                if (leveling.levelUpChannelId === 'dm') {
+                  await message.author.send(payload).catch(() => {});
+                } else if (leveling.levelUpChannelId) {
+                  const channel = message.guild.channels.cache.get(leveling.levelUpChannelId);
+                  if (channel && channel.isTextBased()) {
+                    await channel.send(payload);
+                  }
+                } else {
+                  // Default: Current Channel
+                  await message.channel.send(payload);
+                }
+              } catch (err) {
+                console.error('Error sending level up message:', err);
+                // Fallback to text only if image fails
+                try {
+                    if (leveling.levelUpChannelId === 'dm') await message.author.send(msgContent);
+                    else if (leveling.levelUpChannelId) {
+                        const channel = message.guild.channels.cache.get(leveling.levelUpChannelId);
+                        if (channel) await channel.send(msgContent);
+                    } else await message.channel.send(msgContent);
+                } catch (e) { console.error('Fallback failed:', e); }
+              }
+            }
            }
 
            // Evaluate Rules
