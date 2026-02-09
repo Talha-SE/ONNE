@@ -32,28 +32,49 @@ export async function execute(guild) {
 
   // Send welcome message
   try {
-    const dashboardUrl = `${config.api.frontendUrl}/dashboard`;
-    const supportUrl = 'https://discord.gg/serveriq'; // Placeholder - replace with actual support server
+    const frontendUrls = config.api.frontendUrl ? config.api.frontendUrl.split(',').map(url => url.trim()) : [];
+    const primaryUrl = frontendUrls.find(url => url.startsWith('http'));
+    const dashboardUrl = primaryUrl ? `${primaryUrl}/dashboard` : null;
+    const supportUrl = 'https://discord.gg/serveriq';
 
-    const row = new ActionRowBuilder()
-      .addComponents(
+    const components = [];
+    const buttons = [];
+
+    if (dashboardUrl) {
+      buttons.push(
         new ButtonBuilder()
           .setLabel('Dashboard')
           .setURL(dashboardUrl)
           .setStyle(ButtonStyle.Link)
-          .setEmoji('⚙️'),
-        new ButtonBuilder()
-          .setLabel('Support Server')
-          .setURL(supportUrl)
-          .setStyle(ButtonStyle.Link)
-          .setEmoji('🛡️')
+          .setEmoji('⚙️')
       );
+    }
+
+    buttons.push(
+      new ButtonBuilder()
+        .setLabel('Support Server')
+        .setURL(supportUrl)
+        .setStyle(ButtonStyle.Link)
+        .setEmoji('🛡️')
+    );
+
+    const row = new ActionRowBuilder().addComponents(buttons);
+    components.push(row);
+
+    const description = [
+      `Nearly every setting can be configured per-server with absolutely zero paywalls!`,
+      dashboardUrl ? `\n**⚙️ Web Dashboard**\nUse the [dashboard](${dashboardUrl}) to configure nearly every setting to your specific needs.` : '',
+      `\n**🛡️ Advanced Moderation**\nAI-powered content analysis, automated workflows, and a fair appeals system.`,
+      `\n**👋 Welcome & Goodbye**\nCustomizable welcome cards, AI greetings, and auto-role assignment.`,
+      `\n**📊 Engagement & Analytics**\nTrack active users, message trends, and visualize your community's growth.`,
+      `\n**❓ Need Help?**\nUse \`/help\` for more detailed command information or join our [Support Server](${supportUrl}).`
+    ].filter(Boolean).join('\n');
 
     await targetChannel.send({
       embeds: [{
-        color: 0x6366f1, // Indigo-500 to match dashboard theme
+        color: 0x6366f1,
         title: `Thanks For Inviting ${guild.client.user.username}!`,
-        description: `Nearly every setting can be configured per-server with absolutely zero paywalls!\n\n**⚙️ Web Dashboard**\nUse the [dashboard](${dashboardUrl}) to configure nearly every setting to your specific needs.\n\n**🛡️ Advanced Moderation**\nAI-powered content analysis, automated workflows, and a fair appeals system.\n\n**👋 Welcome & Goodbye**\nCustomizable welcome cards, AI greetings, and auto-role assignment.\n\n**📊 Engagement & Analytics**\nTrack active users, message trends, and visualize your community's growth.\n\n**❓ Need Help?**\nUse \`/help\` for more detailed command information or join our [Support Server](${supportUrl}).`,
+        description: description,
         footer: {
           text: 'ServerIQ • Powering Modern Communities',
           icon_url: guild.client.user.displayAvatarURL()
@@ -63,7 +84,7 @@ export async function execute(guild) {
           url: guild.client.user.displayAvatarURL()
         }
       }],
-      components: [row]
+      components: components
     });
 
     console.log(`✅ Sent welcome message to ${guild.name}`);

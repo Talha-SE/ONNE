@@ -54,17 +54,24 @@ export async function execute(interaction) {
     const attachment = new AttachmentBuilder(cardBuffer, { name: 'rank-card.png' });
     
     // Create View Leaderboard Button
-    const leaderboardUrl = `${botConfig.api.frontendUrl}/leaderboard/${guildId}`;
+    const components = [];
+    const frontendUrls = botConfig.api.frontendUrl ? botConfig.api.frontendUrl.split(',').map(url => url.trim()) : [];
+    const primaryUrl = frontendUrls.find(url => url.startsWith('http'));
     
-    const row = new ActionRowBuilder()
-      .addComponents(
-        new ButtonBuilder()
-          .setLabel('View Leaderboard')
-          .setStyle(ButtonStyle.Link)
-          .setURL(leaderboardUrl)
-      );
+    if (primaryUrl) {
+      const leaderboardUrl = `${primaryUrl}/leaderboard/${guildId}`;
+      
+      const row = new ActionRowBuilder()
+        .addComponents(
+          new ButtonBuilder()
+            .setLabel('View Leaderboard')
+            .setStyle(ButtonStyle.Link)
+            .setURL(leaderboardUrl)
+        );
+      components.push(row);
+    }
     
-    await interaction.editReply({ files: [attachment], components: [row] });
+    await interaction.editReply({ files: [attachment], components });
 
   } catch (error) {
     console.error('Error generating rank card:', error);

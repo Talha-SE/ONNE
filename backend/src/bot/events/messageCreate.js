@@ -216,16 +216,23 @@ export async function execute(message) {
                 const attachment = new AttachmentBuilder(cardBuffer, { name: 'levelup.png' });
 
                 // Create View Leaderboard Button
-                const leaderboardUrl = `${botConfig.api.frontendUrl}/leaderboard/${message.guild.id}`;
-                const row = new ActionRowBuilder()
-                  .addComponents(
-                    new ButtonBuilder()
-                      .setLabel('View Leaderboard')
-                      .setStyle(ButtonStyle.Link)
-                      .setURL(leaderboardUrl)
-                  );
+                const components = [];
+                const frontendUrls = botConfig.api.frontendUrl ? botConfig.api.frontendUrl.split(',').map(url => url.trim()) : [];
+                const primaryUrl = frontendUrls.find(url => url.startsWith('http'));
 
-                const payload = { content: msgContent, files: [attachment], components: [row] };
+                if (primaryUrl) {
+                  const leaderboardUrl = `${primaryUrl}/leaderboard/${message.guild.id}`;
+                  const row = new ActionRowBuilder()
+                    .addComponents(
+                      new ButtonBuilder()
+                        .setLabel('View Leaderboard')
+                        .setStyle(ButtonStyle.Link)
+                        .setURL(leaderboardUrl)
+                    );
+                  components.push(row);
+                }
+
+                const payload = { content: msgContent, files: [attachment], components };
 
                 if (leveling.levelUpChannelId === 'dm') {
                   await message.author.send(payload).catch(() => {});
