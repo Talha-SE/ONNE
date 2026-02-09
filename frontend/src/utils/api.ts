@@ -300,8 +300,27 @@ export const fetchActiveTickets = async (guildId: string) => {
   const response = await api.get(`/api/tickets/${guildId}/active`);
   return response.data;
 };
-
 export const closeTicket = async (guildId: string, ticketId: string) => {
   const response = await api.post(`/api/tickets/${guildId}/close/${ticketId}`);
   return response.data;
 };
+
+// Levels
+export const fetchLevelSettings = async (guildId: string) => {
+  const response = await api.get(`/api/levels/${guildId}/settings`);
+  return response.data;
+};
+
+export const updateLevelSettings = async (guildId: string, settings: any) => {
+  const response = await api.post(`/api/levels/${guildId}/settings`, settings);
+  return response.data;
+};
+
+export const fetchLeaderboard = async (guildId: string, page: number = 1, limit: number = 100) => {
+  const response = await api.get(`/api/levels/${guildId}/leaderboard`, {
+    params: { page, limit }
+  });
+  return response.data;
+};
+
+export default api;

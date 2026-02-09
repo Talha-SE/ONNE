@@ -2,6 +2,7 @@ import '@/styles/globals.css';
 import type { AppProps } from 'next/app';
 import { useEffect, useState } from 'react';
 import LanguageDetector from '@/components/LanguageDetector';
+import { Toaster } from 'react-hot-toast';
 
 export default function App({ Component, pageProps }: AppProps) {
   const [mounted, setMounted] = useState(false);
@@ -26,6 +27,13 @@ export default function App({ Component, pageProps }: AppProps) {
   return (
     <>
       <LanguageDetector />
+      <Toaster position="bottom-right" toastOptions={{
+        className: 'dark:bg-gray-800 dark:text-white',
+        style: {
+          background: '#333',
+          color: '#fff',
+        },
+      }} />
       <Component {...pageProps} />
     </>
   );

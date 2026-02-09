@@ -91,6 +91,23 @@ const guildSettingsSchema = new mongoose.Schema({
     autoArchive: { type: Boolean, default: false },
     autoDeleteRoles: { type: Boolean, default: false }
   },
+
+  // Leveling System
+  leveling: {
+    enabled: { type: Boolean, default: true },
+    xpRate: { type: Number, default: 1.0 }, // Multiplier
+    cooldown: { type: Number, default: 60 }, // Seconds between XP gains
+    levelUpChannelId: { type: String, default: null }, // null=current, 'dm'=DM, or channelId
+    levelUpMessage: { type: String, default: '🎉 {user}, you just advanced to Level {level}!' },
+    noXpChannels: [String],
+    noXpRoles: [String],
+    rankCard: {
+      background: { type: String, default: '#23272a' },
+      overlayOpacity: { type: Number, default: 0.7 },
+      textColor: { type: String, default: '#ffffff' },
+      progressBarColor: { type: String, default: '#5865F2' }
+    }
+  },
   
   // Moderation settings
   moderation: {

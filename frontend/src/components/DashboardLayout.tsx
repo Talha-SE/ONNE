@@ -25,7 +25,8 @@ import {
   Languages,
   MessageSquarePlus,
   Users,
-  Ticket
+  Ticket,
+  Trophy
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import LanguageBanner from './LanguageBanner';
@@ -64,6 +65,7 @@ const navigationGroups = [
   {
     title: 'Games & Fun',
     items: [
+      { name: 'Levels', href: '/dashboard/levels', icon: Trophy },
       { name: 'Birthdays', href: '/dashboard/birthdays', icon: Cake },
     ]
   },

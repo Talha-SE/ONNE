@@ -153,40 +153,88 @@ export async function execute(message) {
     });
 
     // Track User Activity & Check Rules
-    const lastActivity = await UserActivity.findOne({ guildId: message.guild.id, userId: message.author.id });
-    
-    // XP Cooldown (1 minute)
-    let xpToAdd = 0;
-    const now = new Date();
-    if (!lastActivity || !lastActivity.lastMessageAt || (now.getTime() - lastActivity.lastMessageAt.getTime()) > 60000) {
-       xpToAdd = Math.floor(Math.random() * 11) + 15; // 15-25 XP
+    const leveling = settings?.leveling || { 
+      enabled: true, 
+      xpRate: 1.0, 
+      cooldown: 60,
+      levelUpChannelId: null,
+      levelUpMessage: '🎉 {user}, you just advanced to Level {level}!',
+      noXpChannels: [],
+      noXpRoles: []
+    };
+
+    // XP Logic
+    if (leveling.enabled) {
+      // Check Ignored Channels
+      if (leveling.noXpChannels && leveling.noXpChannels.includes(message.channel.id)) {
+        // Skip XP
+      } 
+      // Check Ignored Roles
+      else if (leveling.noXpRoles && message.member && leveling.noXpRoles.some(rId => message.member.roles.cache.has(rId))) {
+        // Skip XP
+      } 
+      else {
+        const lastActivity = await UserActivity.findOne({ guildId: message.guild.id, userId: message.author.id });
+        
+        // XP Cooldown
+        const now = new Date();
+        const cooldownMs = (leveling.cooldown || 60) * 1000;
+        
+        if (!lastActivity || !lastActivity.lastMessageAt || (now.getTime() - lastActivity.lastMessageAt.getTime()) > cooldownMs) {
+           const baseXp = Math.floor(Math.random() * 11) + 15; // 15-25 XP
+           const xpToAdd = Math.floor(baseXp * (leveling.xpRate || 1));
+
+           const activity = await UserActivity.findOneAndUpdate(
+             { guildId: message.guild.id, userId: message.author.id },
+             { 
+               $inc: { messageCount: 1, xp: xpToAdd },
+               $set: { lastMessageAt: now }
+             },
+             { upsert: true, new: true, setDefaultsOnInsert: true }
+           );
+           
+           // Level Calculation (0.1 * sqrt(xp))
+           const oldLevel = activity.level;
+           const newLevel = Math.floor(0.1 * Math.sqrt(activity.xp));
+           
+           if (newLevel > oldLevel) {
+             activity.level = newLevel;
+             await activity.save();
+             
+             // Level Up Message
+             if (leveling.levelUpMessage) {
+               const msgContent = leveling.levelUpMessage
+                 .replace('{user}', `<@${message.author.id}>`)
+                 .replace('{level}', newLevel);
+               
+               try {
+                 if (leveling.levelUpChannelId === 'dm') {
+                   await message.author.send(msgContent).catch(() => {});
+                 } else if (leveling.levelUpChannelId) {
+                   const channel = message.guild.channels.cache.get(leveling.levelUpChannelId);
+                   if (channel && channel.isTextBased()) {
+                     await channel.send(msgContent);
+                   }
+                 } else {
+                   // Default: Current Channel
+                   await message.channel.send(msgContent);
+                 }
+               } catch (err) {
+                 console.error('Error sending level up message:', err);
+               }
+             }
+           }
+
+           // Evaluate Rules
+           if (message.member) {
+             await RoleManager.evaluateMessageCountRules(message.guild, message.member, activity.messageCount);
+             await RoleManager.evaluateLevelRules(message.guild, message.member, activity.level);
+           }
+        }
+      }
     }
 
-    const activity = await UserActivity.findOneAndUpdate(
-      { guildId: message.guild.id, userId: message.author.id },
-      { 
-        $inc: { messageCount: 1, xp: xpToAdd },
-        $set: { lastMessageAt: now }
-      },
-      { upsert: true, new: true, setDefaultsOnInsert: true }
-    );
-    
-    // Level Calculation (0.1 * sqrt(xp))
-    const newLevel = Math.floor(0.1 * Math.sqrt(activity.xp));
-    if (newLevel > activity.level) {
-      activity.level = newLevel;
-      await activity.save();
-      // Optional: Send Level Up Message?
-      // await message.channel.send(`🎉 ${message.author} has reached Level ${newLevel}!`);
-    }
-
-    // Evaluate Message Count & Level Rules
-    if (message.member) {
-      await RoleManager.evaluateMessageCountRules(message.guild, message.member, activity.messageCount);
-      await RoleManager.evaluateLevelRules(message.guild, message.member, activity.level);
-      // Also check time-in-server rules whenever they chat
-      await RoleManager.evaluateTimeInServerRules(message.guild, message.member);
-    }
+    // Always check time-in-server rules (independent of XP)
 
     // Role Workflows (Trigger: Message)
     if (settings && settings.roleWorkflowsEnabled && settings.roleWorkflows && settings.roleWorkflows.length > 0) {
