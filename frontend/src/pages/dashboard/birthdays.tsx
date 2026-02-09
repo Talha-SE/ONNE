@@ -418,9 +418,9 @@ export default function Birthdays() {
                 </button>
               </div>
 
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
                 {/* Configuration */}
-                <div className="glass p-6 rounded-2xl border border-gray-200 dark:border-white/5 space-y-6">
+                <div className="glass p-4 sm:p-6 rounded-2xl border border-gray-200 dark:border-white/5 space-y-6">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
                       <div className="p-2.5 bg-pink-100 dark:bg-pink-500/10 rounded-xl text-pink-600 dark:text-pink-400">
@@ -490,7 +490,7 @@ export default function Birthdays() {
                 </div>
 
                 {/* Message Customization */}
-                <div className="glass p-6 rounded-2xl border border-gray-200 dark:border-white/5 space-y-6">
+                <div className="glass p-4 sm:p-6 rounded-2xl border border-gray-200 dark:border-white/5 space-y-6">
                   <div className="flex items-center gap-3">
                     <div className="p-2.5 bg-indigo-100 dark:bg-indigo-500/10 rounded-xl text-indigo-600 dark:text-indigo-400">
                       <MessageSquare className="w-5 h-5" />

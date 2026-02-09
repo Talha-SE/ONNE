@@ -231,18 +231,18 @@ export default function AITranslation() {
         <title>AI Translation | ONNE Dashboard</title>
       </Head>
 
-      <div className="p-4 md:p-8 max-w-6xl mx-auto space-y-8">
+      <div className="p-3 sm:p-6 lg:p-8 max-w-6xl mx-auto space-y-4 sm:space-y-8 pb-24 sm:pb-8">
         {/* Header & Main Actions */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6">
           <motion.div 
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
           >
-            <h1 className="text-3xl md:text-4xl font-black text-gray-900 dark:text-white tracking-tight flex items-center gap-3">
-              <Languages className="w-8 h-8 md:w-10 md:h-10 text-indigo-500" />
+            <h1 className="text-2xl sm:text-3xl md:text-4xl font-black text-gray-900 dark:text-white tracking-tight flex items-center gap-2 sm:gap-3">
+              <Languages className="w-6 h-6 sm:w-8 sm:h-8 md:w-10 md:h-10 text-indigo-500" />
               AI Translation
             </h1>
-            <p className="text-base text-gray-500 dark:text-gray-400 mt-2 font-medium max-w-2xl">
+            <p className="text-sm sm:text-base text-gray-500 dark:text-gray-400 mt-2 font-medium max-w-2xl">
               Automatically translate messages in your server using advanced AI models. Configure languages, channels, and model strength below.
             </p>
           </motion.div>
@@ -267,21 +267,21 @@ export default function AITranslation() {
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className={`relative overflow-hidden rounded-[2.5rem] p-8 border transition-all duration-300 ${
+          className={`relative overflow-hidden rounded-3xl sm:rounded-[2.5rem] p-4 sm:p-8 border transition-all duration-300 ${
             settings.enabled 
               ? 'bg-gradient-to-br from-indigo-500/10 via-purple-500/10 to-pink-500/10 border-indigo-500/20' 
               : 'bg-gray-50 dark:bg-white/5 border-gray-200 dark:border-white/5'
           }`}
         >
           <div className="flex items-center justify-between relative z-10">
-            <div className="flex items-center gap-6">
-              <div className={`w-16 h-16 rounded-2xl flex items-center justify-center transition-colors ${
+            <div className="flex items-center gap-4 sm:gap-6">
+              <div className={`w-12 h-12 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center transition-colors ${
                 settings.enabled ? 'bg-indigo-500 text-white shadow-lg shadow-indigo-500/30' : 'bg-gray-200 dark:bg-white/10 text-gray-400'
               }`}>
-                <Sparkles className="w-8 h-8" />
+                <Sparkles className="w-6 h-6 sm:w-8 sm:h-8" />
               </div>
               <div>
-                <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-1">
+                <h2 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mb-1">
                   Translation Status
                 </h2>
                 <p className="text-gray-500 dark:text-gray-400 font-medium">
@@ -312,18 +312,18 @@ export default function AITranslation() {
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: 'auto' }}
               exit={{ opacity: 0, height: 0 }}
-              className="grid grid-cols-1 lg:grid-cols-12 gap-8"
+              className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-8"
             >
               {/* Left Column: Configuration (Languages & Model) - Span 7 */}
-              <div className="lg:col-span-7 space-y-8">
+              <div className="lg:col-span-7 space-y-4 sm:space-y-8">
                 {/* Target Languages */}
-                <div className="bg-white dark:bg-[#0B1120] rounded-[2.5rem] p-8 border border-gray-100 dark:border-white/5 shadow-xl">
-                  <div className="flex items-center gap-4 mb-8">
-                    <div className="w-12 h-12 rounded-2xl bg-indigo-100 dark:bg-indigo-500/10 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
-                      <Globe className="w-6 h-6" />
+                <div className="bg-white dark:bg-[#0B1120] rounded-3xl sm:rounded-[2.5rem] p-4 sm:p-8 border border-gray-100 dark:border-white/5 shadow-xl">
+                  <div className="flex items-center gap-4 mb-6 sm:mb-8">
+                    <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-indigo-100 dark:bg-indigo-500/10 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
+                      <Globe className="w-5 h-5 sm:w-6 sm:h-6" />
                     </div>
                     <div>
-                      <h3 className="text-xl font-bold text-gray-900 dark:text-white">Target Languages</h3>
+                      <h3 className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">Target Languages</h3>
                       <p className="text-sm text-gray-500 font-medium">Select languages to translate messages into</p>
                     </div>
                   </div>
@@ -398,13 +398,13 @@ export default function AITranslation() {
                 </div>
 
                 {/* AI Model */}
-                <div className="bg-white dark:bg-[#0B1120] rounded-[2.5rem] p-8 border border-gray-100 dark:border-white/5 shadow-xl">
+                <div className="bg-white dark:bg-[#0B1120] rounded-3xl sm:rounded-[2.5rem] p-4 sm:p-8 border border-gray-100 dark:border-white/5 shadow-xl">
                   <div className="flex items-center gap-4 mb-6">
-                    <div className="w-12 h-12 rounded-2xl bg-purple-100 dark:bg-purple-500/10 flex items-center justify-center text-purple-600 dark:text-purple-400">
-                      <Shield className="w-6 h-6" />
+                    <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-purple-100 dark:bg-purple-500/10 flex items-center justify-center text-purple-600 dark:text-purple-400">
+                      <Shield className="w-5 h-5 sm:w-6 sm:h-6" />
                     </div>
                     <div>
-                      <h3 className="text-xl font-bold text-gray-900 dark:text-white">AI Model</h3>
+                      <h3 className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">AI Model</h3>
                       <p className="text-sm text-gray-500 font-medium">Choose the intelligence level</p>
                     </div>
                   </div>
@@ -429,15 +429,15 @@ export default function AITranslation() {
               </div>
 
               {/* Right Column: Channels - Span 5 */}
-              <div className="lg:col-span-5 space-y-8">
-                <div className="bg-white dark:bg-[#0B1120] rounded-[2.5rem] p-8 border border-gray-100 dark:border-white/5 shadow-xl h-full flex flex-col">
-                  <div className="flex items-center justify-between mb-8">
+              <div className="lg:col-span-5 space-y-4 sm:space-y-8">
+                <div className="bg-white dark:bg-[#0B1120] rounded-3xl sm:rounded-[2.5rem] p-4 sm:p-8 border border-gray-100 dark:border-white/5 shadow-xl h-full flex flex-col">
+                  <div className="flex items-center justify-between mb-6 sm:mb-8">
                     <div className="flex items-center gap-4">
-                      <div className="w-12 h-12 rounded-2xl bg-pink-100 dark:bg-pink-500/10 flex items-center justify-center text-pink-600 dark:text-pink-400">
-                        <Hash className="w-6 h-6" />
+                      <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-pink-100 dark:bg-pink-500/10 flex items-center justify-center text-pink-600 dark:text-pink-400">
+                        <Hash className="w-5 h-5 sm:w-6 sm:h-6" />
                       </div>
                       <div>
-                        <h3 className="text-xl font-bold text-gray-900 dark:text-white">Channels</h3>
+                        <h3 className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">Channels</h3>
                         <p className="text-sm text-gray-500 font-medium">Where to translate?</p>
                       </div>
                     </div>

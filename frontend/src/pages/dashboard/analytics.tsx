@@ -144,20 +144,20 @@ export default function Analytics() {
         <title>Analytics - ONNE</title>
       </Head>
 
-      <div className="space-y-6">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="space-y-4 sm:space-y-6">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6">
           <div>
-            <h1 className="text-3xl font-bold mb-2 dark:text-white">Server Analytics</h1>
-            <p className="text-gray-600 dark:text-gray-400">
+            <h1 className="text-2xl sm:text-3xl font-bold mb-2 dark:text-white">Server Analytics</h1>
+            <p className="text-sm sm:text-base text-gray-600 dark:text-gray-400">
               Deep insights into your community health and engagement.
             </p>
           </div>
-          <div className="flex bg-white dark:bg-gray-800 rounded-lg p-1 border border-gray-200 dark:border-gray-700 shadow-sm">
+          <div className="flex bg-white dark:bg-gray-800 rounded-lg p-1 border border-gray-200 dark:border-gray-700 shadow-sm overflow-x-auto">
             {['24h', '7d', '30d', '90d'].map((range) => (
               <button
                 key={range}
                 onClick={() => setTimeRange(range)}
-                className={`px-3 py-1.5 text-sm font-medium rounded-md transition-colors ${
+                className={`px-3 py-1.5 text-xs sm:text-sm font-medium rounded-md transition-colors whitespace-nowrap ${
                   timeRange === range
                     ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300'
                     : 'text-gray-600 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-700'
@@ -170,7 +170,7 @@ export default function Analytics() {
         </div>
 
         {/* Retention & Health */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
            <StatsCard
             title="Day 1 Retention"
             value={`${Math.round(stats?.retention?.day1 || 0)}%`}
@@ -205,7 +205,7 @@ export default function Analytics() {
           />
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
           <div className="lg:col-span-2">
             <ActivityChart data={stats?.messagesPerDay || []} />
           </div>
@@ -214,12 +214,12 @@ export default function Analytics() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
           <ChannelActivity channels={stats?.channelActivity || []} />
           
           {/* Peak Hours & Dead Channels */}
-          <div className="space-y-6">
-             <div className="bg-white dark:bg-gray-800 p-6 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm">
+          <div className="space-y-4 sm:space-y-6">
+             <div className="bg-white dark:bg-gray-800 p-4 sm:p-6 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm">
                 <h3 className="text-lg font-bold mb-4 dark:text-white flex items-center gap-2">
                   <Clock className="w-5 h-5 text-orange-500" />
                   Peak Activity Hours
@@ -253,7 +253,7 @@ export default function Analytics() {
                 </div>
              </div>
 
-             <div className="bg-white dark:bg-gray-800 p-6 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm">
+             <div className="bg-white dark:bg-gray-800 p-4 sm:p-6 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm">
                 <h3 className="text-lg font-bold mb-4 dark:text-white flex items-center gap-2">
                   <Hash className="w-5 h-5 text-red-500" />
                   Dead Channels (Bottom 5)

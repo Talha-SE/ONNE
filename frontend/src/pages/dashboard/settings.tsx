@@ -97,12 +97,12 @@ export default function Settings() {
       </Head>
 
       <DashboardLayout>
-        <div className="space-y-6">
+        <div className="space-y-4 sm:space-y-6">
           {/* Header */}
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h1 className="text-3xl font-bold mb-2">Settings</h1>
-              <p className="text-gray-600 dark:text-gray-400">
+              <h1 className="text-2xl sm:text-3xl font-bold mb-2">Settings</h1>
+              <p className="text-sm sm:text-base text-gray-600 dark:text-gray-400">
                 Configure your bot and server preferences
               </p>
             </div>
@@ -110,7 +110,7 @@ export default function Settings() {
             <button
               onClick={handleSave}
               disabled={saving || loading}
-              className="flex items-center space-x-2 px-6 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 shadow-md hover:shadow-lg"
+              className="w-full sm:w-auto flex items-center justify-center space-x-2 px-6 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 shadow-md hover:shadow-lg"
             >
               {saving ? (
                 <>
@@ -132,7 +132,7 @@ export default function Settings() {
           </div>
 
           {/* Alert */}
-          <div className="p-4 bg-indigo-50 dark:bg-indigo-900/20 border border-indigo-200 dark:border-indigo-800 rounded-lg flex items-start space-x-3">
+          <div className="p-3 sm:p-4 bg-indigo-50 dark:bg-indigo-900/20 border border-indigo-200 dark:border-indigo-800 rounded-lg flex items-start space-x-3">
             <AlertCircle className="w-5 h-5 text-indigo-500 flex-shrink-0 mt-0.5" />
             <div className="text-sm text-indigo-900 dark:text-indigo-100">
               Changes will take effect immediately after saving. Make sure to test your configurations in a private channel first.
@@ -143,7 +143,7 @@ export default function Settings() {
           {loading ? (
             <LoadingScreen message="Loading settings..." />
           ) : (
-            <div className="space-y-8">
+            <div className="space-y-4 sm:space-y-8">
               <LanguageSettings />
               <SettingsSection 
                 settings={settings || {}} 

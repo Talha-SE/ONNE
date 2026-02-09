@@ -128,10 +128,10 @@ export default function Members() {
           </div>
 
           <div className="flex flex-col sm:flex-row gap-4 w-full md:w-auto">
-            <div className="flex bg-white dark:bg-white/5 p-1 rounded-xl border border-gray-200 dark:border-white/10">
+            <div className="flex overflow-x-auto max-w-full bg-white dark:bg-white/5 p-1 rounded-xl border border-gray-200 dark:border-white/10">
               <button
                 onClick={() => setFilter('all')}
-                className={`px-4 py-1.5 text-sm font-medium rounded-lg transition-all ${
+                className={`px-4 py-1.5 text-sm font-medium rounded-lg transition-all whitespace-nowrap ${
                   filter === 'all' 
                     ? 'bg-indigo-500 text-white shadow-lg shadow-indigo-500/30' 
                     : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
@@ -141,7 +141,7 @@ export default function Members() {
               </button>
               <button
                 onClick={() => setFilter('members')}
-                className={`px-4 py-1.5 text-sm font-medium rounded-lg transition-all ${
+                className={`px-4 py-1.5 text-sm font-medium rounded-lg transition-all whitespace-nowrap ${
                   filter === 'members' 
                     ? 'bg-indigo-500 text-white shadow-lg shadow-indigo-500/30' 
                     : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
@@ -151,7 +151,7 @@ export default function Members() {
               </button>
               <button
                 onClick={() => setFilter('bots')}
-                className={`px-4 py-1.5 text-sm font-medium rounded-lg transition-all ${
+                className={`px-4 py-1.5 text-sm font-medium rounded-lg transition-all whitespace-nowrap ${
                   filter === 'bots' 
                     ? 'bg-indigo-500 text-white shadow-lg shadow-indigo-500/30' 
                     : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
@@ -161,7 +161,7 @@ export default function Members() {
               </button>
               <button
                 onClick={() => setFilter('banned')}
-                className={`px-4 py-1.5 text-sm font-medium rounded-lg transition-all ${
+                className={`px-4 py-1.5 text-sm font-medium rounded-lg transition-all whitespace-nowrap ${
                   filter === 'banned' 
                     ? 'bg-red-500 text-white shadow-lg shadow-red-500/30' 
                     : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
@@ -171,7 +171,7 @@ export default function Members() {
               </button>
               <button
                 onClick={() => setFilter('kicked')}
-                className={`px-4 py-1.5 text-sm font-medium rounded-lg transition-all ${
+                className={`px-4 py-1.5 text-sm font-medium rounded-lg transition-all whitespace-nowrap ${
                   filter === 'kicked' 
                     ? 'bg-orange-500 text-white shadow-lg shadow-orange-500/30' 
                     : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
@@ -195,7 +195,7 @@ export default function Members() {
         </div>
 
         {/* Stats */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
             <div className="bg-white dark:bg-white/5 p-4 rounded-xl border border-gray-200 dark:border-white/10 flex items-center gap-4">
                 <div className="p-3 bg-indigo-500/10 rounded-lg">
                     <Users className="w-6 h-6 text-indigo-500" />
@@ -214,16 +214,16 @@ export default function Members() {
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-gray-50 dark:bg-white/5 border-b border-gray-200 dark:border-white/10">
-                  <th className="px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">User</th>
-                  <th className="px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">{filter === 'banned' ? 'Reason' : filter === 'kicked' ? 'Reason' : 'Roles'}</th>
-                  <th className="px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">{filter === 'banned' ? 'Status' : filter === 'kicked' ? 'Kicked By' : 'Joined'}</th>
-                  <th className="px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider text-right">Actions</th>
+                  <th className="px-4 sm:px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">User</th>
+                  <th className="px-4 sm:px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">{filter === 'banned' ? 'Reason' : filter === 'kicked' ? 'Reason' : 'Roles'}</th>
+                  <th className="px-4 sm:px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">{filter === 'banned' ? 'Status' : filter === 'kicked' ? 'Kicked By' : 'Joined'}</th>
+                  <th className="px-4 sm:px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-200 dark:divide-white/5">
                 {members.map((member) => (
                   <tr key={member.id} className="hover:bg-gray-50 dark:hover:bg-white/5 transition-colors group">
-                    <td className="px-6 py-4">
+                    <td className="px-4 sm:px-6 py-4">
                       <div className="flex items-center gap-3">
                         <div className="relative">
                           <img 
@@ -259,7 +259,7 @@ export default function Members() {
                         </div>
                       </div>
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="px-4 sm:px-6 py-4">
                       {filter === 'banned' ? (
                         <div className="text-sm text-gray-500 dark:text-gray-400 max-w-xs truncate" title={member.banReason}>
                           {member.banReason || 'No reason provided'}
@@ -287,7 +287,7 @@ export default function Members() {
                         </div>
                       )}
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="px-4 sm:px-6 py-4">
                       {filter === 'banned' ? (
                         <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800 dark:bg-red-500/10 dark:text-red-400">
                           Banned
@@ -308,7 +308,7 @@ export default function Members() {
                         </div>
                       )}
                     </td>
-                    <td className="px-6 py-4 text-right">
+                    <td className="px-4 sm:px-6 py-4 text-right">
                       <div className="flex items-center justify-end gap-2">
                         {filter === 'banned' ? (
                           <button 
@@ -354,7 +354,7 @@ export default function Members() {
                 
                 {members.length === 0 && !loading && (
                   <tr>
-                    <td colSpan={4} className="px-6 py-12 text-center text-gray-500">
+                    <td colSpan={4} className="px-4 sm:px-6 py-12 text-center text-gray-500">
                       No members found matching your search.
                     </td>
                   </tr>
@@ -364,7 +364,7 @@ export default function Members() {
           </div>
           
           {/* Pagination */}
-          <div className="px-6 py-4 border-t border-gray-200 dark:border-white/10 flex items-center justify-between">
+          <div className="px-4 sm:px-6 py-4 border-t border-gray-200 dark:border-white/10 flex items-center justify-between">
             <p className="text-sm text-gray-500">
               Showing {(pagination.page - 1) * pagination.limit + 1} to {Math.min(pagination.page * pagination.limit, pagination.total)} of {pagination.total} members
             </p>
@@ -410,7 +410,7 @@ export default function Members() {
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="relative bg-white dark:bg-[#1e293b] rounded-2xl p-6 w-full max-w-md shadow-2xl border border-gray-200 dark:border-white/10"
+              className="relative bg-white dark:bg-[#1e293b] rounded-2xl p-4 sm:p-6 w-full max-w-md shadow-2xl border border-gray-200 dark:border-white/10"
             >
               <div className="flex items-center gap-4 mb-6">
                 <div className={`p-3 rounded-full ${

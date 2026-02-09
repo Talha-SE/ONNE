@@ -147,12 +147,12 @@ export default function Maintenance() {
         </div>
 
         {/* Stats Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
           {/* Inactive Threads Card */}
           <motion.div 
             whileHover={{ y: -4 }}
             onClick={() => setActiveTab('threads')}
-            className={`relative overflow-hidden p-6 rounded-2xl border cursor-pointer transition-all duration-200 group ${
+            className={`relative overflow-hidden p-4 sm:p-6 rounded-2xl border cursor-pointer transition-all duration-200 group ${
               activeTab === 'threads' 
                 ? 'bg-white dark:bg-gray-800 border-indigo-500 ring-2 ring-indigo-500/20 shadow-xl' 
                 : 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 hover:border-indigo-300 dark:hover:border-indigo-700'
@@ -189,7 +189,7 @@ export default function Maintenance() {
           <motion.div 
             whileHover={{ y: -4 }}
             onClick={() => setActiveTab('roles')}
-            className={`relative overflow-hidden p-6 rounded-2xl border cursor-pointer transition-all duration-200 group ${
+            className={`relative overflow-hidden p-4 sm:p-6 rounded-2xl border cursor-pointer transition-all duration-200 group ${
               activeTab === 'roles' 
                 ? 'bg-white dark:bg-gray-800 border-indigo-500 ring-2 ring-indigo-500/20 shadow-xl' 
                 : 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 hover:border-indigo-300 dark:hover:border-indigo-700'
@@ -226,7 +226,7 @@ export default function Maintenance() {
           <motion.div 
             whileHover={{ y: -4 }}
             onClick={() => setActiveTab('bots')}
-            className={`relative overflow-hidden p-6 rounded-2xl border cursor-pointer transition-all duration-200 group ${
+            className={`relative overflow-hidden p-4 sm:p-6 rounded-2xl border cursor-pointer transition-all duration-200 group ${
               activeTab === 'bots' 
                 ? 'bg-white dark:bg-gray-800 border-indigo-500 ring-2 ring-indigo-500/20 shadow-xl' 
                 : 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 hover:border-indigo-300 dark:hover:border-indigo-700'
@@ -263,7 +263,7 @@ export default function Maintenance() {
         {/* Action Area */}
         <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden">
           {/* Toolbar */}
-          <div className="p-6 border-b border-gray-200 dark:border-gray-700 flex flex-col sm:flex-row justify-between items-center gap-4 bg-gray-50/50 dark:bg-gray-800/50 backdrop-blur-sm">
+          <div className="p-4 sm:p-6 border-b border-gray-200 dark:border-gray-700 flex flex-col sm:flex-row justify-between items-center gap-4 bg-gray-50/50 dark:bg-gray-800/50 backdrop-blur-sm">
             <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 w-full sm:w-auto">
               <h2 className="text-xl font-bold capitalize dark:text-white flex items-center gap-2 whitespace-nowrap">
                 {activeTab === 'threads' ? (
@@ -348,7 +348,7 @@ export default function Maintenance() {
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="bg-gray-50/50 dark:bg-gray-800/50 border-b border-gray-200 dark:border-gray-700">
-                    <th className="p-5 w-16">
+                    <th className="p-3 sm:p-5 w-16">
                       {activeTab !== 'bots' && (
                         <input 
                           type="checkbox" 
@@ -358,9 +358,9 @@ export default function Maintenance() {
                         />
                       )}
                     </th>
-                    <th className="p-5 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Name</th>
-                    <th className="p-5 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Details</th>
-                    <th className="p-5 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                    <th className="p-3 sm:p-5 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Name</th>
+                    <th className="p-3 sm:p-5 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Details</th>
+                    <th className="p-3 sm:p-5 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                       {activeTab === 'threads' ? 'Last Activity' : activeTab === 'roles' ? 'Created Date' : 'Joined Date'}
                     </th>
                   </tr>
@@ -373,7 +373,7 @@ export default function Maintenance() {
                         selectedItems.has(item.id) ? 'bg-indigo-50/50 dark:bg-indigo-900/10' : ''
                       }`}
                     >
-                      <td className="p-5">
+                      <td className="p-3 sm:p-5">
                         {activeTab !== 'bots' && (
                           <input 
                             type="checkbox" 
@@ -383,7 +383,7 @@ export default function Maintenance() {
                           />
                         )}
                       </td>
-                      <td className="p-5">
+                      <td className="p-3 sm:p-5">
                         <div className="flex items-center gap-3">
                           {activeTab === 'roles' && (
                             <div className="w-4 h-4 rounded-full shadow-sm ring-1 ring-black/5 dark:ring-white/10" style={{ backgroundColor: item.color }} />
@@ -393,7 +393,7 @@ export default function Maintenance() {
                           </span>
                         </div>
                       </td>
-                      <td className="p-5">
+                      <td className="p-3 sm:p-5">
                         <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
                           {activeTab === 'threads' && (
                             <>
@@ -413,7 +413,7 @@ export default function Maintenance() {
                           )}
                         </div>
                       </td>
-                      <td className="p-5 text-sm text-gray-500 dark:text-gray-400 font-mono">
+                      <td className="p-3 sm:p-5 text-sm text-gray-500 dark:text-gray-400 font-mono">
                         {formatDate(item.lastActivity || item.createdTimestamp || item.joinedAt)}
                       </td>
                     </tr>

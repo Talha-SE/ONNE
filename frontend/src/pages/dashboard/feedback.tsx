@@ -171,7 +171,7 @@ export default function FeedbackPage() {
         <title>Feedback & Requests | Onne</title>
       </Head>
 
-      <div className="p-6 max-w-7xl mx-auto space-y-8">
+      <div className="p-4 sm:p-6 max-w-7xl mx-auto space-y-8">
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
@@ -450,7 +450,7 @@ export default function FeedbackPage() {
                       key={item._id}
                       initial={{ opacity: 0, scale: 0.95 }}
                       animate={{ opacity: 1, scale: 1 }}
-                      className="bg-card border border-border/50 rounded-2xl p-6 hover:border-primary/30 transition-all group"
+                      className="bg-card border border-border/50 rounded-2xl p-4 sm:p-6 hover:border-primary/30 transition-all group"
                     >
                       <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
                         <div className="flex items-start gap-4">

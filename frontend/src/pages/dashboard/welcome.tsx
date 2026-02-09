@@ -260,10 +260,10 @@ export default function WelcomeGoodbye() {
         </div>
 
         {/* Tabs */}
-        <div className="flex p-1 bg-gray-100 dark:bg-gray-800 rounded-xl w-fit">
+        <div className="flex p-1 bg-gray-100 dark:bg-gray-800 rounded-xl w-full sm:w-fit overflow-x-auto">
           <button
             onClick={() => setActiveTab('welcome')}
-            className={`flex items-center gap-2 px-6 py-3 rounded-lg font-medium transition-all ${
+            className={`flex-1 sm:flex-none justify-center whitespace-nowrap flex items-center gap-2 px-6 py-3 rounded-lg font-medium transition-all ${
               activeTab === 'welcome'
                 ? 'bg-white dark:bg-gray-700 text-indigo-600 dark:text-indigo-400 shadow-sm'
                 : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
@@ -274,7 +274,7 @@ export default function WelcomeGoodbye() {
           </button>
           <button
             onClick={() => setActiveTab('goodbye')}
-            className={`flex items-center gap-2 px-6 py-3 rounded-lg font-medium transition-all ${
+            className={`flex-1 sm:flex-none justify-center whitespace-nowrap flex items-center gap-2 px-6 py-3 rounded-lg font-medium transition-all ${
               activeTab === 'goodbye'
                 ? 'bg-white dark:bg-gray-700 text-indigo-600 dark:text-indigo-400 shadow-sm'
                 : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
@@ -296,7 +296,7 @@ export default function WelcomeGoodbye() {
               className="space-y-6"
             >
               {/* Main Enable Card */}
-              <div className="p-6 bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm">
+              <div className="p-4 sm:p-6 bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-4">
                     <div className={`p-3 rounded-xl ${settings.welcomeEnabled ? 'bg-green-100 dark:bg-green-900/20 text-green-600 dark:text-green-400' : 'bg-gray-100 dark:bg-gray-700 text-gray-500'}`}>
@@ -328,7 +328,7 @@ export default function WelcomeGoodbye() {
                       animate={{ opacity: 1, y: 0 }}
                       className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden"
                     >
-                      <div className="p-6 border-b border-gray-100 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/50">
+                      <div className="p-4 sm:p-6 border-b border-gray-100 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/50">
                         <h3 className="text-lg font-bold flex items-center gap-2 dark:text-white">
                           <Layout className="w-5 h-5 text-indigo-500" />
                           Design Your Welcome
@@ -336,7 +336,7 @@ export default function WelcomeGoodbye() {
                         <p className="text-sm text-gray-500 mt-1">Configure how the welcome message appears in your server.</p>
                       </div>
                       
-                      <div className="p-6 space-y-6">
+                      <div className="p-4 sm:p-6 space-y-6">
                         {/* Channel Selection */}
                         <div>
                           <label className="block text-sm font-medium mb-2 dark:text-gray-300 flex items-center gap-2">
@@ -416,7 +416,7 @@ export default function WelcomeGoodbye() {
                     {/* AI Welcome */}
                     <motion.div 
                       whileHover={{ scale: 1.01 }}
-                      className={`p-5 rounded-2xl border transition-all cursor-pointer ${settings.aiWelcomeEnabled ? 'bg-indigo-50 dark:bg-indigo-900/10 border-indigo-200 dark:border-indigo-800 ring-1 ring-indigo-200 dark:ring-indigo-800' : 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 hover:border-indigo-300 dark:hover:border-indigo-700'}`}
+                      className={`p-4 sm:p-5 rounded-2xl border transition-all cursor-pointer ${settings.aiWelcomeEnabled ? 'bg-indigo-50 dark:bg-indigo-900/10 border-indigo-200 dark:border-indigo-800 ring-1 ring-indigo-200 dark:ring-indigo-800' : 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 hover:border-indigo-300 dark:hover:border-indigo-700'}`}
                       onClick={() => handleChange('aiWelcomeEnabled', !settings.aiWelcomeEnabled)}
                     >
                       <div className="flex items-center justify-between">

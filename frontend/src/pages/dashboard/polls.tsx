@@ -229,7 +229,7 @@ export default function Polls() {
         <title>Polls | ONNE Dashboard</title>
       </Head>
 
-      <div className="p-8 max-w-7xl mx-auto">
+      <div className="max-w-7xl mx-auto space-y-8">
         {/* Header Section */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-10">
           <motion.div 
@@ -275,7 +275,7 @@ export default function Polls() {
         </div>
 
         {/* Polls Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
           {polls.map((poll, index) => {
             const isEnded = new Date(poll.endsAt) < new Date() || poll.status === 'ended';
             const isActive = !isEnded;
@@ -287,7 +287,7 @@ export default function Polls() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: index * 0.1 }}
-              className={`group rounded-[2.5rem] p-8 border transition-all relative overflow-hidden ${isActive ? 'bg-white dark:bg-[#1e293b] border-gray-200 dark:border-white/5 hover:border-blue-500/30 hover:shadow-2xl hover:shadow-blue-500/10' : 'bg-gray-50 dark:bg-white/5 border-transparent opacity-75 grayscale-[0.5] hover:opacity-100 hover:grayscale-0'}`}
+              className={`group rounded-[2.5rem] p-4 sm:p-8 border transition-all relative overflow-hidden ${isActive ? 'bg-white dark:bg-[#1e293b] border-gray-200 dark:border-white/5 hover:border-blue-500/30 hover:shadow-2xl hover:shadow-blue-500/10' : 'bg-gray-50 dark:bg-white/5 border-transparent opacity-75 grayscale-[0.5] hover:opacity-100 hover:grayscale-0'}`}
             >
               <div className="relative z-10">
                 <div className="flex justify-between items-start mb-8">
@@ -414,7 +414,7 @@ export default function Polls() {
               exit={{ opacity: 0, scale: 0.9, y: 20 }}
               className="relative w-full max-w-2xl bg-white dark:bg-[#0f172a] rounded-[2.5rem] shadow-2xl border border-gray-200 dark:border-white/10 overflow-hidden"
             >
-              <div className="p-8 border-b border-gray-100 dark:border-white/5 flex justify-between items-center">
+              <div className="p-5 sm:p-8 border-b border-gray-100 dark:border-white/5 flex justify-between items-center">
                 <div className="flex items-center gap-4">
                   <div className="w-12 h-12 rounded-2xl bg-blue-500/10 flex items-center justify-center text-blue-500">
                     <Plus className="w-6 h-6" />
@@ -429,7 +429,7 @@ export default function Polls() {
                 </button>
               </div>
 
-              <div className="p-8 max-h-[70vh] overflow-y-auto custom-scrollbar space-y-8">
+              <div className="p-5 sm:p-8 max-h-[70vh] overflow-y-auto custom-scrollbar space-y-8">
                 {/* Question */}
                 <div>
                   <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-3 uppercase tracking-wider">

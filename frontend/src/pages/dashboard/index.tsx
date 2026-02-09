@@ -255,7 +255,7 @@ export default function Dashboard() {
           {stats ? (
             <>
               {/* Key Stats Grid */}
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
                 <StatsCard
                   title="Total Messages"
                   value={statsData.totalMessages?.toLocaleString() || '0'}
@@ -302,7 +302,7 @@ export default function Dashboard() {
                 </div>
 
                 {/* Sidebar Column (Takes 1 column) */}
-                <div className="space-y-6">
+                <div className="space-y-4 sm:space-y-6">
                   {/* Quick Actions Card */}
                   <motion.div 
                     initial={{ opacity: 0, y: 20 }}
@@ -310,7 +310,7 @@ export default function Dashboard() {
                     transition={{ delay: 0.3 }}
                     className="bg-card rounded-xl border border-border/50 dark:border-white/5 shadow-sm overflow-hidden"
                   >
-                    <div className="p-6 border-b border-border/50 dark:border-white/5">
+                    <div className="p-4 sm:p-6 border-b border-border/50 dark:border-white/5">
                       <h3 className="font-bold text-lg flex items-center gap-2 dark:text-white">
                         <Zap className="w-5 h-5 text-amber-500" />
                         Quick Actions

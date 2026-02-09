@@ -221,14 +221,14 @@ export default function Announcements() {
         </button>
       </div>
 
-      <div className="grid gap-6">
+      <div className="grid gap-4 sm:gap-6">
         {announcements.map((announcement, index) => (
           <motion.div
             key={announcement._id}
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: index * 0.1 }}
-            className="glass dark:bg-white/5 p-6 rounded-2xl border border-gray-200 dark:border-white/10 shadow-sm hover:shadow-md transition-all duration-300 group"
+            className="glass dark:bg-white/5 p-4 sm:p-6 rounded-2xl border border-gray-200 dark:border-white/10 shadow-sm hover:shadow-md transition-all duration-300 group"
           >
             <div className="flex justify-between items-start">
               <div className="flex-1">
@@ -371,7 +371,7 @@ export default function Announcements() {
               className="relative w-full max-w-xl bg-white dark:bg-[#0f172a] rounded-[2rem] shadow-2xl border border-gray-200 dark:border-white/10"
             >
               {/* Header */}
-              <div className="p-8 pb-4 flex justify-between items-center border-b border-gray-100 dark:border-white/5">
+              <div className="p-4 sm:p-8 pb-4 flex justify-between items-center border-b border-gray-100 dark:border-white/5">
                 <div className="flex items-center gap-4">
                   <div className="w-12 h-12 rounded-2xl bg-pink-500/10 flex items-center justify-center text-pink-500">
                     <Calendar className="w-6 h-6" />
@@ -389,7 +389,7 @@ export default function Announcements() {
                 </button>
               </div>
               
-              <div className="p-8 space-y-6 max-h-[70vh] overflow-y-auto custom-scrollbar">
+              <div className="p-4 sm:p-8 space-y-6 max-h-[70vh] overflow-y-auto custom-scrollbar">
                 {/* Content */}
                 <div>
                   <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2 flex items-center gap-2">

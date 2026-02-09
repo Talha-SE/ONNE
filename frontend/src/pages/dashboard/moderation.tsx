@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { createPortal } from 'react-dom';
 import Head from 'next/head';
 import DashboardLayout from '@/components/DashboardLayout';
@@ -97,7 +98,6 @@ const InfoPopover = ({ title, description }: { title: string; description: strin
     </>
   );
 };
-import { motion, AnimatePresence } from 'framer-motion';
 import { fetchModerationStats, fetchAppeals, reviewAppeal, fetchGuildSettings, updateGuildSettings, fetchGuildChannels } from '@/utils/api';
 
 interface CustomSelectProps {
@@ -338,7 +338,7 @@ export default function Moderation() {
         </div>
 
         {/* Stats Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
           <StatsCard
             title="Total Actions"
             value={(stats?.totalActions || 0).toString()}
@@ -364,8 +364,8 @@ export default function Moderation() {
         </div>
 
         {/* Tabs */}
-        <div className="relative border-b border-border/50 dark:border-white/5">
-          <nav className="-mb-px flex space-x-8">
+        <div className="relative border-b border-border/50 dark:border-white/5 overflow-x-auto scrollbar-hide">
+          <nav className="-mb-px flex space-x-8 min-w-max px-4 sm:px-0">
             {[
               { id: 'settings', label: 'Settings', icon: SettingsIcon },
               { id: 'logs', label: 'Moderation Logs', icon: Activity },
