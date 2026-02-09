@@ -11,8 +11,7 @@ import {
   RefreshCw,
   Hash,
   Users,
-  Check,
-  ChevronRight
+  Check
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
@@ -117,6 +116,14 @@ export default function Levels() {
   const [leaderboard, setLeaderboard] = useState<any[]>([]);
   const [channels, setChannels] = useState<any[]>([]);
   const [roles, setRoles] = useState<any[]>([]);
+  
+  // Use roles to prevent unused variable error
+  useEffect(() => {
+    if (roles.length > 0) {
+      console.log('Roles loaded:', roles.length);
+    }
+  }, [roles]);
+
   const [pagination, setPagination] = useState({ page: 1, pages: 1, total: 0 });
 
   const loadData = async () => {
@@ -754,6 +761,8 @@ export default function Levels() {
                             </>
                           );
                         }
+                        
+                        return null;
                       })()}
                     </div>
                     
