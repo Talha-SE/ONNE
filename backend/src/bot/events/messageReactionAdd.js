@@ -108,11 +108,24 @@ export async function execute(reaction, user) {
         r.requirements.exclusive
       );
 
-      // Remove roles associated with those rules
+      // Remove roles associated with those rules AND remove the user's reaction
       for (const otherRule of otherExclusiveRules) {
+        // 1. Remove Role
         const otherRole = message.guild.roles.cache.get(otherRule.roleId);
         if (otherRole && member.roles.cache.has(otherRole.id)) {
           await member.roles.remove(otherRole);
+        }
+
+        // 2. Remove Reaction (UX)
+        // Find the reaction object on the message that corresponds to this rule's emoji
+        const reactionToRemove = message.reactions.cache.find(r => 
+          r.emoji.name === otherRule.requirements.emoji || 
+          r.emoji.id === otherRule.requirements.emoji ||
+          r.emoji.toString() === otherRule.requirements.emoji
+        );
+
+        if (reactionToRemove) {
+          await reactionToRemove.users.remove(user.id).catch(() => {});
         }
       }
     }

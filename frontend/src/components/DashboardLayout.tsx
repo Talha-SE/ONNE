@@ -24,7 +24,8 @@ import {
   BarChart2,
   Languages,
   MessageSquarePlus,
-  Users
+  Users,
+  Ticket
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import LanguageBanner from './LanguageBanner';
@@ -47,6 +48,7 @@ const navigationGroups = [
       { name: 'Moderation', href: '/dashboard/moderation', icon: Shield },
       { name: 'Welcome', href: '/dashboard/welcome', icon: MessageSquare },
       { name: 'Roles', href: '/dashboard/roles', icon: UserCog },
+      { name: 'Tickets', href: '/dashboard/tickets', icon: Ticket },
       { name: 'Maintenance', href: '/dashboard/maintenance', icon: Sparkles },
       { name: 'Members & Bots', href: '/dashboard/members', icon: Users },
     ]

@@ -1,7 +1,9 @@
-import { Events, ModalBuilder, TextInputBuilder, TextInputStyle, ActionRowBuilder } from 'discord.js';
+import { Events, ModalBuilder, TextInputBuilder, TextInputStyle, ActionRowBuilder, ChannelType, PermissionFlagsBits, ButtonBuilder, ButtonStyle, EmbedBuilder } from 'discord.js';
 import { verifyCode } from '../../services/verification.js';
 import { GuildSettings } from '../../models/GuildSettings.js';
 import { RoleRule } from '../../models/RoleRule.js';
+import { TicketPanel } from '../../models/TicketPanel.js';
+import { Ticket } from '../../models/Ticket.js';
 
 export const name = Events.InteractionCreate;
 
@@ -88,6 +90,177 @@ export async function execute(interaction) {
         await interaction.editReply({ content: '❌ An error occurred while updating roles.' });
       }
       return;
+    }
+    // 3. Ticket Creation Button
+    if (interaction.customId.startsWith('ticket_create_')) {
+      await interaction.deferReply({ ephemeral: true });
+      const panelId = interaction.customId.replace('ticket_create_', '');
+
+      try {
+        const panel = await TicketPanel.findById(panelId);
+        if (!panel) {
+          return interaction.editReply({ content: '❌ Ticket panel not found or deleted.' });
+        }
+
+        // Check for existing ticket
+        const existingChannel = interaction.guild.channels.cache.find(c => 
+          c.name === panel.namingScheme.replace('{username}', interaction.user.username.toLowerCase()).replace(/[^a-z0-9]/g, '')
+        );
+        if (existingChannel) {
+            return interaction.editReply({ content: `❌ You already have an open ticket: ${existingChannel}` });
+        }
+
+        // Create Channel
+        const channelName = panel.namingScheme
+          .replace('{username}', interaction.user.username)
+          .replace(/[^a-zA-Z0-9-]/g, '')
+          .toLowerCase();
+
+        const permissionOverwrites = [
+          {
+            id: interaction.guild.id,
+            deny: [PermissionFlagsBits.ViewChannel],
+          },
+          {
+            id: interaction.user.id,
+            allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory],
+          },
+          {
+             id: interaction.client.user.id,
+             allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory, PermissionFlagsBits.ManageChannels] 
+          }
+        ];
+
+        if (panel.supportRoleId) {
+          const role = interaction.guild.roles.cache.get(panel.supportRoleId);
+          if (role) {
+            permissionOverwrites.push({
+              id: role.id,
+              allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory],
+            });
+          }
+        }
+
+        const ticketChannel = await interaction.guild.channels.create({
+          name: channelName,
+          type: ChannelType.GuildText,
+          parent: panel.ticketCategory || undefined,
+          permissionOverwrites,
+          topic: `Ticket for ${interaction.user.tag} | Panel: ${panel.name}`
+        });
+
+        // Save Ticket to DB
+        const newTicket = new Ticket({
+          guildId: interaction.guild.id,
+          panelId: panel._id,
+          channelId: ticketChannel.id,
+          openerId: interaction.user.id,
+          status: 'Open'
+        });
+        await newTicket.save();
+
+        // Send Welcome Message
+        const welcomeEmbed = new EmbedBuilder()
+          .setTitle(`Ticket: ${channelName}`)
+          .setDescription(panel.welcomeMessage.replace('{user}', `<@${interaction.user.id}>`))
+          .setColor(panel.embedColor || '#5865F2')
+          .setTimestamp();
+
+        const closeButton = new ButtonBuilder()
+          .setCustomId('ticket_close')
+          .setLabel('Close Ticket')
+          .setStyle(ButtonStyle.Danger)
+          .setEmoji('🔒');
+
+        const row = new ActionRowBuilder().addComponents(closeButton);
+
+        await ticketChannel.send({ 
+            content: `${panel.supportRoleId ? `<@&${panel.supportRoleId}>` : ''} <@${interaction.user.id}>`,
+            embeds: [welcomeEmbed], 
+            components: [row] 
+        });
+
+        await interaction.editReply({ content: `✅ Ticket created: ${ticketChannel}` });
+
+      } catch (error) {
+        console.error('Error creating ticket:', error);
+        await interaction.editReply({ content: '❌ Failed to create ticket. Please contact an admin.' });
+      }
+      return;
+    }
+
+    // 4. Ticket Close Button
+    if (interaction.customId === 'ticket_close') {
+        if (!interaction.channel.name.includes('ticket')) {
+             return interaction.reply({ content: 'This command can only be used in ticket channels.', ephemeral: true });
+        }
+        
+        await interaction.reply({ content: '🔒 Saving transcript and closing ticket...' });
+        
+        try {
+          // Fetch messages for transcript
+          let messages = [];
+          let lastId;
+          
+          while (true) {
+            const options = { limit: 100 };
+            if (lastId) options.before = lastId;
+            
+            const fetched = await interaction.channel.messages.fetch(options);
+            messages.push(...fetched.values());
+            lastId = fetched.last()?.id;
+            
+            if (fetched.size !== 100) break;
+          }
+          
+          messages = messages.reverse(); // Chronological order
+
+          const transcriptData = messages.map(m => ({
+            authorId: m.author.id,
+            authorTag: m.author.tag,
+            content: m.content,
+            timestamp: m.createdTimestamp,
+            embeds: m.embeds,
+            attachments: m.attachments.map(a => a.url)
+          }));
+
+          // Update Ticket in DB
+          const ticket = await Ticket.findOne({ channelId: interaction.channel.id });
+          if (ticket) {
+            ticket.transcript = transcriptData;
+            ticket.status = 'Closed';
+            ticket.closedAt = new Date();
+            await ticket.save();
+
+            // DM Transcript to Opener
+            try {
+               const opener = await interaction.client.users.fetch(ticket.openerId);
+               if (opener) {
+                 await opener.send({ 
+                   content: `Your ticket **${interaction.channel.name}** in **${interaction.guild.name}** has been closed. Here is your transcript.`,
+                   files: [{
+                     attachment: Buffer.from(messages.map(m => `[${new Date(m.createdTimestamp).toLocaleString()}] ${m.author.tag}: ${m.content}`).join('\n')),
+                     name: `transcript-${interaction.channel.name}.txt`
+                   }]
+                 });
+               }
+            } catch (dmError) {
+               console.log('Could not DM transcript:', dmError);
+            }
+          }
+
+          setTimeout(() => {
+              interaction.channel.delete().catch(console.error);
+          }, 5000);
+
+        } catch (error) {
+          console.error('Error closing ticket:', error);
+          await interaction.followUp({ content: '❌ Failed to close ticket properly, but deleting channel anyway.' });
+          setTimeout(() => {
+             interaction.channel.delete().catch(console.error);
+          }, 5000);
+        }
+        return;
     }
   }
 

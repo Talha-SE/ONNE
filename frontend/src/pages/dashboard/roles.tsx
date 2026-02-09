@@ -15,7 +15,8 @@ import {
   Save,
   Loader2,
   Zap,
-  X
+  X,
+  Smile
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { fetchRoleRules, createRoleRule, deleteRoleRule, fetchGuildRoles, fetchGuildSettings, updateGuildSettings, createGuildRole, deleteGuildRole } from '@/utils/api';
@@ -29,6 +30,13 @@ export default function Roles() {
   const [savingSettings, setSavingSettings] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [showRoleModal, setShowRoleModal] = useState(false);
+  const [showReactionModal, setShowReactionModal] = useState(false);
+  const [newReactionData, setNewReactionData] = useState({
+    channelId: '',
+    messageId: '',
+    exclusive: false,
+    pairs: [{ emoji: '', roleId: '' }]
+  });
   const [creatingRole, setCreatingRole] = useState(false);
   const [newRoleData, setNewRoleData] = useState({
     name: '',
@@ -120,6 +128,47 @@ export default function Roles() {
     }
   };
 
+  const handleCreateReactionRole = async () => {
+    const savedGuildId = localStorage.getItem('onne_selected_guild');
+    if (!savedGuildId) return;
+    if (!newReactionData.channelId || !newReactionData.messageId) return;
+
+    // Use a separate loading state or just blocking UI
+    try {
+      await Promise.all(newReactionData.pairs.map(pair => {
+        if (!pair.emoji || !pair.roleId) return Promise.resolve();
+        
+        const rulePayload = {
+          name: `Reaction ${pair.emoji}`,
+          roleId: pair.roleId,
+          type: 'workflow',
+          requirements: {
+            workflowType: 'reaction',
+            channelId: newReactionData.channelId,
+            messageId: newReactionData.messageId,
+            emoji: pair.emoji,
+            exclusive: newReactionData.exclusive
+          },
+          temporary: false,
+          durationDays: 0
+        };
+        return createRoleRule(savedGuildId, rulePayload);
+      }));
+
+      setShowReactionModal(false);
+      setNewReactionData({
+        channelId: '',
+        messageId: '',
+        exclusive: false,
+        pairs: [{ emoji: '', roleId: '' }]
+      });
+      loadData();
+    } catch (error) {
+      console.error('Error creating reaction roles:', error);
+      alert('Failed to create some reaction roles. Check console.');
+    }
+  };
+
   const handleCreateRole = async () => {
     const savedGuildId = localStorage.getItem('onne_selected_guild');
     if (!savedGuildId || !newRoleData.name) return;
@@ -164,13 +213,194 @@ export default function Roles() {
     }
   };
 
+  const handleDeleteGroup = async (rulesToDelete: any[]) => {
+    const savedGuildId = localStorage.getItem('onne_selected_guild');
+    if (!savedGuildId) return;
+    if (!confirm(`Delete ${rulesToDelete.length} reaction roles for this message?`)) return;
+
+    setLoading(true);
+    try {
+      await Promise.all(rulesToDelete.map(r => deleteRoleRule(savedGuildId, r._id)));
+      loadData();
+    } catch (error) {
+      console.error('Error deleting group:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   if (loading) {
     return (
       <DashboardLayout>
         <LoadingScreen message="Loading role configurations..." />
-      </DashboardLayout>
+        {/* Create Reaction Role Modal */}
+      {showReactionModal && (
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+          <motion.div 
+             initial={{ opacity: 0, scale: 0.95 }}
+             animate={{ opacity: 1, scale: 1 }}
+             className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden max-h-[90vh] flex flex-col"
+          >
+            <div className="p-6 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center bg-pink-50/50 dark:bg-pink-900/10">
+              <h3 className="text-xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                <Smile className="w-5 h-5 text-pink-500" />
+                Create Reaction Role
+              </h3>
+              <button 
+                onClick={() => setShowReactionModal(false)}
+                className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            
+            <div className="p-6 space-y-6 overflow-y-auto custom-scrollbar">
+              <div className="bg-blue-50 dark:bg-blue-900/10 p-4 rounded-xl border border-blue-100 dark:border-blue-900/20">
+                <p className="text-xs text-blue-700 dark:text-blue-400 leading-relaxed">
+                   <strong>How it works:</strong> Provide the Channel ID and Message ID of an existing message in your Discord server. Then add emoji-role pairs. When users react with that emoji, they get the role.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                 <div>
+                    <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Channel ID</label>
+                    <input
+                      type="text"
+                      className="w-full px-4 py-2.5 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-4 focus:ring-pink-500/10 focus:border-pink-500 outline-none transition-all dark:text-white font-mono text-sm"
+                      placeholder="e.g. 123456789"
+                      value={newReactionData.channelId}
+                      onChange={e => setNewReactionData({...newReactionData, channelId: e.target.value})}
+                    />
+                 </div>
+                 <div>
+                    <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Message ID</label>
+                    <input
+                      type="text"
+                      className="w-full px-4 py-2.5 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-4 focus:ring-pink-500/10 focus:border-pink-500 outline-none transition-all dark:text-white font-mono text-sm"
+                      placeholder="e.g. 987654321"
+                      value={newReactionData.messageId}
+                      onChange={e => setNewReactionData({...newReactionData, messageId: e.target.value})}
+                    />
+                 </div>
+              </div>
+
+              {/* Exclusive Mode Toggle */}
+              <div className="flex items-center space-x-3 p-3 bg-gray-50 dark:bg-gray-900/50 rounded-xl border border-gray-100 dark:border-gray-700">
+                <input
+                  type="checkbox"
+                  id="exclusiveMode"
+                  checked={newReactionData.exclusive || false}
+                  onChange={e => setNewReactionData({...newReactionData, exclusive: e.target.checked})}
+                  className="w-5 h-5 rounded text-pink-600 focus:ring-pink-500 border-gray-300 dark:border-gray-600 dark:bg-gray-800 focus:ring-offset-0 cursor-pointer"
+                />
+                <label htmlFor="exclusiveMode" className="cursor-pointer">
+                  <span className="block text-sm font-medium dark:text-gray-200">Exclusive Mode</span>
+                  <span className="block text-xs text-gray-500">Users can only select one role from this message</span>
+                </label>
+              </div>
+
+              <div>
+                 <div className="flex items-center justify-between mb-2">
+                    <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300">Reaction Pairs</label>
+                    <button 
+                      onClick={() => setNewReactionData({
+                        ...newReactionData, 
+                        pairs: [...newReactionData.pairs, { emoji: '', roleId: '' }]
+                      })}
+                      className="text-xs font-medium text-pink-600 hover:text-pink-700 flex items-center gap-1"
+                    >
+                       <Plus className="w-3 h-3" /> Add Pair
+                    </button>
+                 </div>
+                 
+                 <div className="space-y-3">
+                    {newReactionData.pairs.map((pair, index) => (
+                       <div key={index} className="flex gap-3 items-start">
+                          <div className="w-20">
+                             <input
+                               type="text"
+                               className="w-full px-3 py-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl outline-none dark:text-white text-center text-xl"
+                               placeholder="🔥"
+                               value={pair.emoji}
+                               onChange={e => {
+                                  const newPairs = [...newReactionData.pairs];
+                                  newPairs[index].emoji = e.target.value;
+                                  setNewReactionData({...newReactionData, pairs: newPairs});
+                               }}
+                             />
+                          </div>
+                          <div className="flex-1">
+                             <select
+                               className="w-full px-3 py-2.5 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl outline-none dark:text-white text-sm"
+                               value={pair.roleId}
+                               onChange={e => {
+                                  const newPairs = [...newReactionData.pairs];
+                                  newPairs[index].roleId = e.target.value;
+                                  setNewReactionData({...newReactionData, pairs: newPairs});
+                               }}
+                             >
+                               <option value="">Select Role...</option>
+                               {guildRoles.map(role => (
+                                 <option key={role.id} value={role.id}>{role.name}</option>
+                               ))}
+                             </select>
+                          </div>
+                          {newReactionData.pairs.length > 1 && (
+                             <button 
+                               onClick={() => {
+                                  const newPairs = newReactionData.pairs.filter((_, i) => i !== index);
+                                  setNewReactionData({...newReactionData, pairs: newPairs});
+                               }}
+                               className="p-2 text-gray-400 hover:text-red-500 transition-colors mt-0.5"
+                             >
+                                <Trash2 className="w-4 h-4" />
+                             </button>
+                          )}
+                       </div>
+                    ))}
+                 </div>
+              </div>
+
+              <div className="flex gap-3 pt-4 border-t border-gray-100 dark:border-gray-700 mt-4">
+                <button
+                  onClick={() => setShowReactionModal(false)}
+                  className="flex-1 px-4 py-3 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 font-semibold rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleCreateReactionRole}
+                  disabled={!newReactionData.channelId || !newReactionData.messageId || newReactionData.pairs.some(p => !p.emoji || !p.roleId)}
+                  className="flex-1 px-4 py-3 bg-pink-600 text-white font-semibold rounded-xl hover:bg-pink-700 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-pink-600/20 transition-all flex items-center justify-center gap-2"
+                >
+                  <CheckCircle className="w-5 h-5" />
+                  Create Reaction Roles
+                </button>
+              </div>
+            </div>
+          </motion.div>
+        </div>
+      )}
+    </DashboardLayout>
     );
   }
+
+  const reactionRules = rules.filter(r => r.type === 'workflow' && r.requirements?.workflowType === 'reaction');
+  const automationRules = rules.filter(r => !(r.type === 'workflow' && r.requirements?.workflowType === 'reaction'));
+
+  const reactionGroups: any[] = Object.values(reactionRules.reduce((acc: any, rule) => {
+    const key = `${rule.requirements.channelId}-${rule.requirements.messageId}`;
+    if (!acc[key]) {
+      acc[key] = {
+        id: key,
+        channelId: rule.requirements.channelId,
+        messageId: rule.requirements.messageId,
+        rules: []
+      };
+    }
+    acc[key].rules.push(rule);
+    return acc;
+  }, {}));
 
   return (
     <DashboardLayout>
@@ -283,6 +513,86 @@ export default function Roles() {
         </div>
       </div>
 
+      {/* SECTION 1.5: Reaction Roles */}
+      <div className="mb-10 border-t border-gray-200 dark:border-gray-800 pt-8">
+        <div className="flex flex-col md:flex-row md:items-center justify-between mb-6 gap-4">
+           <div>
+             <h2 className="text-xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
+               <Smile className="w-5 h-5 text-pink-500" />
+               Reaction Roles
+             </h2>
+             <p className="text-sm text-gray-500 dark:text-gray-400">
+               Let members assign roles to themselves by reacting to messages.
+             </p>
+           </div>
+           <button
+             onClick={() => setShowReactionModal(true)}
+             className="px-4 py-2 bg-pink-600 text-white rounded-lg hover:bg-pink-700 flex items-center gap-2 shadow-sm transition-all text-sm font-medium"
+           >
+             <Plus className="w-4 h-4" />
+             New Reaction Role
+           </button>
+        </div>
+
+        {/* Reaction Groups Grid */}
+        <div className="grid gap-4 sm:gap-6 md:grid-cols-2 xl:grid-cols-3">
+          {reactionGroups.map((group) => (
+             <motion.div
+               key={group.id}
+               initial={{ opacity: 0, y: 10 }}
+               animate={{ opacity: 1, y: 0 }}
+               className="bg-white dark:bg-gray-800 p-5 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm relative group"
+             >
+                <div className="mb-4 pb-4 border-b border-gray-100 dark:border-gray-700">
+                   <div className="flex items-center justify-between mb-2">
+                      <span className="text-xs font-bold text-gray-500 uppercase tracking-wider">Message ID</span>
+                      <button 
+                        onClick={() => handleDeleteGroup(group.rules)}
+                        className="text-gray-400 hover:text-red-500 transition-colors"
+                        title="Delete Group"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                   </div>
+                   <div className="font-mono text-xs bg-gray-100 dark:bg-gray-900 p-2 rounded text-gray-600 dark:text-gray-400 truncate select-all">
+                      {group.messageId}
+                   </div>
+                   <div className="mt-2 text-xs text-gray-400 flex items-center gap-1">
+                      <span className="font-semibold">Channel:</span> {group.channelId}
+                   </div>
+                </div>
+
+                <div className="space-y-2">
+                   {group.rules.map((rule: any) => (
+                      <div key={rule._id} className="flex items-center justify-between p-2 bg-gray-50 dark:bg-gray-900/50 rounded-lg group/item hover:bg-gray-100 dark:hover:bg-gray-900 transition-colors">
+                         <div className="flex items-center gap-3">
+                            <span className="text-xl">{rule.requirements.emoji}</span>
+                            <span className="text-sm font-medium text-gray-700 dark:text-gray-200">
+                               {guildRoles.find(r => r.id === rule.roleId)?.name || 'Unknown Role'}
+                            </span>
+                         </div>
+                         <button 
+                           onClick={() => handleDeleteRule(rule._id)}
+                           className="text-gray-400 hover:text-red-500 p-1 opacity-0 group-hover/item:opacity-100 transition-opacity"
+                         >
+                            <X className="w-3 h-3" />
+                         </button>
+                      </div>
+                   ))}
+                </div>
+             </motion.div>
+          ))}
+
+          {reactionGroups.length === 0 && (
+             <div className="col-span-full py-8 flex flex-col items-center justify-center text-gray-400 border-2 border-dashed border-gray-200 dark:border-gray-700 rounded-xl bg-gray-50/50 dark:bg-gray-800/30">
+                <Smile className="w-10 h-10 mb-2 opacity-20" />
+                <p className="text-sm font-medium">No reaction roles configured</p>
+                <p className="text-xs mt-1">Create a new reaction role to get started</p>
+             </div>
+          )}
+        </div>
+      </div>
+
       {/* SECTION 2: Automation Rules */}
       <div>
         <div className="flex flex-col md:flex-row md:items-center justify-between mb-6 gap-4 border-t border-gray-200 dark:border-gray-800 pt-8">
@@ -336,7 +646,7 @@ export default function Roles() {
 
         {/* Rules Grid */}
         <div className="grid gap-4 sm:gap-6 md:grid-cols-2 xl:grid-cols-3">
-          {rules.map((rule) => (
+          {automationRules.map((rule) => (
             <motion.div
               key={rule._id}
               initial={{ opacity: 0, y: 10 }}
@@ -417,7 +727,7 @@ export default function Roles() {
           ))}
 
           {/* Empty State */}
-          {rules.length === 0 && !loading && (
+          {automationRules.length === 0 && !loading && (
             <div className="col-span-full py-12 flex flex-col items-center justify-center text-gray-400 border-2 border-dashed border-gray-200 dark:border-gray-700 rounded-xl bg-gray-50/50 dark:bg-gray-800/30">
                <Workflow className="w-12 h-12 mb-3 opacity-20" />
                <p className="text-lg font-medium">No active rules</p>

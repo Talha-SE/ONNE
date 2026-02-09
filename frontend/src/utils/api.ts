@@ -279,3 +279,29 @@ export const deleteFeedback = async (id: string) => {
   const response = await api.delete(`/api/feedback/${id}`);
   return response.data;
 };
+
+// Tickets
+export const fetchTicketPanels = async (guildId: string) => {
+  const response = await api.get(`/api/tickets/${guildId}`);
+  return response.data;
+};
+
+export const createTicketPanel = async (guildId: string, data: any) => {
+  const response = await api.post(`/api/tickets/${guildId}`, data);
+  return response.data;
+};
+
+export const deleteTicketPanel = async (guildId: string, panelId: string) => {
+  const response = await api.delete(`/api/tickets/${guildId}/${panelId}`);
+  return response.data;
+};
+
+export const fetchActiveTickets = async (guildId: string) => {
+  const response = await api.get(`/api/tickets/${guildId}/active`);
+  return response.data;
+};
+
+export const closeTicket = async (guildId: string, ticketId: string) => {
+  const response = await api.post(`/api/tickets/${guildId}/close/${ticketId}`);
+  return response.data;
+};
