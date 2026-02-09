@@ -9,7 +9,6 @@ import {
   X,
   LayoutDashboard,
   Megaphone,
-  Shield,
   ChevronLeft,
   Moon,
   Sun,
@@ -129,9 +128,9 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
           <div className="flex flex-col h-full relative z-10">
             {/* Logo Section */}
             <div className="flex items-center justify-between h-20 px-6">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 bg-gradient-to-br from-primary to-indigo-600 rounded-xl flex items-center justify-center shadow-lg shadow-primary/20 ring-2 ring-white/10 group-hover:scale-110 transition-all duration-500">
-                  <Shield className="w-5 h-5 text-white animate-pulse-slow" />
+              <div className="flex items-center gap-4">
+                <div className="w-12 h-12 md:w-14 md:h-14 flex items-center justify-center group-hover:scale-110 transition-all duration-500">
+                  <img src="/ONNElogo.png" alt="ONNE" className="w-full h-full object-contain scale-110" />
                 </div>
                 <AnimatePresence>
                   {(!collapsed || isMobile) && (
@@ -139,9 +138,9 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
                       initial={{ opacity: 0, x: -10 }}
                       animate={{ opacity: 1, x: 0 }}
                       exit={{ opacity: 0, x: -10 }}
-                      className="text-xl font-black tracking-tighter text-foreground transition-colors duration-500 uppercase"
+                      className="text-2xl md:text-4xl font-black bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 dark:from-blue-400 dark:via-indigo-400 dark:to-violet-400 bg-clip-text text-transparent whitespace-nowrap"
                     >
-                      Onne
+                      Admin
                     </motion.span>
                   )}
                 </AnimatePresence>

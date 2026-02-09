@@ -278,25 +278,24 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
         <div className="flex flex-col h-full">
           {/* Logo Section */}
           <div className="flex items-center justify-between h-20 px-6">
-            <Link href="/" className="flex items-center space-x-3 overflow-hidden group">
-              <div className="relative flex-shrink-0 transition-transform duration-300 group-hover:scale-110">
-                <div className="absolute inset-0 bg-blue-500 blur-xl opacity-20 rounded-full group-hover:opacity-40 transition-opacity"></div>
-                <Sparkles className="relative w-8 h-8 text-blue-600 dark:text-blue-400 drop-shadow-[0_0_8px_rgba(37,99,235,0.3)]" />
-              </div>
-              
-              <AnimatePresence>
-                {(!collapsed || isMobile) && (
-                  <motion.span
-                    initial={{ opacity: 0, x: -10 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: -10 }}
-                    className="notranslate text-xl font-black tracking-tight bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 dark:from-blue-400 dark:via-indigo-400 dark:to-violet-400 bg-clip-text text-transparent whitespace-nowrap"
-                  >
-                    ONNE
-                  </motion.span>
-                )}
-              </AnimatePresence>
-            </Link>
+            <Link href="/" className="flex items-center space-x-4 overflow-hidden group">
+                  <div className="relative flex-shrink-0 transition-transform duration-300 group-hover:scale-110">
+                    <img src="/ONNElogo.png" alt="ONNE" className="relative w-12 h-12 md:w-14 md:h-14 object-contain scale-110" />
+                  </div>
+                  
+                  <AnimatePresence>
+                    {(!collapsed || isMobile) && (
+                      <motion.span
+                        initial={{ opacity: 0, x: -10 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        exit={{ opacity: 0, x: -10 }}
+                        className="notranslate text-xl md:text-3xl font-black tracking-tight bg-gradient-to-r from-blue-300 via-blue-400 to-blue-500 bg-clip-text text-transparent whitespace-nowrap"
+                      >
+                        ONNE
+                      </motion.span>
+                    )}
+                  </AnimatePresence>
+                </Link>
 
             <div className="flex items-center gap-2">
                {/* Mobile Close Button */}
@@ -615,7 +614,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
         </header>
 
         {/* Page Content */}
-        <main className="p-8 animate-fade-in max-w-7xl mx-auto">
+        <main className="p-3 sm:p-6 lg:p-8 animate-fade-in max-w-7xl mx-auto">
           {children}
         </main>
       </div>

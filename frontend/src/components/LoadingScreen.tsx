@@ -87,7 +87,7 @@ const LoadingScreen = ({ message = "Gathering server insights...", fullScreen = 
             }}
             className="absolute inset-0 flex items-center justify-center"
           >
-            <Sparkles className="w-6 h-6 text-blue-500 drop-shadow-[0_0_8px_rgba(59,130,246,0.5)]" />
+            <img src="/ONNElogo.png" alt="Loading" className="w-16 h-16 object-contain scale-110" />
           </motion.div>
         </div>
       </div>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import Head from 'next/head';
+import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { motion } from 'framer-motion';
 import { Sparkles, Shield, TrendingUp, Loader2 } from 'lucide-react';
@@ -78,10 +79,10 @@ export default function Login() {
           <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl p-8 border border-gray-200 dark:border-gray-700">
             {/* Logo & Title */}
             <div className="text-center mb-8">
-              <div className="inline-flex items-center justify-center w-16 h-16 bg-blue-100 dark:bg-blue-900/30 rounded-2xl mb-4">
-                <Sparkles className="w-8 h-8 text-blue-500" />
-              </div>
-              <h1 className="notranslate text-3xl font-bold mb-2 bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
+              <Link href="/" className="inline-flex items-center justify-center w-24 h-24 md:w-32 md:h-32 mb-6 cursor-pointer hover:opacity-80 transition-opacity">
+                <img src="/ONNElogo.png" alt="ONNE" className="w-full h-full object-contain scale-110" />
+              </Link>
+              <h1 className="notranslate text-3xl md:text-4xl font-black mb-2 bg-gradient-to-r from-blue-300 via-blue-400 to-blue-500 bg-clip-text text-transparent">
                 ONNE
               </h1>
               <p className="text-gray-600 dark:text-gray-400">

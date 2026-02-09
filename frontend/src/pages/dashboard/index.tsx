@@ -220,14 +220,14 @@ export default function Dashboard() {
       </Head>
 
       <DashboardLayout>
-        <div className="space-y-8">
+        <div className="space-y-4 sm:space-y-8">
           {/* Welcome Header */}
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div>
               <motion.h1 
                 initial={{ opacity: 0, x: -20 }}
                 animate={{ opacity: 1, x: 0 }}
-                className="text-4xl font-bold mb-2 text-foreground bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent"
+                className="text-2xl sm:text-4xl font-bold mb-2 text-foreground bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent"
               >
                 {greeting}, {user?.username || 'Admin'}
               </motion.h1>

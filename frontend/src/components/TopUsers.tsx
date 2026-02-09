@@ -13,7 +13,7 @@ export default function TopUsers({ users }: TopUsersProps) {
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, delay: 0.2 }}
-      className="bg-card rounded-xl p-6 border border-border/50 dark:border-white/[0.03]"
+      className="bg-card rounded-xl p-4 sm:p-6 border border-border/50 dark:border-white/[0.03]"
     >
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-lg font-semibold text-foreground">Top Active Users</h3>

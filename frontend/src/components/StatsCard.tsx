@@ -44,14 +44,14 @@ export default function StatsCard({
       animate={{ opacity: 1, y: 0 }}
       whileHover={{ y: -8, transition: { duration: 0.3 } }}
       transition={{ duration: 0.4 }}
-      className="relative overflow-hidden bg-white/60 dark:bg-card/20 backdrop-blur-xl rounded-3xl p-6 border border-border/50 dark:border-white/5 shadow-sm hover:shadow-xl hover:shadow-primary/5 transition-all duration-500 group"
+      className="relative overflow-hidden bg-white/60 dark:bg-card/20 backdrop-blur-xl rounded-3xl p-4 sm:p-6 border border-border/50 dark:border-white/5 shadow-sm hover:shadow-xl hover:shadow-primary/5 transition-all duration-500 group"
     >
       <div className={`absolute top-0 right-0 w-32 h-32 bg-gradient-to-br ${bgGradients[color]} rounded-bl-full -mr-8 -mt-8 opacity-20 group-hover:opacity-40 transition-opacity duration-500`} />
       
       <div className="relative z-10">
-        <div className="flex items-center justify-between mb-6">
-          <div className={`p-4 rounded-2xl ${colorClasses[color]} bg-opacity-10 dark:bg-opacity-20 shadow-inner group-hover:scale-110 transition-transform duration-500`}>
-            <Icon className="w-6 h-6" />
+        <div className="flex items-center justify-between mb-4 sm:mb-6">
+          <div className={`p-3 sm:p-4 rounded-2xl ${colorClasses[color]} bg-opacity-10 dark:bg-opacity-20 shadow-inner group-hover:scale-110 transition-transform duration-500`}>
+            <Icon className="w-5 h-5 sm:w-6 sm:h-6" />
           </div>
         
           {trend && (

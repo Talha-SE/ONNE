@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/router';
 import { adminLogin } from '../../utils/api';
-import { Lock, Mail, Shield } from 'lucide-react';
+import { Lock, Mail } from 'lucide-react';
 
 export default function AdminLogin() {
   const router = useRouter();
@@ -38,12 +38,12 @@ export default function AdminLogin() {
 
       <div className="max-w-md w-full bg-card rounded-2xl shadow-2xl p-8 border border-border/50 relative z-10 backdrop-blur-xl bg-card/80">
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-primary/10 mb-6 group">
-            <Shield className="w-8 h-8 text-primary transition-transform group-hover:scale-110" />
-          </div>
-          <h1 className="text-3xl font-black bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 dark:from-blue-400 dark:via-indigo-400 dark:to-violet-400 bg-clip-text text-transparent">
-            Admin Access
-          </h1>
+            <div className="inline-flex items-center justify-center w-24 h-24 md:w-32 md:h-32 mb-6 group">
+              <img src="/ONNElogo.png" alt="ONNE" className="w-full h-full object-contain transition-transform group-hover:scale-110 scale-110" />
+            </div>
+            <h1 className="text-4xl md:text-5xl font-black bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 dark:from-blue-400 dark:via-indigo-400 dark:to-violet-400 bg-clip-text text-transparent">
+              Admin Access
+            </h1>
           <p className="text-muted-foreground mt-2">Enter your credentials to continue</p>
         </div>
 

@@ -19,28 +19,28 @@ export default function LanguageBanner() {
           exit={{ opacity: 0, height: 0 }}
           className="bg-indigo-600 text-white relative z-50 overflow-hidden"
         >
-          <div className="max-w-7xl mx-auto px-4 py-3 flex flex-col sm:flex-row items-center justify-between gap-3 text-sm">
-            <div className="flex items-center gap-3">
-              <div className="p-1.5 bg-white/20 rounded-full shrink-0">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-12 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-4 text-[13px]">
+            <div className="flex items-center gap-3.5">
+              <div className="p-2 bg-white/10 backdrop-blur-md rounded-xl shrink-0 border border-white/10">
                 <MapPin className="w-4 h-4 text-white" />
               </div>
-              <p>
-                We detected you're in a region where <span className="font-bold text-white">{languageOptions.find(o => o.value === pendingLanguage)?.label}</span> is spoken. 
-                <span className="opacity-90 ml-1">Would you like to switch?</span>
+              <p className="font-medium text-white/90 leading-tight text-center sm:text-left">
+                We detected you're in a region where <span className="font-black text-white">{languageOptions.find(o => o.value === pendingLanguage)?.label}</span> is spoken. 
+                <span className="opacity-70 ml-1 font-bold">Switch for a better experience?</span>
               </p>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-2.5 shrink-0 w-full sm:w-auto">
               <button
                 onClick={confirmLanguage}
-                className="flex items-center gap-2 px-3 py-1.5 bg-white text-indigo-600 hover:bg-indigo-50 font-semibold rounded-lg transition-colors text-xs uppercase tracking-wide"
+                className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 py-2 bg-white text-indigo-600 hover:bg-indigo-50 font-black rounded-xl transition-all duration-300 text-[11px] uppercase tracking-wider active:scale-95 shadow-lg shadow-black/10"
               >
                 <Check className="w-3.5 h-3.5" />
                 Switch
               </button>
               <button
                 onClick={dismissConfirmation}
-                className="flex items-center gap-2 px-3 py-1.5 bg-indigo-700/50 hover:bg-indigo-700 text-white rounded-lg transition-colors text-xs uppercase tracking-wide"
+                className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 py-2 bg-indigo-500/30 hover:bg-indigo-500/50 text-white rounded-xl transition-all duration-300 text-[11px] uppercase tracking-wider active:scale-95 border border-white/10"
               >
                 <X className="w-3.5 h-3.5" />
                 Dismiss

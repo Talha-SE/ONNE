@@ -4,17 +4,16 @@ import DashboardLayout from '@/components/DashboardLayout';
 import LoadingScreen from '@/components/LoadingScreen';
 import { 
   Languages, 
-  Settings, 
   Shield, 
   Check, 
   ChevronDown,
   Sparkles,
   Hash,
   Globe,
-  MessageSquare,
   AlertCircle,
   Plus,
-  X
+  X,
+  Loader2
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { fetchGuildChannels, fetchTranslationSettings, updateTranslationSettings } from '@/utils/api';
@@ -232,94 +231,132 @@ export default function AITranslation() {
         <title>AI Translation | ONNE Dashboard</title>
       </Head>
 
-      <div className="p-4 md:p-8 max-w-5xl mx-auto">
-        {/* Header Section */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-10">
+      <div className="p-4 md:p-8 max-w-6xl mx-auto space-y-8">
+        {/* Header & Main Actions */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
           <motion.div 
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
           >
             <h1 className="text-3xl md:text-4xl font-black text-gray-900 dark:text-white tracking-tight flex items-center gap-3">
-              <Languages className="w-8 h-8 md:w-10 md:h-10 text-blue-500" />
+              <Languages className="w-8 h-8 md:w-10 md:h-10 text-indigo-500" />
               AI Translation
             </h1>
-            <p className="text-sm md:text-base text-gray-500 dark:text-gray-400 mt-2 font-medium">
-              Automated multi-language translation powered by Mistral AI
+            <p className="text-base text-gray-500 dark:text-gray-400 mt-2 font-medium max-w-2xl">
+              Automatically translate messages in your server using advanced AI models. Configure languages, channels, and model strength below.
             </p>
           </motion.div>
 
-          <div className="flex items-center gap-3">
-            <div className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest flex items-center gap-2 ${
-              settings.enabled ? 'bg-green-500/10 text-green-500' : 'bg-gray-100 dark:bg-white/5 text-gray-500'
-            }`}>
-              <div className={`w-2 h-2 rounded-full ${settings.enabled ? 'bg-green-500 animate-pulse' : 'bg-gray-400'}`} />
-              {settings.enabled ? 'Active' : 'Disabled'}
-            </div>
-          </div>
+          <motion.button
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.98 }}
+            onClick={handleSave}
+            disabled={saving || !hasChanges}
+            className={`hidden md:flex items-center gap-2 px-8 py-4 rounded-2xl font-black uppercase tracking-widest shadow-xl transition-all ${
+              saving || !hasChanges
+                ? 'bg-gray-100 dark:bg-white/5 text-gray-400 cursor-not-allowed'
+                : 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-indigo-500/25'
+            }`}
+          >
+            {saving ? <Loader2 className="w-5 h-5 animate-spin" /> : <Check className="w-5 h-5" />}
+            {saving ? 'Saving...' : !hasChanges ? 'Saved' : 'Save Changes'}
+          </motion.button>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Main Controls */}
-          <div className="lg:col-span-2 space-y-6">
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              className={`bg-card rounded-[1.5rem] md:rounded-[2.5rem] p-5 md:p-8 border border-border/50 dark:border-white/5 shadow-xl transition-all duration-300 ${
-                activeDropdown === 'language' || activeDropdown === 'model' ? 'z-30 relative' : 'z-10 relative'
+        {/* Status Card - The "Master Switch" */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className={`relative overflow-hidden rounded-[2.5rem] p-8 border transition-all duration-300 ${
+            settings.enabled 
+              ? 'bg-gradient-to-br from-indigo-500/10 via-purple-500/10 to-pink-500/10 border-indigo-500/20' 
+              : 'bg-gray-50 dark:bg-white/5 border-gray-200 dark:border-white/5'
+          }`}
+        >
+          <div className="flex items-center justify-between relative z-10">
+            <div className="flex items-center gap-6">
+              <div className={`w-16 h-16 rounded-2xl flex items-center justify-center transition-colors ${
+                settings.enabled ? 'bg-indigo-500 text-white shadow-lg shadow-indigo-500/30' : 'bg-gray-200 dark:bg-white/10 text-gray-400'
+              }`}>
+                <Sparkles className="w-8 h-8" />
+              </div>
+              <div>
+                <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-1">
+                  Translation Status
+                </h2>
+                <p className="text-gray-500 dark:text-gray-400 font-medium">
+                  {settings.enabled 
+                    ? 'AI Translation is currently active and processing messages.' 
+                    : 'Translation is disabled. Turn it on to configure settings.'}
+                </p>
+              </div>
+            </div>
+
+            <button
+              onClick={() => setSettings({ ...settings, enabled: !settings.enabled })}
+              className={`relative inline-flex h-9 w-16 items-center rounded-full transition-colors focus:outline-none focus:ring-4 focus:ring-indigo-500/20 ${
+                settings.enabled ? 'bg-indigo-600' : 'bg-gray-300 dark:bg-white/10'
               }`}
             >
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-8 gap-4">
-                <div className="flex items-center gap-4">
-                  <div className="w-10 h-10 md:w-12 md:h-12 rounded-xl md:rounded-2xl bg-blue-500/10 flex items-center justify-center text-blue-500">
-                    <Sparkles className="w-5 h-5 md:w-6 md:h-6" />
-                  </div>
-                  <div>
-                    <h3 className="text-lg md:text-xl font-bold text-gray-900 dark:text-white">General Configuration</h3>
-                    <p className="text-xs md:text-sm text-gray-500 font-medium">Enable and configure translation behavior</p>
-                  </div>
-                </div>
-                
-                <button
-                  onClick={() => setSettings({ ...settings, enabled: !settings.enabled })}
-                  className={`relative inline-flex h-7 w-12 items-center rounded-full transition-all duration-300 focus:outline-none ring-offset-2 ring-offset-white dark:ring-offset-[#0B1120] focus:ring-2 focus:ring-blue-500 ${
-                    settings.enabled ? 'bg-blue-600' : 'bg-gray-200 dark:bg-white/10'
-                  }`}
-                >
-                  <span
-                    className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-lg transition-transform duration-300 ${
-                      settings.enabled ? 'translate-x-6' : 'translate-x-1'
-                    }`}
-                  />
-                </button>
-              </div>
+              <span className={`inline-block h-7 w-7 transform rounded-full bg-white shadow-lg transition-transform duration-300 ${
+                settings.enabled ? 'translate-x-8' : 'translate-x-1'
+              }`} />
+            </button>
+          </div>
+        </motion.div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="flex flex-col gap-4">
-                  <div className="flex flex-col gap-3">
-                    <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider">Target Languages</label>
-                    <div className="flex flex-wrap gap-2 mb-2">
+        {/* Main Configuration Grid */}
+        <AnimatePresence>
+          {settings.enabled && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              className="grid grid-cols-1 lg:grid-cols-12 gap-8"
+            >
+              {/* Left Column: Configuration (Languages & Model) - Span 7 */}
+              <div className="lg:col-span-7 space-y-8">
+                {/* Target Languages */}
+                <div className="bg-white dark:bg-[#0B1120] rounded-[2.5rem] p-8 border border-gray-100 dark:border-white/5 shadow-xl">
+                  <div className="flex items-center gap-4 mb-8">
+                    <div className="w-12 h-12 rounded-2xl bg-indigo-100 dark:bg-indigo-500/10 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
+                      <Globe className="w-6 h-6" />
+                    </div>
+                    <div>
+                      <h3 className="text-xl font-bold text-gray-900 dark:text-white">Target Languages</h3>
+                      <p className="text-sm text-gray-500 font-medium">Select languages to translate messages into</p>
+                    </div>
+                  </div>
+
+                  <div className="space-y-6">
+                    <div className="flex flex-wrap gap-3 min-h-[60px] p-4 rounded-2xl bg-gray-50 dark:bg-white/5 border border-dashed border-gray-200 dark:border-white/10">
+                      {settings.targetLanguages.length === 0 && (
+                        <div className="w-full text-center text-gray-400 text-sm py-2">
+                          No languages selected. Add one below!
+                        </div>
+                      )}
                       <AnimatePresence>
                         {settings.targetLanguages.map((lang) => (
-                          <motion.span
+                          <motion.div
                             key={lang}
                             initial={{ opacity: 0, scale: 0.8 }}
                             animate={{ opacity: 1, scale: 1 }}
                             exit={{ opacity: 0, scale: 0.8 }}
-                            className="flex items-center gap-2 px-3 py-1.5 bg-blue-500/10 text-blue-600 dark:text-blue-400 rounded-xl text-xs font-black uppercase tracking-widest border border-blue-500/20"
+                            className="flex items-center gap-2 px-4 py-2 bg-indigo-500 text-white rounded-xl text-sm font-bold shadow-lg shadow-indigo-500/20"
                           >
                             {lang}
                             <button 
                               onClick={() => removeLanguage(lang)}
-                              className="hover:text-blue-800 dark:hover:text-blue-200 transition-colors"
+                              className="hover:bg-white/20 rounded-full p-0.5 transition-colors"
                             >
-                              <X className="w-3 h-3" />
+                              <X className="w-3.5 h-3.5" />
                             </button>
-                          </motion.span>
+                          </motion.div>
                         ))}
                       </AnimatePresence>
                     </div>
 
-                    <div className="grid grid-cols-1 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <CustomSelect
                         value=""
                         options={languageOptions.filter(opt => !settings.targetLanguages.includes(opt.value))}
@@ -327,10 +364,10 @@ export default function AITranslation() {
                         isOpen={activeDropdown === 'language'}
                         onToggle={() => setActiveDropdown(activeDropdown === 'language' ? null : 'language')}
                         icon={Globe}
-                        placeholder="Add language from list..."
+                        placeholder="Select language..."
                       />
                       
-                      <div className="relative">
+                      <div className="relative group">
                         <input
                           type="text"
                           value={customLang}
@@ -342,15 +379,16 @@ export default function AITranslation() {
                               setCustomLang('');
                             }
                           }}
-                          placeholder="Or type custom language..."
-                          className="w-full px-5 py-4 bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-2xl text-base font-bold text-gray-900 dark:text-white placeholder:text-gray-400 focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500/50 transition-all pr-14"
+                          placeholder="Type custom language..."
+                          className="w-full px-5 py-4 bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-2xl text-base font-bold text-gray-900 dark:text-white placeholder:text-gray-400 focus:outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500/50 transition-all pr-12 group-hover:border-indigo-500/30"
                         />
                         <button
                           onClick={() => {
                             addLanguage(customLang);
                             setCustomLang('');
                           }}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 p-2 bg-blue-500/10 text-blue-500 rounded-xl hover:bg-blue-500/20 transition-colors"
+                          disabled={!customLang}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 p-2 bg-indigo-500/10 text-indigo-500 rounded-xl hover:bg-indigo-500 hover:text-white transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                           <Plus className="w-5 h-5" />
                         </button>
@@ -359,166 +397,153 @@ export default function AITranslation() {
                   </div>
                 </div>
 
-                <CustomSelect
-                  label="AI Model Strength"
-                  value={settings.model}
-                  options={modelOptions}
-                  onChange={(val) => setSettings({ ...settings, model: val })}
-                  isOpen={activeDropdown === 'model'}
-                  onToggle={() => setActiveDropdown(activeDropdown === 'model' ? null : 'model')}
-                  icon={Shield}
-                  placeholder="Select model"
-                />
-              </div>
-
-              <div className="mt-8 p-6 bg-blue-500/5 rounded-[2rem] border border-blue-500/10 flex gap-4">
-                <AlertCircle className="w-6 h-6 text-blue-500 flex-shrink-0" />
-                <p className="text-sm text-blue-700 dark:text-blue-300 font-medium leading-relaxed">
-                  Messages sent in the selected channels will be automatically translated to <strong>{settings.targetLanguages.join(', ')}</strong> using the <strong>{settings.model}</strong> model variant.
-                </p>
-              </div>
-            </motion.div>
-
-            {/* Channel Selection */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.1 }}
-              className="bg-card rounded-[1.5rem] md:rounded-[2.5rem] p-5 md:p-8 border border-border/50 dark:border-white/5 shadow-xl relative z-20"
-            >
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-8 gap-4">
-                <div className="flex items-center gap-4">
-                  <div className="w-10 h-10 md:w-12 md:h-12 rounded-xl md:rounded-2xl bg-blue-500/10 flex items-center justify-center text-blue-500">
-                    <Hash className="w-5 h-5 md:w-6 md:h-6" />
+                {/* AI Model */}
+                <div className="bg-white dark:bg-[#0B1120] rounded-[2.5rem] p-8 border border-gray-100 dark:border-white/5 shadow-xl">
+                  <div className="flex items-center gap-4 mb-6">
+                    <div className="w-12 h-12 rounded-2xl bg-purple-100 dark:bg-purple-500/10 flex items-center justify-center text-purple-600 dark:text-purple-400">
+                      <Shield className="w-6 h-6" />
+                    </div>
+                    <div>
+                      <h3 className="text-xl font-bold text-gray-900 dark:text-white">AI Model</h3>
+                      <p className="text-sm text-gray-500 font-medium">Choose the intelligence level</p>
+                    </div>
                   </div>
-                  <div>
-                    <h3 className="text-lg md:text-xl font-bold text-gray-900 dark:text-white">Channel Scope</h3>
-                    <p className="text-xs md:text-sm text-gray-500 font-medium">Select which channels to monitor for translation</p>
+                  
+                  <CustomSelect
+                    value={settings.model}
+                    options={modelOptions}
+                    onChange={(val) => setSettings({ ...settings, model: val })}
+                    isOpen={activeDropdown === 'model'}
+                    onToggle={() => setActiveDropdown(activeDropdown === 'model' ? null : 'model')}
+                    icon={Sparkles}
+                    placeholder="Select model"
+                  />
+                  
+                  <div className="mt-6 p-4 bg-blue-50 dark:bg-blue-900/10 rounded-2xl border border-blue-100 dark:border-blue-500/10 flex gap-3">
+                    <AlertCircle className="w-5 h-5 text-blue-500 shrink-0 mt-0.5" />
+                    <p className="text-sm text-blue-700 dark:text-blue-300 font-medium leading-relaxed">
+                      Using <strong>{modelOptions.find(m => m.value === settings.model)?.label}</strong>. Larger models are more accurate but may be slower.
+                    </p>
                   </div>
                 </div>
-
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => setSettings({ ...settings, scope: 'all' })}
-                    className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-                      settings.scope === 'all' 
-                        ? 'bg-blue-600 text-white' 
-                        : 'bg-gray-100 dark:bg-white/5 text-gray-500 hover:bg-gray-200 dark:hover:bg-white/10'
-                    }`}
-                  >
-                    All Channels
-                  </button>
-                  <button
-                    onClick={() => setSettings({ ...settings, scope: 'selected' })}
-                    className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-                      settings.scope === 'selected' 
-                        ? 'bg-blue-600 text-white' 
-                        : 'bg-gray-100 dark:bg-white/5 text-gray-500 hover:bg-gray-200 dark:hover:bg-white/10'
-                    }`}
-                  >
-                    Specific
-                  </button>
-                </div>
               </div>
 
-              {settings.scope === 'selected' && (
-                <div className="space-y-6">
-                  <div className="flex justify-between items-center">
-                    <span className="text-xs font-black text-gray-400 uppercase tracking-widest">
-                      {settings.channels.length} Channels Selected
-                    </span>
+              {/* Right Column: Channels - Span 5 */}
+              <div className="lg:col-span-5 space-y-8">
+                <div className="bg-white dark:bg-[#0B1120] rounded-[2.5rem] p-8 border border-gray-100 dark:border-white/5 shadow-xl h-full flex flex-col">
+                  <div className="flex items-center justify-between mb-8">
+                    <div className="flex items-center gap-4">
+                      <div className="w-12 h-12 rounded-2xl bg-pink-100 dark:bg-pink-500/10 flex items-center justify-center text-pink-600 dark:text-pink-400">
+                        <Hash className="w-6 h-6" />
+                      </div>
+                      <div>
+                        <h3 className="text-xl font-bold text-gray-900 dark:text-white">Channels</h3>
+                        <p className="text-sm text-gray-500 font-medium">Where to translate?</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Scope Toggles */}
+                  <div className="grid grid-cols-2 gap-2 p-1 bg-gray-100 dark:bg-white/5 rounded-2xl mb-6">
                     <button
-                      onClick={toggleAllChannels}
-                      className="text-xs font-bold text-blue-500 hover:text-blue-600 transition-colors"
+                      onClick={() => setSettings({ ...settings, scope: 'all' })}
+                      className={`py-3 rounded-xl text-sm font-bold transition-all ${
+                        settings.scope === 'all'
+                          ? 'bg-white dark:bg-white/10 text-gray-900 dark:text-white shadow-sm'
+                          : 'text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'
+                      }`}
                     >
-                      {settings.channels.length === channels.length ? 'Deselect All' : 'Select All'}
+                      All Channels
+                    </button>
+                    <button
+                      onClick={() => setSettings({ ...settings, scope: 'selected' })}
+                      className={`py-3 rounded-xl text-sm font-bold transition-all ${
+                        settings.scope === 'selected'
+                          ? 'bg-white dark:bg-white/10 text-gray-900 dark:text-white shadow-sm'
+                          : 'text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'
+                      }`}
+                    >
+                      Specific
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    {channels.map((channel) => (
-                      <button
-                        key={channel.id}
-                        onClick={() => toggleChannel(channel.id)}
-                        className={`flex items-center justify-between p-4 rounded-2xl border transition-all duration-200 ${
-                          settings.channels.includes(channel.id)
-                            ? 'bg-blue-50 dark:bg-blue-500/10 border-blue-500/50'
-                            : 'bg-white dark:bg-white/5 border-gray-100 dark:border-white/5 hover:border-gray-300 dark:hover:border-white/20'
-                        }`}
-                      >
-                        <div className="flex items-center gap-3">
-                          <Hash className={`w-4 h-4 ${settings.channels.includes(channel.id) ? 'text-blue-500' : 'text-gray-400'}`} />
-                          <span className={`text-sm font-bold ${settings.channels.includes(channel.id) ? 'text-gray-900 dark:text-white' : 'text-gray-500'}`}>
-                            {channel.name}
-                          </span>
+                  {/* Channel List */}
+                  <div className="flex-1 overflow-y-auto custom-scrollbar min-h-[300px] max-h-[600px]">
+                    {settings.scope === 'all' ? (
+                      <div className="h-full flex flex-col items-center justify-center text-center p-8 border-2 border-dashed border-gray-200 dark:border-white/5 rounded-3xl">
+                        <div className="w-16 h-16 bg-green-100 dark:bg-green-500/10 rounded-full flex items-center justify-center text-green-500 mb-4">
+                          <Globe className="w-8 h-8" />
                         </div>
-                        {settings.channels.includes(channel.id) && (
-                          <div className="w-5 h-5 bg-blue-500 rounded-full flex items-center justify-center">
-                            <Check className="w-3 h-3 text-white" />
-                          </div>
-                        )}
-                      </button>
-                    ))}
+                        <h4 className="text-lg font-bold text-gray-900 dark:text-white mb-2">Global Translation</h4>
+                        <p className="text-gray-500 text-sm max-w-[200px]">
+                          All current and future channels will be automatically translated.
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="space-y-3">
+                        <div className="flex justify-between items-center px-2 mb-2">
+                          <span className="text-xs font-bold text-gray-400 uppercase tracking-widest">
+                            {settings.channels.length} Selected
+                          </span>
+                          <button
+                            onClick={toggleAllChannels}
+                            className="text-xs font-bold text-indigo-500 hover:text-indigo-600 transition-colors"
+                          >
+                            {settings.channels.length === channels.length ? 'Deselect All' : 'Select All'}
+                          </button>
+                        </div>
+                        {channels.map((channel) => (
+                          <button
+                            key={channel.id}
+                            onClick={() => toggleChannel(channel.id)}
+                            className={`w-full flex items-center justify-between p-4 rounded-2xl border transition-all duration-200 group ${
+                              settings.channels.includes(channel.id)
+                                ? 'bg-indigo-50 dark:bg-indigo-500/10 border-indigo-500/50'
+                                : 'bg-white dark:bg-white/5 border-gray-100 dark:border-white/5 hover:border-indigo-200 dark:hover:border-white/20'
+                            }`}
+                          >
+                            <div className="flex items-center gap-3">
+                              <Hash className={`w-4 h-4 ${
+                                settings.channels.includes(channel.id) ? 'text-indigo-500' : 'text-gray-400'
+                              }`} />
+                              <span className={`text-sm font-bold ${
+                                settings.channels.includes(channel.id) ? 'text-gray-900 dark:text-white' : 'text-gray-500'
+                              }`}>
+                                {channel.name}
+                              </span>
+                            </div>
+                            <div className={`w-5 h-5 rounded-full border flex items-center justify-center transition-colors ${
+                              settings.channels.includes(channel.id)
+                                ? 'bg-indigo-500 border-indigo-500'
+                                : 'border-gray-300 dark:border-white/20 group-hover:border-indigo-400'
+                            }`}>
+                              {settings.channels.includes(channel.id) && <Check className="w-3 h-3 text-white" />}
+                            </div>
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
-                </div>
-              )}
-            </motion.div>
-          </div>
-
-          {/* Sidebar Info */}
-          <div className="space-y-6">
-            <motion.div
-              initial={{ opacity: 0, x: 20 }}
-              animate={{ opacity: 1, x: 0 }}
-              className="bg-card rounded-[2.5rem] p-8 border border-border/50 dark:border-white/5 shadow-xl"
-            >
-              <h4 className="text-sm font-black text-gray-900 dark:text-white uppercase tracking-widest mb-6">Translation Stats</h4>
-              <div className="space-y-6">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-violet-500/10 flex items-center justify-center text-violet-500">
-                      <MessageSquare className="w-5 h-5" />
-                    </div>
-                    <span className="text-sm font-bold text-gray-600 dark:text-gray-400">Total Translated</span>
-                  </div>
-                  <span className="text-lg font-black text-gray-900 dark:text-white">0</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-blue-500/10 flex items-center justify-center text-blue-500">
-                      <Settings className="w-5 h-5" />
-                    </div>
-                    <span className="text-sm font-bold text-gray-600 dark:text-gray-400">AI Efficiency</span>
-                  </div>
-                  <span className="text-lg font-black text-gray-900 dark:text-white">99%</span>
                 </div>
               </div>
-
-              <button
-                onClick={handleSave}
-                disabled={saving || !hasChanges}
-                className={`w-full mt-10 flex items-center justify-center gap-3 py-4 rounded-[1.5rem] font-black uppercase tracking-widest transition-all duration-300 shadow-xl ${
-                  saving || !hasChanges
-                    ? 'bg-gray-100 dark:bg-white/5 text-gray-400 cursor-not-allowed opacity-50' 
-                    : 'bg-blue-600 hover:bg-blue-700 text-white shadow-blue-500/25 hover:scale-[1.02] active:scale-[0.98]'
-                }`}
-              >
-                {saving ? (
-                  <>
-                    <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                    Saving Changes...
-                  </>
-                ) : !hasChanges ? (
-                  <>
-                    <Check className="w-5 h-5" />
-                    Saved!
-                  </>
-                ) : (
-                  'Save Settings'
-                )}
-              </button>
             </motion.div>
-          </div>
+          )}
+        </AnimatePresence>
+
+        {/* Mobile Save Button (Sticky Bottom) */}
+        <div className="md:hidden fixed bottom-0 left-0 right-0 p-4 bg-white dark:bg-[#0B1120] border-t border-gray-200 dark:border-white/10 z-50">
+          <button
+            onClick={handleSave}
+            disabled={saving || !hasChanges}
+            className={`w-full flex items-center justify-center gap-2 py-4 rounded-xl font-bold uppercase tracking-widest transition-all shadow-lg ${
+              saving || !hasChanges
+                ? 'bg-gray-100 dark:bg-white/5 text-gray-400'
+                : 'bg-indigo-600 text-white shadow-indigo-500/25'
+            }`}
+          >
+            {saving ? <Loader2 className="w-5 h-5 animate-spin" /> : <Check className="w-5 h-5" />}
+            {saving ? 'Saving...' : 'Save Changes'}
+          </button>
         </div>
       </div>
     </DashboardLayout>
