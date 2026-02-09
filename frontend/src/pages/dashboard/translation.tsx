@@ -110,7 +110,13 @@ export default function AITranslation() {
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
   const [customLang, setCustomLang] = useState('');
 
-  const hasChanges = initialSettings && JSON.stringify(settings) !== JSON.stringify(initialSettings);
+  const hasChanges = initialSettings && (
+    settings.enabled !== initialSettings.enabled ||
+    settings.model !== initialSettings.model ||
+    settings.scope !== initialSettings.scope ||
+    JSON.stringify([...settings.targetLanguages].sort()) !== JSON.stringify([...initialSettings.targetLanguages].sort()) ||
+    JSON.stringify([...settings.channels].sort()) !== JSON.stringify([...initialSettings.channels].sort())
+  );
 
   const modelOptions = [
     { label: 'Small (Fast & Efficient)', value: 'small' },
