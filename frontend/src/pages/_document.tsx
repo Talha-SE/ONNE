@@ -5,7 +5,7 @@ export default function Document() {
     <Html lang="en">
       <Head>
         <meta name="description" content="ONNE - Smart Discord Bot for Server Management" />
-        <link rel="icon" href="/ONNElogo.png" />
+        <link rel="icon" href="/ONNEfav.png" />
       </Head>
       <body>
         <Main />
