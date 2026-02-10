@@ -9,7 +9,7 @@ export const config = {
   },
   api: {
     port: process.env.PORT || 3001,
-    frontendUrl: process.env.FRONTEND_URL || 'https://onne.brevios.com,http://localhost:3000',
+    frontendUrl: process.env.FRONTEND_URL || 'http://localhost:3000',
   },
   bot: {
     toxicityThreshold: parseFloat(process.env.TOXICITY_THRESHOLD) || 0.7,
