@@ -29,7 +29,7 @@ export default function Login() {
 
   const handleOAuthCallback = async (code: string) => {
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL;
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || (typeof window !== 'undefined' && window.location.hostname !== 'localhost' ? '' : 'http://localhost:3001');
       const response = await fetch(`${apiUrl}/api/auth/callback`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -55,7 +55,10 @@ export default function Login() {
   const handleDiscordLogin = () => {
     setIsLoading(true);
     const clientId = '1469661728190234736';
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+    // Use window.location.origin if available, otherwise fallback to env or localhost
+    const appUrl = (typeof window !== 'undefined' && window.location.origin) 
+      ? window.location.origin 
+      : (process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000');
     const redirectUri = encodeURIComponent(`${appUrl}/login`);
     const scope = encodeURIComponent('identify guilds');
     
