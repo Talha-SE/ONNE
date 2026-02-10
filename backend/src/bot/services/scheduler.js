@@ -1,13 +1,17 @@
 import { RoleManager } from '../../services/roleManager.js';
 import { AnnouncementService } from '../../services/AnnouncementService.js';
+import { PollService } from '../../services/PollService.js';
 import { ScheduledAnnouncement } from '../../models/ScheduledAnnouncement.js';
 
 export const Scheduler = {
   start(client) {
     console.log('⏰ Scheduler started');
     
-    // Check for scheduled announcements every minute
-    setInterval(() => this.checkScheduledAnnouncements(client), 60 * 1000);
+    // Check for scheduled announcements and polls every minute
+    setInterval(() => {
+        this.checkScheduledAnnouncements(client);
+        PollService.checkEndedPolls(client);
+    }, 60 * 1000);
 
     // Hourly tasks
     setInterval(() => this.runHourlyTasks(client), 60 * 60 * 1000);

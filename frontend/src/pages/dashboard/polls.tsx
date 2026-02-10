@@ -13,7 +13,15 @@ import {
   ChevronDown,
   Send,
   PieChart,
-  RefreshCw
+  RefreshCw,
+  Scale,
+  Shield,
+  Zap,
+  Calendar,
+  Users,
+  BrainCircuit,
+  Lock,
+  Megaphone
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { fetchGuildChannels, fetchPolls, createPoll, deletePoll } from '@/utils/api';
@@ -101,12 +109,24 @@ export default function Polls() {
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState('overview'); // overview, decisions, recurring, analytics
   
   const [newPoll, setNewPoll] = useState({
     question: '',
+    description: '',
     options: ['', ''],
     channelId: '',
-    allowMultiple: false,
+    type: 'poll', // poll, decision
+    settings: {
+        allowMultiple: false,
+        anonymous: false,
+        weighted: false,
+        verifiedOnly: false,
+        automation: {
+            enabled: false,
+            action: 'none'
+        }
+    },
     duration: '24h'
   });
 
@@ -188,9 +208,20 @@ export default function Polls() {
       setShowModal(false);
       setNewPoll({
         question: '',
+        description: '',
         options: ['', ''],
         channelId: '',
-        allowMultiple: false,
+        type: 'poll',
+        settings: {
+            allowMultiple: false,
+            anonymous: false,
+            weighted: false,
+            verifiedOnly: false,
+            automation: {
+                enabled: false,
+                action: 'none'
+            }
+        },
         duration: '24h'
       });
       loadData();
@@ -214,6 +245,11 @@ export default function Polls() {
       toast.error('Failed to delete poll');
     }
   };
+
+  const filteredPolls = polls.filter(p => {
+    if (activeTab === 'decisions') return p.type === 'decision';
+    return activeTab === 'overview' ? true : false;
+  });
 
   if (loading) {
     return (
@@ -247,7 +283,7 @@ export default function Polls() {
               </span>
             </div>
             <p className="text-gray-500 dark:text-gray-400 font-medium text-lg">
-              Engage your community with interactive real-time polls
+              Engage your community with interactive real-time polls & decisions
             </p>
           </motion.div>
 
@@ -274,12 +310,80 @@ export default function Polls() {
           </div>
         </div>
 
-        {/* Polls Grid */}
+        {/* Navigation Tabs */}
+        <div className="flex gap-4 overflow-x-auto pb-2">
+            {[
+                { id: 'overview', label: 'All Polls', icon: BarChart2 },
+                { id: 'decisions', label: 'Decisions', icon: BrainCircuit },
+                { id: 'analytics', label: 'Analytics', icon: PieChart },
+            ].map(tab => (
+                <button
+                    key={tab.id}
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold transition-all whitespace-nowrap ${
+                        activeTab === tab.id
+                        ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/20'
+                        : 'bg-white dark:bg-white/5 text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-white/10'
+                    }`}
+                >
+                    <tab.icon className="w-4 h-4" />
+                    {tab.label}
+                </button>
+            ))}
+        </div>
+
+        {activeTab === 'analytics' ? (
+            <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6"
+            >
+                <div className="bg-white dark:bg-white/5 p-6 rounded-3xl border border-gray-100 dark:border-white/5">
+                    <div className="flex items-center gap-4 mb-4">
+                        <div className="p-3 bg-blue-100 dark:bg-blue-500/20 text-blue-600 rounded-xl">
+                            <BarChart2 className="w-6 h-6" />
+                        </div>
+                        <div>
+                            <p className="text-sm text-gray-500">Total Polls</p>
+                            <h3 className="text-2xl font-black dark:text-white">{polls.length}</h3>
+                        </div>
+                    </div>
+                </div>
+                 <div className="bg-white dark:bg-white/5 p-6 rounded-3xl border border-gray-100 dark:border-white/5">
+                    <div className="flex items-center gap-4 mb-4">
+                        <div className="p-3 bg-green-100 dark:bg-green-500/20 text-green-600 rounded-xl">
+                            <Users className="w-6 h-6" />
+                        </div>
+                        <div>
+                            <p className="text-sm text-gray-500">Total Votes</p>
+                            <h3 className="text-2xl font-black dark:text-white">
+                                {polls.reduce((acc, curr) => acc + (curr.totalVotes || 0), 0)}
+                            </h3>
+                        </div>
+                    </div>
+                </div>
+                 <div className="bg-white dark:bg-white/5 p-6 rounded-3xl border border-gray-100 dark:border-white/5">
+                    <div className="flex items-center gap-4 mb-4">
+                        <div className="p-3 bg-orange-100 dark:bg-orange-500/20 text-orange-600 rounded-xl">
+                            <BrainCircuit className="w-6 h-6" />
+                        </div>
+                        <div>
+                            <p className="text-sm text-gray-500">Decisions Made</p>
+                            <h3 className="text-2xl font-black dark:text-white">
+                                {polls.filter(p => p.type === 'decision' && p.status === 'closed').length}
+                            </h3>
+                        </div>
+                    </div>
+                </div>
+            </motion.div>
+        ) : (
+        /* Polls Grid */
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
-          {polls.map((poll, index) => {
+          {filteredPolls.map((poll, index) => {
             const isEnded = new Date(poll.endsAt) < new Date() || poll.status === 'ended';
             const isActive = !isEnded;
             const highestVotes = Math.max(...poll.options.map((o: any) => o.votes));
+            const isDecision = poll.type === 'decision';
 
             return (
             <motion.div
@@ -292,18 +396,23 @@ export default function Polls() {
               <div className="relative z-10">
                 <div className="flex justify-between items-start mb-8">
                   <div className="flex items-center gap-4">
-                    <div className={`w-12 h-12 rounded-2xl flex items-center justify-center ${isActive ? 'bg-blue-500/10 text-blue-500' : 'bg-gray-200 dark:bg-white/10 text-gray-400'}`}>
-                      <PieChart className="w-6 h-6" />
+                    <div className={`w-12 h-12 rounded-2xl flex items-center justify-center ${isActive ? (isDecision ? 'bg-orange-500/10 text-orange-500' : 'bg-blue-500/10 text-blue-500') : 'bg-gray-200 dark:bg-white/10 text-gray-400'}`}>
+                      {isDecision ? <BrainCircuit className="w-6 h-6" /> : <PieChart className="w-6 h-6" />}
                     </div>
                     <div>
                       <div className="flex items-center gap-2">
                         <span className={`text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-full border ${isActive ? 'bg-green-500/10 text-green-500 border-green-500/20' : 'bg-gray-200 dark:bg-white/10 text-gray-500 border-transparent'}`}>
                           {isActive ? 'Active' : 'Ended'}
                         </span>
-                        {poll.allowMultiple && (
-                          <span className="text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-full border border-blue-200 dark:border-blue-900/30 text-blue-500 bg-blue-50 dark:bg-blue-500/10">
-                            Multi-Vote
-                          </span>
+                        {isDecision && (
+                            <span className="text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-full border border-orange-200 dark:border-orange-900/30 text-orange-500 bg-orange-50 dark:bg-orange-500/10">
+                            Decision
+                            </span>
+                        )}
+                        {poll.settings?.weighted && (
+                             <span className="text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-full border border-purple-200 dark:border-purple-900/30 text-purple-500 bg-purple-50 dark:bg-purple-500/10">
+                             Weighted
+                             </span>
                         )}
                       </div>
                       <div className="flex items-center gap-2 mt-2 text-xs text-gray-500 font-bold">
@@ -320,9 +429,12 @@ export default function Polls() {
                   </button>
                 </div>
 
-                <h3 className="text-2xl font-black text-gray-900 dark:text-white mb-8 leading-tight">
+                <h3 className="text-2xl font-black text-gray-900 dark:text-white mb-2 leading-tight">
                   {poll.question}
                 </h3>
+                {poll.description && (
+                    <p className="text-gray-500 text-sm mb-6">{poll.description}</p>
+                )}
 
                 <div className="space-y-5">
                   {poll.options.map((option: any, i: number) => {
@@ -332,11 +444,11 @@ export default function Polls() {
                     return (
                       <div key={i} className="relative group/option">
                         <div className="flex justify-between text-sm font-bold mb-2.5">
-                          <span className={`flex items-center gap-2 ${isWinner ? 'text-blue-600 dark:text-blue-400' : 'text-gray-700 dark:text-gray-300'}`}>
+                          <span className={`flex items-center gap-2 ${isWinner ? (isDecision ? 'text-orange-600 dark:text-orange-400' : 'text-blue-600 dark:text-blue-400') : 'text-gray-700 dark:text-gray-300'}`}>
                             {option.text}
                             {isWinner && <Check className="w-4 h-4" />}
                           </span>
-                          <span className={isWinner ? 'text-blue-600 dark:text-blue-400' : 'text-gray-500'}>
+                          <span className={isWinner ? (isDecision ? 'text-orange-600 dark:text-orange-400' : 'text-blue-600 dark:text-blue-400') : 'text-gray-500'}>
                             {Math.round(percentage)}%
                           </span>
                         </div>
@@ -345,7 +457,7 @@ export default function Polls() {
                             initial={{ width: 0 }}
                             animate={{ width: `${percentage}%` }}
                             transition={{ duration: 1, ease: "easeOut" }}
-                            className={`h-full rounded-full shadow-lg ${isWinner ? 'bg-gradient-to-r from-blue-500 to-indigo-600 shadow-blue-500/30' : 'bg-gray-300 dark:bg-gray-600'}`}
+                            className={`h-full rounded-full shadow-lg ${isWinner ? (isDecision ? 'bg-gradient-to-r from-orange-500 to-amber-600 shadow-orange-500/30' : 'bg-gradient-to-r from-blue-500 to-indigo-600 shadow-blue-500/30') : 'bg-gray-300 dark:bg-gray-600'}`}
                           />
                         </div>
                         <div className="mt-1.5 text-[10px] font-bold text-gray-400 uppercase tracking-widest flex justify-end">
@@ -376,12 +488,12 @@ export default function Polls() {
             </motion.div>
           )})}
 
-          {polls.length === 0 && !loading && (
+          {filteredPolls.length === 0 && !loading && (
             <div className="col-span-full py-20 text-center glass rounded-[3rem] border-2 border-dashed border-gray-200 dark:border-white/10">
               <div className="w-20 h-20 bg-blue-500/10 rounded-full flex items-center justify-center mx-auto mb-6">
                 <BarChart2 className="w-10 h-10 text-blue-500" />
               </div>
-              <h3 className="text-2xl font-black text-gray-900 dark:text-white mb-2">No Polls Active</h3>
+              <h3 className="text-2xl font-black text-gray-900 dark:text-white mb-2">No Polls Found</h3>
               <p className="text-gray-500 dark:text-gray-400 max-w-md mx-auto font-medium">
                 Get the conversation started! Create your first poll and see what your community thinks.
               </p>
@@ -394,6 +506,7 @@ export default function Polls() {
             </div>
           )}
         </div>
+        )}
       </div>
 
       {/* Create Poll Modal */}
@@ -412,9 +525,9 @@ export default function Polls() {
               initial={{ opacity: 0, scale: 0.9, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.9, y: 20 }}
-              className="relative w-full max-w-2xl bg-white dark:bg-[#0f172a] rounded-[2.5rem] shadow-2xl border border-gray-200 dark:border-white/10 overflow-hidden"
+              className="relative w-full max-w-2xl bg-white dark:bg-[#0f172a] rounded-[2.5rem] shadow-2xl border border-gray-200 dark:border-white/10 overflow-hidden flex flex-col max-h-[90vh]"
             >
-              <div className="p-5 sm:p-8 border-b border-gray-100 dark:border-white/5 flex justify-between items-center">
+              <div className="p-5 sm:p-8 border-b border-gray-100 dark:border-white/5 flex justify-between items-center shrink-0">
                 <div className="flex items-center gap-4">
                   <div className="w-12 h-12 rounded-2xl bg-blue-500/10 flex items-center justify-center text-blue-500">
                     <Plus className="w-6 h-6" />
@@ -429,26 +542,61 @@ export default function Polls() {
                 </button>
               </div>
 
-              <div className="p-5 sm:p-8 max-h-[70vh] overflow-y-auto custom-scrollbar space-y-8">
+              <div className="p-5 sm:p-8 overflow-y-auto custom-scrollbar space-y-8 grow">
+                {/* Poll Type Selector */}
+                <div className="grid grid-cols-2 gap-4">
+                    <button
+                        onClick={() => setNewPoll({...newPoll, type: 'poll'})}
+                        className={`p-4 rounded-2xl border text-left transition-all ${newPoll.type === 'poll' ? 'bg-blue-50 border-blue-200 dark:bg-blue-500/10 dark:border-blue-500/30' : 'bg-gray-50 border-gray-200 dark:bg-white/5 dark:border-white/10'}`}
+                    >
+                        <BarChart2 className={`w-6 h-6 mb-2 ${newPoll.type === 'poll' ? 'text-blue-500' : 'text-gray-400'}`} />
+                        <h3 className={`font-bold ${newPoll.type === 'poll' ? 'text-blue-700 dark:text-blue-400' : 'text-gray-600 dark:text-gray-400'}`}>Standard Poll</h3>
+                        <p className="text-xs text-gray-500 mt-1">Simple question & options</p>
+                    </button>
+                     <button
+                        onClick={() => setNewPoll({...newPoll, type: 'decision'})}
+                        className={`p-4 rounded-2xl border text-left transition-all ${newPoll.type === 'decision' ? 'bg-orange-50 border-orange-200 dark:bg-orange-500/10 dark:border-orange-500/30' : 'bg-gray-50 border-gray-200 dark:bg-white/5 dark:border-white/10'}`}
+                    >
+                        <BrainCircuit className={`w-6 h-6 mb-2 ${newPoll.type === 'decision' ? 'text-orange-500' : 'text-gray-400'}`} />
+                        <h3 className={`font-bold ${newPoll.type === 'decision' ? 'text-orange-700 dark:text-orange-400' : 'text-gray-600 dark:text-gray-400'}`}>Decision</h3>
+                        <p className="text-xs text-gray-500 mt-1">Strategic choice with context</p>
+                    </button>
+                </div>
+
                 {/* Question */}
                 <div>
                   <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-3 uppercase tracking-wider">
-                    Poll Question
+                    {newPoll.type === 'decision' ? 'Decision Title' : 'Poll Question'}
                   </label>
                   <input
                     type="text"
                     value={newPoll.question}
                     onChange={e => setNewPoll({...newPoll, question: e.target.value})}
-                    placeholder="What do you want to ask?"
+                    placeholder={newPoll.type === 'decision' ? "What decision needs to be made?" : "What do you want to ask?"}
                     className="w-full p-4 bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-2xl outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500/50 transition-all font-bold text-lg dark:text-white"
                   />
                 </div>
+
+                {/* Description for Decisions */}
+                {newPoll.type === 'decision' && (
+                    <div>
+                    <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-3 uppercase tracking-wider">
+                        Context / Description
+                    </label>
+                    <textarea
+                        value={newPoll.description}
+                        onChange={e => setNewPoll({...newPoll, description: e.target.value})}
+                        placeholder="Why is this decision being made? Add context..."
+                        className="w-full p-4 bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-2xl outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500/50 transition-all text-sm dark:text-white min-h-[100px]"
+                    />
+                    </div>
+                )}
 
                 {/* Options */}
                 <div>
                   <div className="flex justify-between items-center mb-4">
                     <label className="text-sm font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider">
-                      Poll Options
+                      Options
                     </label>
                     <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest bg-gray-100 dark:bg-white/5 px-2 py-1 rounded">
                       {newPoll.options.length} / 10
@@ -463,15 +611,18 @@ export default function Polls() {
                             value={option}
                             onChange={e => handleOptionChange(index, e.target.value)}
                             placeholder={`Option ${index + 1}`}
-                            className="w-full p-4 bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-2xl outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500/50 transition-all font-medium dark:text-white"
+                            className="w-full p-3 pl-10 bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-xl outline-none focus:border-blue-500 transition-all text-sm dark:text-white"
                           />
+                          <div className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 bg-gray-200 dark:bg-white/10 rounded-full flex items-center justify-center text-[10px] font-bold text-gray-500">
+                            {index + 1}
+                          </div>
                         </div>
                         {newPoll.options.length > 2 && (
                           <button
                             onClick={() => handleRemoveOption(index)}
-                            className="p-4 text-gray-400 hover:text-red-500 hover:bg-red-500/10 rounded-2xl transition-all"
+                            className="p-3 text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-xl transition-colors"
                           >
-                            <Trash2 className="w-5 h-5" />
+                            <Trash2 className="w-4 h-4" />
                           </button>
                         )}
                       </div>
@@ -479,65 +630,156 @@ export default function Polls() {
                     {newPoll.options.length < 10 && (
                       <button
                         onClick={handleAddOption}
-                        className="w-full p-4 border-2 border-dashed border-gray-200 dark:border-white/10 rounded-2xl text-gray-500 font-bold hover:border-blue-500/50 hover:text-blue-500 transition-all flex items-center justify-center gap-2"
+                        className="w-full py-3 border-2 border-dashed border-gray-200 dark:border-white/10 rounded-xl text-gray-400 font-bold text-sm hover:border-blue-500/30 hover:text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-500/5 transition-all flex items-center justify-center gap-2"
                       >
-                        <Plus className="w-5 h-5" />
-                        Add Another Option
+                        <Plus className="w-4 h-4" />
+                        Add Option
                       </button>
                     )}
                   </div>
                 </div>
 
-                {/* Settings Grid */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="md:col-span-2 bg-gray-50 dark:bg-white/5 p-4 rounded-2xl flex items-center justify-between border border-gray-200 dark:border-white/10">
-                    <div className="flex items-center gap-3">
-                       <div className={`p-2 rounded-xl ${newPoll.allowMultiple ? 'bg-blue-500/20 text-blue-500' : 'bg-gray-200 dark:bg-white/10 text-gray-400'}`}>
-                         <Check className="w-5 h-5" />
-                       </div>
-                       <div>
-                         <h4 className="font-bold text-gray-900 dark:text-white">Allow Multiple Votes</h4>
-                         <p className="text-xs text-gray-500">Users can select more than one option</p>
-                       </div>
+                {/* Advanced Settings */}
+                <div className="space-y-4">
+                    <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider">
+                      Settings
+                    </label>
+                    
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                         {/* Multi Vote */}
+                        <label className={`flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-all ${newPoll.settings.allowMultiple ? 'bg-blue-50 border-blue-200 dark:bg-blue-500/10 dark:border-blue-500/30' : 'bg-gray-50 border-gray-200 dark:bg-white/5 dark:border-white/10'}`}>
+                            <input 
+                                type="checkbox" 
+                                className="hidden"
+                                checked={newPoll.settings.allowMultiple}
+                                onChange={e => setNewPoll({...newPoll, settings: {...newPoll.settings, allowMultiple: e.target.checked}})}
+                            />
+                            <div className={`w-5 h-5 rounded-md flex items-center justify-center border ${newPoll.settings.allowMultiple ? 'bg-blue-500 border-blue-500 text-white' : 'border-gray-300 dark:border-white/20'}`}>
+                                {newPoll.settings.allowMultiple && <Check className="w-3 h-3" />}
+                            </div>
+                            <div>
+                                <span className="block text-sm font-bold text-gray-900 dark:text-white">Allow Multiple</span>
+                            </div>
+                        </label>
+
+                        {/* Weighted Vote */}
+                        <label className={`flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-all ${newPoll.settings.weighted ? 'bg-purple-50 border-purple-200 dark:bg-purple-500/10 dark:border-purple-500/30' : 'bg-gray-50 border-gray-200 dark:bg-white/5 dark:border-white/10'}`}>
+                            <input 
+                                type="checkbox" 
+                                className="hidden"
+                                checked={newPoll.settings.weighted}
+                                onChange={e => setNewPoll({...newPoll, settings: {...newPoll.settings, weighted: e.target.checked}})}
+                            />
+                            <div className={`w-5 h-5 rounded-md flex items-center justify-center border ${newPoll.settings.weighted ? 'bg-purple-500 border-purple-500 text-white' : 'border-gray-300 dark:border-white/20'}`}>
+                                {newPoll.settings.weighted && <Check className="w-3 h-3" />}
+                            </div>
+                            <div>
+                                <span className="block text-sm font-bold text-gray-900 dark:text-white">Weighted Voting</span>
+                            </div>
+                        </label>
+
+                         {/* Anonymous Vote */}
+                        <label className={`flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-all ${newPoll.settings.anonymous ? 'bg-gray-200 border-gray-300 dark:bg-gray-700 dark:border-gray-600' : 'bg-gray-50 border-gray-200 dark:bg-white/5 dark:border-white/10'}`}>
+                            <input 
+                                type="checkbox" 
+                                className="hidden"
+                                checked={newPoll.settings.anonymous}
+                                onChange={e => setNewPoll({...newPoll, settings: {...newPoll.settings, anonymous: e.target.checked}})}
+                            />
+                            <div className={`w-5 h-5 rounded-md flex items-center justify-center border ${newPoll.settings.anonymous ? 'bg-gray-800 border-gray-800 text-white' : 'border-gray-300 dark:border-white/20'}`}>
+                                {newPoll.settings.anonymous && <Check className="w-3 h-3" />}
+                            </div>
+                            <div>
+                                <span className="block text-sm font-bold text-gray-900 dark:text-white">Anonymous</span>
+                            </div>
+                        </label>
+
+                         {/* Verified Only */}
+                         <label className={`flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-all ${newPoll.settings.verifiedOnly ? 'bg-green-50 border-green-200 dark:bg-green-500/10 dark:border-green-500/30' : 'bg-gray-50 border-gray-200 dark:bg-white/5 dark:border-white/10'}`}>
+                            <input 
+                                type="checkbox" 
+                                className="hidden"
+                                checked={newPoll.settings.verifiedOnly}
+                                onChange={e => setNewPoll({...newPoll, settings: {...newPoll.settings, verifiedOnly: e.target.checked}})}
+                            />
+                            <div className={`w-5 h-5 rounded-md flex items-center justify-center border ${newPoll.settings.verifiedOnly ? 'bg-green-500 border-green-500 text-white' : 'border-gray-300 dark:border-white/20'}`}>
+                                {newPoll.settings.verifiedOnly && <Check className="w-3 h-3" />}
+                            </div>
+                            <div>
+                                <span className="block text-sm font-bold text-gray-900 dark:text-white">Verified Only</span>
+                            </div>
+                        </label>
                     </div>
-                    <label className="relative inline-flex items-center cursor-pointer">
-                      <input 
-                        type="checkbox" 
-                        className="sr-only peer"
-                        checked={newPoll.allowMultiple}
-                        onChange={e => setNewPoll({...newPoll, allowMultiple: e.target.checked})}
-                      />
-                      <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-blue-600"></div>
+                </div>
+
+                {/* Automation (Teaser) */}
+                 <div>
+                  <div className="flex justify-between items-center mb-4">
+                    <label className="text-sm font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider flex items-center gap-2">
+                      <Zap className="w-4 h-4 text-yellow-500" />
+                      Automation
                     </label>
                   </div>
+                  <div className="bg-gray-50 dark:bg-white/5 p-4 rounded-2xl border border-gray-200 dark:border-white/10">
+                      <label className="flex items-center gap-3 cursor-pointer">
+                          <input 
+                                type="checkbox"
+                                checked={newPoll.settings.automation.enabled}
+                                onChange={e => setNewPoll({
+                                    ...newPoll, 
+                                    settings: {
+                                        ...newPoll.settings, 
+                                        automation: {
+                                            ...newPoll.settings.automation, 
+                                            enabled: e.target.checked,
+                                            action: e.target.checked ? 'announcement' : 'none'
+                                        }
+                                    }
+                                })}
+                                className="w-4 h-4 text-blue-600 rounded focus:ring-blue-500"
+                          />
+                          <span className="text-sm font-medium text-gray-900 dark:text-white">Announce winner automatically</span>
+                      </label>
+                      {newPoll.settings.automation.enabled && (
+                          <div className="mt-3 text-xs text-gray-500 pl-7">
+                              When the poll ends, the winning option will be announced in the same channel.
+                          </div>
+                      )}
+                  </div>
+                </div>
 
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   {/* Channel Selection */}
-                  <CustomSelect
-                    label="Post to Channel"
-                    value={newPoll.channelId}
-                    options={channels.map(c => ({ label: `# ${c.name}`, value: c.id }))}
-                    onChange={val => setNewPoll({...newPoll, channelId: val})}
-                    isOpen={activeDropdown === 'channel'}
-                    onToggle={() => setActiveDropdown(activeDropdown === 'channel' ? null : 'channel')}
-                    placeholder="Select a channel"
-                    icon={Hash}
-                  />
+                  <div>
+                    <CustomSelect
+                      label="Post in Channel"
+                      value={newPoll.channelId}
+                      options={channels.map(c => ({ label: `# ${c.name}`, value: c.id }))}
+                      onChange={val => setNewPoll({...newPoll, channelId: val})}
+                      isOpen={activeDropdown === 'channel'}
+                      onToggle={() => setActiveDropdown(activeDropdown === 'channel' ? null : 'channel')}
+                      placeholder="Select channel"
+                      icon={Hash}
+                    />
+                  </div>
 
                   {/* Duration Selection */}
-                  <CustomSelect
-                    label="Poll Duration"
-                    value={newPoll.duration}
-                    options={durationOptions}
-                    onChange={val => setNewPoll({...newPoll, duration: val})}
-                    isOpen={activeDropdown === 'duration'}
-                    onToggle={() => setActiveDropdown(activeDropdown === 'duration' ? null : 'duration')}
-                    placeholder="Select duration"
-                    icon={Clock}
-                  />
+                  <div>
+                    <CustomSelect
+                      label="Duration"
+                      value={newPoll.duration}
+                      options={durationOptions}
+                      onChange={val => setNewPoll({...newPoll, duration: val})}
+                      isOpen={activeDropdown === 'duration'}
+                      onToggle={() => setActiveDropdown(activeDropdown === 'duration' ? null : 'duration')}
+                      placeholder="Select duration"
+                      icon={Clock}
+                    />
+                  </div>
                 </div>
               </div>
 
-              <div className="p-8 border-t border-gray-100 dark:border-white/5 flex gap-4 bg-gray-50/50 dark:bg-white/5">
+              <div className="p-8 border-t border-gray-100 dark:border-white/5 flex gap-4 bg-gray-50/50 dark:bg-white/5 shrink-0">
                 <button
                   onClick={() => setShowModal(false)}
                   className="flex-1 px-6 py-4 rounded-2xl font-bold text-gray-500 hover:bg-gray-100 dark:hover:bg-white/5 transition-all"
@@ -550,7 +792,7 @@ export default function Polls() {
                   className="flex-1 px-6 py-4 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-2xl font-bold shadow-lg shadow-blue-500/25 transition-all flex items-center justify-center gap-2"
                 >
                   <Send className="w-5 h-5" />
-                  Launch Poll
+                  Launch {newPoll.type === 'decision' ? 'Decision' : 'Poll'}
                 </button>
               </div>
             </motion.div>

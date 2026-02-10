@@ -45,8 +45,11 @@ export async function execute(reaction, user) {
 
         if (voteIndex !== -1) {
           // Remove vote
+          const weight = poll.voters[voteIndex].weight || 1; // Default to 1 if missing
           if (poll.options[optionIndex].votes > 0) {
-            poll.options[optionIndex].votes -= 1;
+            poll.options[optionIndex].votes -= weight;
+            // Prevent negative votes (sanity check)
+            if (poll.options[optionIndex].votes < 0) poll.options[optionIndex].votes = 0;
           }
           poll.voters.splice(voteIndex, 1);
           await poll.save();

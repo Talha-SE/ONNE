@@ -22,7 +22,15 @@ router.get('/:guildId', async (req, res) => {
 router.post('/:guildId', async (req, res) => {
   try {
     const { guildId } = req.params;
-    const { question, options, channelId, duration, allowMultiple } = req.body;
+    const { 
+      question, 
+      options, 
+      channelId, 
+      duration, 
+      type, 
+      description,
+      settings 
+    } = req.body;
 
     if (!question || !options || options.length < 2 || !channelId) {
       return res.status(400).json({ error: 'Invalid poll data' });
@@ -40,8 +48,10 @@ router.post('/:guildId', async (req, res) => {
       guildId,
       channelId,
       question,
-      options: options.map(opt => ({ text: opt, votes: 0 })),
-      allowMultiple,
+      description,
+      type: type || 'poll',
+      options: options.map(opt => ({ text: opt, votes: 0, voters: [] })),
+      settings: settings || { allowMultiple: false },
       endsAt: new Date(Date.now() + durationMs),
       status: 'active'
     });
@@ -52,10 +62,16 @@ router.post('/:guildId', async (req, res) => {
     if (guild) {
       const channel = guild.channels.cache.get(channelId);
       if (channel && channel.isTextBased()) {
+        const isDecision = type === 'decision';
         const embed = {
-          title: `📊 ${question}`,
-          description: options.map((opt, i) => `${i + 1}️⃣ ${opt}`).join('\n\n'),
-          color: 0x3b82f6,
+          title: `${isDecision ? '⚖️ DECISION: ' : '📊 '}${question}`,
+          description: [
+            description ? `**Context:**\n${description}\n` : '',
+            options.map((opt, i) => `${i + 1}️⃣ ${opt}`).join('\n\n'),
+            settings?.weighted ? '\n⚖️ **Weighted Voting Active**' : '',
+            settings?.anonymous ? '\n🕵️ **Anonymous Voting**' : ''
+          ].join('\n'),
+          color: isDecision ? 0xf59e0b : 0x3b82f6, // Orange for decision, Blue for poll
           footer: { text: `Ends at ${poll.endsAt.toLocaleString()}` },
           timestamp: new Date(),
         };

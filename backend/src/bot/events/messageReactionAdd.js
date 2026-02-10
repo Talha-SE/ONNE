@@ -1,6 +1,7 @@
 import { Events } from 'discord.js';
 import { RoleRule } from '../../models/RoleRule.js';
 import { Poll } from '../../models/Poll.js';
+import { GuildSettings } from '../../models/GuildSettings.js';
 
 export const name = Events.MessageReactionAdd;
 
@@ -64,10 +65,57 @@ export async function execute(reaction, user) {
           }
         }
 
+        // Fetch member if needed for checks (Verified or Weighted)
+        let member;
+        if (poll.settings?.verifiedOnly || poll.settings?.weighted) {
+             try {
+                member = await message.guild.members.fetch(user.id);
+             } catch (e) {
+                console.error('Error fetching member for poll checks:', e);
+             }
+        }
+
+        // Verified Only Check
+        if (poll.settings?.verifiedOnly) {
+           // If we couldn't fetch member, we can't verify, so deny? or allow? Deny is safer.
+           if (!member) {
+               await reaction.users.remove(user.id);
+               return;
+           }
+
+           const settings = await GuildSettings.findOne({ guildId: message.guild.id });
+           if (settings?.captchaVerifiedRoleId) {
+              if (!member.roles.cache.has(settings.captchaVerifiedRoleId)) {
+                 await reaction.users.remove(user.id);
+                 return; // Not verified
+              }
+           }
+        }
+
+        // Calculate Weight
+        let weight = 1;
+        if (poll.settings?.weighted && member) {
+             if (poll.settings.roleWeights && poll.settings.roleWeights.length > 0) {
+                 for (const rw of poll.settings.roleWeights) {
+                     if (member.roles.cache.has(rw.roleId)) {
+                         if (rw.weight > weight) {
+                             weight = rw.weight;
+                         }
+                     }
+                 }
+             }
+        }
+
         // Record vote
-        poll.options[optionIndex].votes += 1;
-        poll.voters.push({ userId: user.id, optionIndex });
+        poll.options[optionIndex].votes += weight;
+        poll.voters.push({ userId: user.id, optionIndex, weight });
         await poll.save();
+
+        // Anonymous Voting: Remove reaction to hide identity
+        if (poll.settings?.anonymous) {
+            await reaction.users.remove(user.id).catch(err => console.error('Failed to remove anonymous reaction:', err));
+        }
+        
         return; // Done handling poll
       }
     }

@@ -4,9 +4,19 @@ const backupSchema = new mongoose.Schema({
   guildId: { type: String, required: true, index: true },
   name: { type: String, required: true }, // User-friendly name or Auto-generated
   type: { type: String, enum: ['manual', 'auto'], default: 'manual' },
+  trigger: { 
+    type: String, 
+    enum: ['manual', 'scheduled', 'pre_update', 'pre_major_change'], 
+    default: 'manual' 
+  },
   createdAt: { type: Date, default: Date.now },
   createdBy: { type: String, required: true }, // User ID
   size: { type: Number }, // Size in bytes
+  metadata: {
+    roleCount: Number,
+    channelCount: Number,
+    changes: String // Summary of changes since last backup
+  },
   data: { 
     type: Object, 
     required: true,
