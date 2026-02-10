@@ -14,14 +14,9 @@ import {
   Send,
   PieChart,
   RefreshCw,
-  Scale,
-  Shield,
   Zap,
-  Calendar,
   Users,
   BrainCircuit,
-  Lock,
-  Megaphone
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { fetchGuildChannels, fetchPolls, createPoll, deletePoll } from '@/utils/api';
