@@ -57,6 +57,7 @@ build/
 
 # IDE
 .vscode/
+.trae/
 .idea/
 *.swp
 *.swo

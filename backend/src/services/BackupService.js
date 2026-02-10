@@ -13,7 +13,9 @@ const { Pool } = pg;
 let supabasePool = null;
 
 const getSupabasePool = () => {
-  if (!supabasePool && appConfig.supabase.connectionString) {
+  if (supabasePool) return supabasePool;
+  
+  if (appConfig.supabase.connectionString) {
     try {
       supabasePool = new Pool({
         connectionString: appConfig.supabase.connectionString,
@@ -31,9 +33,14 @@ const getSupabasePool = () => {
           size INTEGER,
           type TEXT DEFAULT 'manual'
         );
-      `).catch(err => console.error('Failed to create Supabase backups table:', err));
+      `).catch(err => {
+        console.error('Failed to create Supabase backups table or connect:', err);
+        // We do not set supabasePool to null here because transient errors might resolve.
+        // However, if the connection string is wrong, it will keep failing.
+      });
     } catch (err) {
       console.error('Invalid Supabase Connection String:', err);
+      throw err; // Strict mode: Fail if config is invalid
     }
   }
   return supabasePool;
@@ -44,10 +51,13 @@ export const BackupService = {
    * Create a backup of the guild
    */
   async createBackup(guild, userId, name = null) {
+    console.log(`[BackupService] Starting backup for guild: ${guild.id} by user: ${userId}`);
     try {
       // 1. Serialize Roles
+      console.log('[BackupService] Serializing roles...');
       const roles = guild.roles.cache
         .filter(r => !r.managed && r.id !== guild.id) // Skip managed (bot) roles and @everyone
+
         .sort((a, b) => b.position - a.position)
         .map(role => ({
           id: role.id,
@@ -62,6 +72,7 @@ export const BackupService = {
         }));
 
       // 2. Serialize Channels (Categories first, then children)
+      console.log('[BackupService] Serializing channels...');
       const categories = guild.channels.cache
         .filter(c => c.type === ChannelType.GuildCategory)
         .sort((a, b) => a.position - b.position)
@@ -110,6 +121,7 @@ export const BackupService = {
       });
 
       // 3. Guild Config
+      console.log('[BackupService] Serializing guild config...');
       const config = {
         name: guild.name,
         icon: guild.iconURL(),
@@ -130,6 +142,7 @@ export const BackupService = {
       };
 
       // 4. Bot Settings (Rules & Automation)
+      console.log('[BackupService] Serializing bot settings...');
       const guildSettings = await GuildSettings.findOne({ guildId: guild.id }).lean() || {};
       const roleRules = await RoleRule.find({ guildId: guild.id }).lean() || [];
       const ticketPanels = await TicketPanel.find({ guildId: guild.id }).lean() || [];
@@ -157,9 +170,11 @@ export const BackupService = {
       const backupName = name || `Backup - ${new Date().toLocaleString()}`;
       
       // 5. Save to DB (Supabase if configured, else MongoDB)
+      console.log('[BackupService] Saving to database...');
       const pool = getSupabasePool();
       
       if (pool) {
+        console.log('[BackupService] Using Supabase...');
         // Store in Supabase Postgres
         const result = await pool.query(
           `INSERT INTO backups (guild_id, name, created_by, data, size, type) 
@@ -184,6 +199,7 @@ export const BackupService = {
         };
       } else {
         // Fallback to MongoDB
+        console.log('[BackupService] Using MongoDB fallback...');
         const backup = new Backup({
           guildId: guild.id,
           name: backupName,

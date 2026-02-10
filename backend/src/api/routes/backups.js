@@ -43,7 +43,7 @@ router.post('/:guildId', async (req, res) => {
     res.json(backup);
   } catch (error) {
     console.error('Error creating backup:', error);
-    res.status(500).json({ error: 'Failed to create backup' });
+    res.status(500).json({ error: 'Failed to create backup', details: error.message, stack: process.env.NODE_ENV === 'development' ? error.stack : undefined });
   }
 });
 

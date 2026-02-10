@@ -42,7 +42,7 @@ interface Backup {
 
 export default function BackupsPage() {
   const router = useRouter();
-  const { guildId } = router.query;
+  const [guildId, setGuildId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState('snapshots');
   const [backups, setBackups] = useState<Backup[]>([]);
   const [loading, setLoading] = useState(true);
@@ -67,6 +67,24 @@ export default function BackupsPage() {
   });
 
   useEffect(() => {
+      // Initialize from router or localStorage
+      if (router.query.guildId) {
+        setGuildId(router.query.guildId as string);
+      } else {
+        const saved = localStorage.getItem('onne_selected_guild');
+        if (saved) setGuildId(saved);
+      }
+  }, [router.query.guildId]);
+
+  useEffect(() => {
+      const handleGuildChange = (e: any) => {
+        setGuildId(e.detail.guildId);
+      };
+      window.addEventListener('guildChanged', handleGuildChange);
+      return () => window.removeEventListener('guildChanged', handleGuildChange);
+  }, []);
+
+  useEffect(() => {
     if (guildId) {
       loadBackups();
       loadSchedule();
@@ -74,9 +92,10 @@ export default function BackupsPage() {
   }, [guildId]);
 
   const loadBackups = async () => {
+    if (!guildId) return;
     setLoading(true);
     try {
-      const data = await getGuildBackups(guildId as string);
+      const data = await getGuildBackups(guildId);
       setBackups(data);
     } catch (error) {
       console.error('Failed to load backups', error);
@@ -86,9 +105,10 @@ export default function BackupsPage() {
   };
 
   const loadSchedule = async () => {
+    if (!guildId) return;
     setScheduleLoading(true);
     try {
-      const data = await getBackupSchedule(guildId as string);
+      const data = await getBackupSchedule(guildId);
       if (data) setSchedule(data);
     } catch (error) {
       console.error('Failed to load schedule', error);
@@ -98,9 +118,10 @@ export default function BackupsPage() {
   };
 
   const handleSaveSchedule = async () => {
+    if (!guildId) return;
     setSavingSchedule(true);
     try {
-      const updated = await updateBackupSchedule(guildId as string, schedule);
+      const updated = await updateBackupSchedule(guildId, schedule);
       setSchedule(updated);
       alert('Backup schedule updated successfully!');
     } catch (error) {
@@ -112,23 +133,25 @@ export default function BackupsPage() {
   };
 
   const handleCreateBackup = async () => {
+    if (!guildId) return alert('No guild selected');
     setCreating(true);
     try {
-      await createBackup(guildId as string, `Manual Backup ${new Date().toLocaleDateString()}`);
+      await createBackup(guildId, `Manual Backup ${new Date().toLocaleDateString()}`);
       await loadBackups();
       setActiveTab('snapshots');
-    } catch (error) {
+    } catch (error: any) {
       console.error('Backup creation failed', error);
-      alert('Failed to create backup');
+      alert(`Failed to create backup: ${error.response?.data?.details || error.message || 'Unknown error'}`);
     } finally {
       setCreating(false);
     }
   };
 
   const handleDelete = async (id: string) => {
+    if (!guildId) return;
     if (!confirm('Are you sure you want to delete this backup?')) return;
     try {
-      await deleteBackup(guildId as string, id);
+      await deleteBackup(guildId, id);
       setBackups(backups.filter((b: any) => b._id !== id));
     } catch (error) {
       console.error('Delete failed', error);
@@ -142,10 +165,10 @@ export default function BackupsPage() {
   };
 
   const handleRestoreSubmit = async () => {
-    if (!selectedBackup) return;
+    if (!selectedBackup || !guildId) return;
     setRestoring(true);
     try {
-      await restoreBackup(guildId as string, selectedBackup._id, restoreOptions);
+      await restoreBackup(guildId, selectedBackup._id, restoreOptions);
       alert('Restore process started successfully.');
       setRestoreModalOpen(false);
     } catch (error) {
