@@ -32,23 +32,19 @@ export async function execute(guild) {
 
   // Send welcome message
   try {
-    const frontendUrls = config.api.frontendUrl ? config.api.frontendUrl.split(',').map(url => url.trim()) : [];
-    const primaryUrl = frontendUrls.find(url => url.startsWith('http'));
-    const dashboardUrl = primaryUrl ? `${primaryUrl}/dashboard` : null;
+    const dashboardUrl = 'https://onne.brevios.com/dashboard';
     const supportUrl = 'https://discord.gg/serveriq';
 
     const components = [];
     const buttons = [];
 
-    if (dashboardUrl) {
-      buttons.push(
-        new ButtonBuilder()
-          .setLabel('Dashboard')
-          .setURL(dashboardUrl)
-          .setStyle(ButtonStyle.Link)
-          .setEmoji('⚙️')
-      );
-    }
+    buttons.push(
+      new ButtonBuilder()
+        .setLabel('Dashboard')
+        .setURL(dashboardUrl)
+        .setStyle(ButtonStyle.Link)
+        .setEmoji('⚙️')
+    );
 
     buttons.push(
       new ButtonBuilder()
@@ -63,7 +59,7 @@ export async function execute(guild) {
 
     const description = [
       `Nearly every setting can be configured per-server with absolutely zero paywalls!`,
-      dashboardUrl ? `\n**⚙️ Web Dashboard**\nUse the [dashboard](${dashboardUrl}) to configure nearly every setting to your specific needs.` : '',
+      `\n**⚙️ Web Dashboard**\nUse the [dashboard](${dashboardUrl}) to configure nearly every setting to your specific needs.`,
       `\n**🛡️ Advanced Moderation**\nAI-powered content analysis, automated workflows, and a fair appeals system.`,
       `\n**👋 Welcome & Goodbye**\nCustomizable welcome cards, AI greetings, and auto-role assignment.`,
       `\n**📊 Engagement & Analytics**\nTrack active users, message trends, and visualize your community's growth.`,
