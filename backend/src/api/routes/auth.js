@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import jwt from 'jsonwebtoken';
 import fetch from 'node-fetch';
+import { PermissionFlagsBits } from 'discord.js';
 import { getClient } from '../../bot/index.js';
 import { config } from '../../config/config.js';
 
@@ -105,18 +106,26 @@ router.get('/guilds', async (req, res) => {
     const client = getClient();
     const userGuildIds = decoded.guilds || [];
     
-    // Get mutual guilds (where both user and bot are present)
+    // Get mutual guilds (where both user and bot are present AND user has ManageGuild permission)
     const mutualGuilds = [];
     
     for (const guildId of userGuildIds) {
       const guild = client.guilds.cache.get(guildId);
       if (guild) {
-        mutualGuilds.push({
-          id: guild.id,
-          name: guild.name,
-          icon: guild.iconURL(),
-          memberCount: guild.memberCount,
-        });
+        try {
+          const member = await guild.members.fetch(decoded.id);
+          if (member && (member.permissions.has(PermissionFlagsBits.ManageGuild) || member.permissions.has(PermissionFlagsBits.Administrator))) {
+            mutualGuilds.push({
+              id: guild.id,
+              name: guild.name,
+              icon: guild.iconURL(),
+              memberCount: guild.memberCount,
+            });
+          }
+        } catch (err) {
+          // Member might not be in cache or other error, skip
+          console.warn(`Could not fetch member ${decoded.id} for guild ${guildId}:`, err);
+        }
       }
     }
 

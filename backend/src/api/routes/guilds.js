@@ -4,19 +4,41 @@ import { GuildSettings } from '../../models/GuildSettings.js';
 import { MessageLog } from '../../models/MessageLog.js';
 import { ModerationAppeal } from '../../models/ModerationAppeal.js';
 import { ChannelType, PermissionFlagsBits, AuditLogEvent } from 'discord.js';
+import { authenticateToken } from '../middleware/auth.js';
 
 const router = Router();
 
-// Get guild information
-router.get('/:guildId', async (req, res) => {
+// Middleware to check if user has permission to manage the guild
+const checkGuildPermission = async (req, res, next) => {
   try {
     const { guildId } = req.params;
     const client = getClient();
-    
     const guild = client.guilds.cache.get(guildId);
+
     if (!guild) {
       return res.status(404).json({ error: 'Guild not found' });
     }
+
+    // User ID comes from the authenticated token
+    const userId = req.user.id;
+    const member = await guild.members.fetch(userId);
+
+    if (!member || (!member.permissions.has(PermissionFlagsBits.ManageGuild) && !member.permissions.has(PermissionFlagsBits.Administrator))) {
+      return res.status(403).json({ error: 'Missing permissions' });
+    }
+
+    req.guild = guild;
+    next();
+  } catch (error) {
+    console.error('Permission check error:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
+// Get guild information
+router.get('/:guildId', authenticateToken, checkGuildPermission, async (req, res) => {
+  try {
+    const guild = req.guild; // Set by middleware
 
     res.json({
       id: guild.id,
@@ -33,7 +55,7 @@ router.get('/:guildId', async (req, res) => {
 });
 
 // Get guild settings
-router.get('/:guildId/settings', async (req, res) => {
+router.get('/:guildId/settings', authenticateToken, checkGuildPermission, async (req, res) => {
   try {
     const { guildId } = req.params;
     let settings = await GuildSettings.findOne({ guildId });
@@ -51,7 +73,7 @@ router.get('/:guildId/settings', async (req, res) => {
 });
 
 // Update guild settings
-router.post('/:guildId/settings', async (req, res) => {
+router.post('/:guildId/settings', authenticateToken, checkGuildPermission, async (req, res) => {
   try {
     const { guildId } = req.params;
     const updates = req.body;
