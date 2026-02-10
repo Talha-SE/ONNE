@@ -1,9 +1,14 @@
 import { RoleManager } from '../../services/roleManager.js';
+import { AnnouncementService } from '../../services/AnnouncementService.js';
+import { ScheduledAnnouncement } from '../../models/ScheduledAnnouncement.js';
 
 export const Scheduler = {
   start(client) {
     console.log('⏰ Scheduler started');
     
+    // Check for scheduled announcements every minute
+    setInterval(() => this.checkScheduledAnnouncements(client), 60 * 1000);
+
     // Hourly tasks
     setInterval(() => this.runHourlyTasks(client), 60 * 60 * 1000);
     
@@ -13,7 +18,50 @@ export const Scheduler = {
     // Run immediately on startup (with slight delay to let bot login)
     setTimeout(() => {
         this.runHourlyTasks(client);
+        this.checkScheduledAnnouncements(client);
     }, 10000);
+  },
+
+  async checkScheduledAnnouncements(client) {
+    try {
+        const now = new Date();
+        const pendingAnnouncements = await ScheduledAnnouncement.find({
+            status: 'pending',
+            scheduledFor: { $lte: now }
+        });
+
+        if (pendingAnnouncements.length > 0) {
+            console.log(`Processing ${pendingAnnouncements.length} scheduled announcements...`);
+        }
+
+        for (const announcement of pendingAnnouncements) {
+            const success = await AnnouncementService.sendAnnouncement(client, announcement);
+            
+            if (success) {
+                if (announcement.repeatInterval && announcement.repeatInterval !== 'none') {
+                    // Reschedule
+                    const nextRun = AnnouncementService.calculateNextRun(
+                        announcement.scheduledFor, 
+                        announcement.repeatInterval, 
+                        announcement.timezone
+                    );
+                    announcement.scheduledFor = nextRun;
+                    // Keep status as pending for next run
+                    // But we might want to log the "sent" instance?
+                    // For now, just update the schedule.
+                    console.log(`Rescheduled announcement ${announcement._id} to ${nextRun}`);
+                } else {
+                    announcement.status = 'sent';
+                }
+            } else {
+                announcement.status = 'failed';
+            }
+            
+            await announcement.save();
+        }
+    } catch (error) {
+        console.error('Error in checkScheduledAnnouncements:', error);
+    }
   },
 
   async runHourlyTasks(client) {

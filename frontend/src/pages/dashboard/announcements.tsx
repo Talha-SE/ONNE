@@ -19,7 +19,24 @@ import {
   Globe
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { fetchAnnouncements, createAnnouncement, deleteAnnouncement, fetchGuildChannels } from '@/utils/api';
+import { fetchAnnouncements, createAnnouncement, deleteAnnouncement, fetchGuildChannels, fetchGuildRoles } from '@/utils/api';
+
+interface AnnouncementState {
+  content: string;
+  channelIds: string[];
+  scheduledFor: string;
+  repeatInterval: string;
+  timezone: string;
+  crossPost: boolean;
+  type: 'announcement' | 'reminder';
+  mentions: string[];
+  embed: {
+    title: string;
+    color: string;
+    image: string;
+    footer: string;
+  };
+}
 
 interface CustomSelectProps {
   label?: string;
@@ -100,16 +117,27 @@ const CustomSelect = ({ label, value, options, onChange, isOpen, onToggle, place
 export default function Announcements() {
   const [announcements, setAnnouncements] = useState<any[]>([]);
   const [channels, setChannels] = useState<any[]>([]);
+  const [roles, setRoles] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
-  const [newAnnouncement, setNewAnnouncement] = useState({
+  const [activeTab, setActiveTab] = useState('content');
+
+  const [newAnnouncement, setNewAnnouncement] = useState<AnnouncementState>({
     content: '',
     channelIds: [] as string[],
     scheduledFor: '',
     repeatInterval: 'none',
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-    crossPost: false
+    crossPost: false,
+    type: 'announcement',
+    mentions: [],
+    embed: {
+      title: '',
+      color: '#ec4899', // Default pink
+      image: '',
+      footer: ''
+    }
   });
 
   const timezones = [
@@ -142,12 +170,14 @@ export default function Announcements() {
 
     setLoading(true);
     try {
-      const [announcementsData, channelsData] = await Promise.all([
+      const [announcementsData, channelsData, rolesData] = await Promise.all([
         fetchAnnouncements(savedGuildId),
-        fetchGuildChannels(savedGuildId)
+        fetchGuildChannels(savedGuildId),
+        fetchGuildRoles(savedGuildId)
       ]);
       setAnnouncements(announcementsData);
       setChannels(channelsData);
+      setRoles(rolesData);
     } catch (error) {
       console.error('Error loading announcements data:', error);
     } finally {
@@ -166,12 +196,44 @@ export default function Announcements() {
     const savedGuildId = localStorage.getItem('onne_selected_guild');
     if (!savedGuildId) return;
 
+    // Validation
+    if (newAnnouncement.channelIds.length === 0) {
+      alert('Please select at least one channel to send the announcement to.');
+      setActiveTab('targeting');
+      return;
+    }
+
+    if (!newAnnouncement.content && !newAnnouncement.embed.title && !newAnnouncement.embed.image) {
+      alert('Please provide some content or an embed title/image.');
+      setActiveTab('content');
+      return;
+    }
+
+    if (newAnnouncement.type === 'reminder' && !newAnnouncement.scheduledFor) {
+      alert('Reminders must be scheduled. Please pick a time.');
+      setActiveTab('schedule');
+      return;
+    }
+
     try {
       await createAnnouncement(savedGuildId, newAnnouncement);
       setShowModal(false);
       loadData();
+      // Reset form
+      setNewAnnouncement({
+        content: '',
+        channelIds: [],
+        scheduledFor: '',
+        repeatInterval: 'none',
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        crossPost: false,
+        type: 'announcement',
+        mentions: [],
+        embed: { title: '', color: '#ec4899', image: '', footer: '' }
+      });
     } catch (error) {
       console.error('Error creating announcement:', error);
+      alert('Failed to create announcement. Please try again.');
     }
   };
 
@@ -368,212 +430,304 @@ export default function Announcements() {
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="relative w-full max-w-xl bg-white dark:bg-[#0f172a] rounded-[2rem] shadow-2xl border border-gray-200 dark:border-white/10"
+              className="relative w-full max-w-4xl bg-white dark:bg-[#0f172a] rounded-[2rem] shadow-2xl border border-gray-200 dark:border-white/10 flex flex-col max-h-[90vh] overflow-hidden"
             >
               {/* Header */}
-              <div className="p-4 sm:p-8 pb-4 flex justify-between items-center border-b border-gray-100 dark:border-white/5">
+              <div className="p-6 border-b border-gray-100 dark:border-white/5 flex justify-between items-center bg-white/50 dark:bg-black/20 backdrop-blur-sm">
                 <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 rounded-2xl bg-pink-500/10 flex items-center justify-center text-pink-500">
-                    <Calendar className="w-6 h-6" />
-                  </div>
-                  <div>
-                    <h2 className="text-xl font-black text-gray-900 dark:text-white tracking-tight">Schedule Announcement</h2>
-                    <p className="text-sm text-gray-500 dark:text-gray-400 font-medium">Set up your next broadcast</p>
-                  </div>
+                   <div className="p-3 rounded-2xl bg-gradient-to-br from-pink-500/20 to-rose-500/20 text-pink-500">
+                     <Calendar className="w-6 h-6" />
+                   </div>
+                   <div>
+                     <h2 className="text-xl font-black text-gray-900 dark:text-white tracking-tight">Create {newAnnouncement.type === 'reminder' ? 'Reminder' : 'Announcement'}</h2>
+                     <p className="text-sm text-gray-500 dark:text-gray-400 font-medium">Design and schedule your message</p>
+                   </div>
                 </div>
-                <button
-                  onClick={() => setShowModal(false)}
-                  className="p-2 hover:bg-gray-100 dark:hover:bg-white/5 rounded-full transition-colors"
-                >
-                  <X className="w-6 h-6 text-gray-400" />
-                </button>
+                
+                <div className="flex items-center gap-3">
+                   <div className="flex bg-gray-100 dark:bg-white/5 p-1 rounded-xl">
+                      <button
+                         onClick={() => setNewAnnouncement({...newAnnouncement, type: 'announcement'})}
+                         className={`px-4 py-2 rounded-lg text-sm font-bold transition-all ${newAnnouncement.type === 'announcement' ? 'bg-white dark:bg-white/10 shadow text-pink-600 dark:text-pink-400' : 'text-gray-500 dark:text-gray-400'}`}
+                      >
+                        Announcement
+                      </button>
+                      <button
+                         onClick={() => setNewAnnouncement({...newAnnouncement, type: 'reminder'})}
+                         className={`px-4 py-2 rounded-lg text-sm font-bold transition-all ${newAnnouncement.type === 'reminder' ? 'bg-white dark:bg-white/10 shadow text-indigo-600 dark:text-indigo-400' : 'text-gray-500 dark:text-gray-400'}`}
+                      >
+                        Reminder
+                      </button>
+                   </div>
+                   <button
+                     onClick={() => setShowModal(false)}
+                     className="p-2 hover:bg-gray-100 dark:hover:bg-white/5 rounded-full transition-colors"
+                   >
+                     <X className="w-6 h-6 text-gray-400" />
+                   </button>
+                </div>
               </div>
-              
-              <div className="p-4 sm:p-8 space-y-6 max-h-[70vh] overflow-y-auto custom-scrollbar">
-                {/* Content */}
-                <div>
-                  <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2 flex items-center gap-2">
-                    Message Content
-                    <span className="text-[10px] bg-pink-500/10 text-pink-500 px-1.5 py-0.5 rounded uppercase tracking-widest">Required</span>
-                  </label>
-                  <div className="relative group">
-                    <textarea
-                      className="w-full p-4 bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-2xl h-40 focus:ring-4 focus:ring-pink-500/10 focus:border-pink-500/50 outline-none transition-all dark:text-white resize-none font-medium placeholder:text-gray-400"
-                      value={newAnnouncement.content}
-                      onChange={e => setNewAnnouncement({...newAnnouncement, content: e.target.value})}
-                      placeholder="What do you want to announce to your community?"
-                    />
-                    <div className="absolute bottom-4 right-4 text-[10px] font-bold text-gray-400 uppercase tracking-widest bg-white dark:bg-[#1e293b] px-2 py-1 rounded-md border border-gray-100 dark:border-white/10">
-                      {newAnnouncement.content.length} characters
-                    </div>
-                  </div>
-                </div>
 
-                {/* Multi-channel Selection */}
-                <div>
-                  <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Target Channel(s)</label>
-                  <div className="p-4 bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-2xl">
-                    <div className="flex flex-wrap gap-2 mb-3">
-                      {newAnnouncement.channelIds.length > 0 ? (
-                        newAnnouncement.channelIds.map(id => {
-                          const channel = channels.find(c => c.id === id);
-                          return (
-                            <span key={id} className="flex items-center gap-1.5 px-3 py-1.5 bg-pink-500 text-white rounded-xl text-xs font-bold shadow-md shadow-pink-500/20 animate-in fade-in zoom-in duration-200">
-                              <Hash className="w-3 h-3" />
-                              {channel?.name || id}
+              <div className="flex flex-1 overflow-hidden">
+                 {/* Sidebar / Tabs */}
+                 <div className="w-64 bg-gray-50 dark:bg-black/20 border-r border-gray-100 dark:border-white/5 p-4 space-y-2">
+                    {[
+                       { id: 'content', label: 'Content', icon: Megaphone },
+                       { id: 'styling', label: 'Styling & Embed', icon: Sparkles },
+                       { id: 'targeting', label: 'Channels & Mentions', icon: Hash },
+                       { id: 'schedule', label: 'Schedule & Repeat', icon: Clock }
+                    ].map(tab => (
+                       <button
+                          key={tab.id}
+                          onClick={() => setActiveTab(tab.id)}
+                          className={`w-full flex items-center gap-3 p-3 rounded-xl text-sm font-bold transition-all ${
+                             activeTab === tab.id 
+                             ? 'bg-pink-500 text-white shadow-lg shadow-pink-500/20' 
+                             : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-white/5'
+                          }`}
+                       >
+                          <tab.icon className="w-4 h-4" />
+                          {tab.label}
+                       </button>
+                    ))}
+                 </div>
+
+                 {/* Content Area */}
+                 <div className="flex-1 p-6 overflow-y-auto custom-scrollbar bg-white/50 dark:bg-transparent">
+                    {activeTab === 'content' && (
+                       <div className="space-y-4 animate-in fade-in slide-in-from-right-4 duration-300">
+                          <label className="block text-sm font-bold text-gray-700 dark:text-gray-300">Message Content</label>
+                          <div className="relative group">
+                             <textarea
+                               className="w-full p-4 bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-2xl h-64 focus:ring-4 focus:ring-pink-500/10 focus:border-pink-500/50 outline-none transition-all dark:text-white resize-none font-medium placeholder:text-gray-400 leading-relaxed"
+                               value={newAnnouncement.content}
+                               onChange={e => setNewAnnouncement({...newAnnouncement, content: e.target.value})}
+                               placeholder={`Write your ${newAnnouncement.type}... Supports Markdown and Emoji.`}
+                             />
+                             <div className="absolute bottom-4 right-4 text-[10px] font-bold text-gray-400 uppercase tracking-widest bg-white dark:bg-[#1e293b] px-2 py-1 rounded-md border border-gray-100 dark:border-white/10">
+                               {newAnnouncement.content.length} chars
+                             </div>
+                          </div>
+                       </div>
+                    )}
+
+                    {activeTab === 'styling' && (
+                       <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-300">
+                          <div>
+                             <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Embed Title</label>
+                             <input 
+                                type="text"
+                                value={newAnnouncement.embed.title}
+                                onChange={e => setNewAnnouncement({...newAnnouncement, embed: {...newAnnouncement.embed, title: e.target.value}})}
+                                className="w-full p-3 bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-xl focus:ring-4 focus:ring-pink-500/10 outline-none transition-all dark:text-white font-medium"
+                                placeholder="Big Bold Title"
+                             />
+                          </div>
+                          <div>
+                             <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Embed Color</label>
+                             <div className="flex gap-2">
+                                <input 
+                                   type="color"
+                                   value={newAnnouncement.embed.color}
+                                   onChange={e => setNewAnnouncement({...newAnnouncement, embed: {...newAnnouncement.embed, color: e.target.value}})}
+                                   className="w-12 h-12 rounded-xl cursor-pointer border-0 bg-transparent p-0"
+                                />
+                                <input 
+                                   type="text"
+                                   value={newAnnouncement.embed.color}
+                                   onChange={e => setNewAnnouncement({...newAnnouncement, embed: {...newAnnouncement.embed, color: e.target.value}})}
+                                   className="flex-1 p-3 bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-xl focus:ring-4 focus:ring-pink-500/10 outline-none transition-all dark:text-white font-mono uppercase"
+                                />
+                             </div>
+                          </div>
+                          <div>
+                             <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Image URL</label>
+                             <input 
+                                type="url"
+                                value={newAnnouncement.embed.image}
+                                onChange={e => setNewAnnouncement({...newAnnouncement, embed: {...newAnnouncement.embed, image: e.target.value}})}
+                                className="w-full p-3 bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-xl focus:ring-4 focus:ring-pink-500/10 outline-none transition-all dark:text-white font-medium"
+                                placeholder="https://..."
+                             />
+                          </div>
+                          <div>
+                             <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Footer Text</label>
+                             <input 
+                                type="text"
+                                value={newAnnouncement.embed.footer}
+                                onChange={e => setNewAnnouncement({...newAnnouncement, embed: {...newAnnouncement.embed, footer: e.target.value}})}
+                                className="w-full p-3 bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-xl focus:ring-4 focus:ring-pink-500/10 outline-none transition-all dark:text-white font-medium"
+                                placeholder="Small text at the bottom"
+                             />
+                          </div>
+                       </div>
+                    )}
+
+                    {activeTab === 'targeting' && (
+                       <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-300">
+                          <div>
+                             <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Target Channels</label>
+                             <div className="grid grid-cols-2 gap-2 max-h-48 overflow-y-auto custom-scrollbar p-1">
+                                {channels.map(channel => (
+                                   <button
+                                     key={channel.id}
+                                     onClick={() => {
+                                       const exists = newAnnouncement.channelIds.includes(channel.id);
+                                       setNewAnnouncement({
+                                         ...newAnnouncement,
+                                         channelIds: exists 
+                                           ? newAnnouncement.channelIds.filter(id => id !== channel.id)
+                                           : [...newAnnouncement.channelIds, channel.id]
+                                       });
+                                     }}
+                                     className={`flex items-center gap-2 p-3 rounded-xl text-left transition-all ${
+                                       newAnnouncement.channelIds.includes(channel.id)
+                                         ? 'bg-pink-500/10 border border-pink-500/30 text-pink-600 dark:text-pink-400' 
+                                         : 'hover:bg-gray-100 dark:hover:bg-white/10 border border-transparent text-gray-600 dark:text-gray-400'
+                                     }`}
+                                   >
+                                     <div className={`w-4 h-4 rounded flex items-center justify-center border transition-colors ${
+                                       newAnnouncement.channelIds.includes(channel.id) ? 'bg-pink-500 border-pink-500 text-white' : 'border-gray-300 dark:border-white/20'
+                                     }`}>
+                                       {newAnnouncement.channelIds.includes(channel.id) && <Check className="w-3 h-3" />}
+                                     </div>
+                                     <span className="text-xs font-bold truncate">#{channel.name}</span>
+                                   </button>
+                                ))}
+                             </div>
+                          </div>
+
+                          <div>
+                             <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Mentions (Roles)</label>
+                             <div className="grid grid-cols-2 gap-2 max-h-48 overflow-y-auto custom-scrollbar p-1">
+                                {roles.map(role => (
+                                   <button
+                                     key={role.id}
+                                     onClick={() => {
+                                       const exists = newAnnouncement.mentions.includes(role.id);
+                                       setNewAnnouncement({
+                                         ...newAnnouncement,
+                                         mentions: exists 
+                                           ? newAnnouncement.mentions.filter(id => id !== role.id)
+                                           : [...newAnnouncement.mentions, role.id]
+                                       });
+                                     }}
+                                     className={`flex items-center gap-2 p-3 rounded-xl text-left transition-all ${
+                                       newAnnouncement.mentions.includes(role.id)
+                                         ? 'bg-indigo-500/10 border border-indigo-500/30 text-indigo-600 dark:text-indigo-400' 
+                                         : 'hover:bg-gray-100 dark:hover:bg-white/10 border border-transparent text-gray-600 dark:text-gray-400'
+                                     }`}
+                                   >
+                                     <div className={`w-4 h-4 rounded flex items-center justify-center border transition-colors ${
+                                       newAnnouncement.mentions.includes(role.id) ? 'bg-indigo-500 border-indigo-500 text-white' : 'border-gray-300 dark:border-white/20'
+                                     }`}>
+                                       {newAnnouncement.mentions.includes(role.id) && <Check className="w-3 h-3" />}
+                                     </div>
+                                     <div className="w-2 h-2 rounded-full" style={{ backgroundColor: role.color ? `#${role.color.toString(16)}` : '#99aab5' }} />
+                                     <span className="text-xs font-bold truncate" style={{ color: role.color ? `#${role.color.toString(16)}` : undefined }}>{role.name}</span>
+                                   </button>
+                                ))}
+                             </div>
+                          </div>
+                       </div>
+                    )}
+
+                    {activeTab === 'schedule' && (
+                       <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-300">
+                          <div>
+                              <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Schedule Time</label>
+                              <input
+                                type="datetime-local"
+                                className="w-full p-3 bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-xl focus:ring-4 focus:ring-pink-500/10 outline-none transition-all dark:text-white text-sm font-medium"
+                                value={newAnnouncement.scheduledFor}
+                                onChange={e => setNewAnnouncement({...newAnnouncement, scheduledFor: e.target.value})}
+                              />
                               <button
                                 onClick={() => {
-                                  setNewAnnouncement({
-                                    ...newAnnouncement,
-                                    channelIds: newAnnouncement.channelIds.filter(cid => cid !== id)
-                                  });
+                                  const bestTime = new Date();
+                                  bestTime.setDate(bestTime.getDate() + 1);
+                                  bestTime.setHours(14, 0, 0, 0);
+                                  const formatted = bestTime.toISOString().slice(0, 16);
+                                  setNewAnnouncement({...newAnnouncement, scheduledFor: formatted});
                                 }}
-                                className="p-0.5 hover:bg-white/20 rounded-full"
+                                className="mt-2 text-xs font-bold text-indigo-500 hover:underline flex items-center gap-1"
                               >
-                                <X className="w-3 h-3" />
+                                 <Sparkles className="w-3 h-3" />
+                                 Pick best time automatically
                               </button>
-                            </span>
-                          );
-                        })
-                      ) : (
-                        <div className="text-xs text-gray-500 italic py-1">No channels selected</div>
-                      )}
-                    </div>
-                    
-                    <div className="grid grid-cols-2 gap-2 mt-4 max-h-40 overflow-y-auto custom-scrollbar p-1">
-                      {channels.map(channel => {
-                        const isSelected = newAnnouncement.channelIds.includes(channel.id);
-                        return (
-                          <button
-                            key={channel.id}
-                            onClick={() => {
-                              if (isSelected) {
-                                setNewAnnouncement({
-                                  ...newAnnouncement,
-                                  channelIds: newAnnouncement.channelIds.filter(id => id !== channel.id)
-                                });
-                              } else {
-                                setNewAnnouncement({
-                                  ...newAnnouncement,
-                                  channelIds: [...newAnnouncement.channelIds, channel.id]
-                                });
-                              }
-                            }}
-                            className={`flex items-center gap-2 p-2 rounded-xl text-left transition-all ${
-                              isSelected 
-                                ? 'bg-pink-500/10 border border-pink-500/30 text-pink-600 dark:text-pink-400' 
-                                : 'hover:bg-gray-100 dark:hover:bg-white/10 border border-transparent text-gray-600 dark:text-gray-400'
-                            }`}
-                          >
-                            <div className={`w-4 h-4 rounded flex items-center justify-center border transition-colors ${
-                              isSelected ? 'bg-pink-500 border-pink-500 text-white' : 'border-gray-300 dark:border-white/20'
-                            }`}>
-                              {isSelected && <Check className="w-3 h-3" />}
-                            </div>
-                            <span className="text-xs font-bold truncate">#{channel.name}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </div>
+                          </div>
 
-                <div className="grid grid-cols-2 gap-6">
-                  <div>
-                    <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Schedule Time</label>
-                    <div className="relative">
-                      <input
-                        type="datetime-local"
-                        className="w-full p-3 bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-xl focus:ring-4 focus:ring-pink-500/10 outline-none transition-all dark:text-white text-sm font-medium"
-                        value={newAnnouncement.scheduledFor}
-                        onChange={e => setNewAnnouncement({...newAnnouncement, scheduledFor: e.target.value})}
-                      />
-                    </div>
-                    
-                    <motion.button
-                      whileHover={{ scale: 1.02 }}
-                      whileTap={{ scale: 0.98 }}
-                      onClick={() => {
-                        const bestTime = new Date();
-                        bestTime.setDate(bestTime.getDate() + 1);
-                        bestTime.setHours(14, 0, 0, 0);
-                        const formatted = bestTime.toISOString().slice(0, 16);
-                        setNewAnnouncement({...newAnnouncement, scheduledFor: formatted});
-                      }}
-                      className="mt-3 text-[10px] flex items-center gap-2 text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 font-black uppercase tracking-widest w-full p-3 bg-indigo-50 dark:bg-indigo-900/20 rounded-xl transition-all border border-indigo-100 dark:border-indigo-800/50 shadow-sm"
-                    >
-                      <Sparkles className="w-3 h-3" />
-                      <span>Best time: <strong className="text-indigo-700 dark:text-indigo-300">Tomorrow at 2 PM</strong></span>
-                    </motion.button>
-                  </div>
+                          <CustomSelect
+                            label="Timezone"
+                            value={newAnnouncement.timezone}
+                            options={timezones}
+                            onChange={(val) => setNewAnnouncement({...newAnnouncement, timezone: val})}
+                            isOpen={activeDropdown === 'timezone'}
+                            onToggle={() => setActiveDropdown(activeDropdown === 'timezone' ? null : 'timezone')}
+                            icon={Globe}
+                          />
 
-                  <div className="space-y-4">
-                    <CustomSelect
-                      label="Timezone"
-                      value={newAnnouncement.timezone}
-                      options={timezones}
-                      onChange={(val) => setNewAnnouncement({...newAnnouncement, timezone: val})}
-                      isOpen={activeDropdown === 'timezone'}
-                      onToggle={() => setActiveDropdown(activeDropdown === 'timezone' ? null : 'timezone')}
-                      icon={Globe}
-                    />
+                          <CustomSelect
+                            label="Repeat"
+                            value={newAnnouncement.repeatInterval}
+                            options={[
+                              { label: "One-time", value: "none" },
+                              { label: "Daily", value: "daily" },
+                              { label: "Weekly", value: "weekly" },
+                              { label: "Monthly", value: "monthly" }
+                            ]}
+                            onChange={(val) => setNewAnnouncement({...newAnnouncement, repeatInterval: val})}
+                            isOpen={activeDropdown === 'repeat'}
+                            onToggle={() => setActiveDropdown(activeDropdown === 'repeat' ? null : 'repeat')}
+                            icon={Repeat}
+                          />
 
-                    <CustomSelect
-                      label="Repeat"
-                      value={newAnnouncement.repeatInterval}
-                      options={[
-                        { label: "One-time", value: "none" },
-                        { label: "Daily", value: "daily" },
-                        { label: "Weekly", value: "weekly" },
-                        { label: "Monthly", value: "monthly" }
-                      ]}
-                      onChange={(val) => setNewAnnouncement({...newAnnouncement, repeatInterval: val})}
-                      isOpen={activeDropdown === 'repeat'}
-                      onToggle={() => setActiveDropdown(activeDropdown === 'repeat' ? null : 'repeat')}
-                      icon={Repeat}
-                    />
-
-                    <div 
-                      onClick={() => setNewAnnouncement({...newAnnouncement, crossPost: !newAnnouncement.crossPost})}
-                      className="flex items-center justify-between p-3 bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-xl cursor-pointer hover:bg-gray-100 dark:hover:bg-white/10 transition-all"
-                    >
-                      <div className="flex items-center gap-2">
-                        <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${newAnnouncement.crossPost ? 'bg-indigo-500/10 text-indigo-500' : 'bg-gray-200 dark:bg-white/5 text-gray-400'}`}>
-                          <Send className="w-4 h-4" />
-                        </div>
-                        <span className="text-xs font-bold text-gray-700 dark:text-gray-300">Auto-Publish</span>
-                      </div>
-                      <div className={`w-10 h-5 rounded-full transition-all relative ${newAnnouncement.crossPost ? 'bg-pink-500' : 'bg-gray-300 dark:bg-white/10'}`}>
-                        <motion.div 
-                          animate={{ x: newAnnouncement.crossPost ? 22 : 2 }}
-                          className="absolute top-1 w-3 h-3 bg-white rounded-full shadow-sm"
-                        />
-                      </div>
-                    </div>
-                  </div>
-                </div>
+                          <div className="flex items-center justify-between p-3 bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-xl">
+                             <div className="flex items-center gap-3">
+                                <div className={`p-2 rounded-lg ${newAnnouncement.crossPost ? 'bg-indigo-500/10 text-indigo-500' : 'bg-gray-200 dark:bg-white/10 text-gray-500'}`}>
+                                   <Send className="w-4 h-4" />
+                                </div>
+                                <div>
+                                   <div className="text-sm font-bold text-gray-900 dark:text-white">Auto-Publish</div>
+                                   <div className="text-xs text-gray-500">Automatically publish to follower servers</div>
+                                </div>
+                             </div>
+                             <button
+                               onClick={() => setNewAnnouncement({...newAnnouncement, crossPost: !newAnnouncement.crossPost})}
+                               className={`relative w-11 h-6 rounded-full transition-colors ${
+                                 newAnnouncement.crossPost ? 'bg-indigo-500' : 'bg-gray-300 dark:bg-white/20'
+                               }`}
+                             >
+                               <div className={`absolute top-1 left-1 w-4 h-4 bg-white rounded-full transition-transform ${
+                                 newAnnouncement.crossPost ? 'translate-x-5' : 'translate-x-0'
+                               }`} />
+                             </button>
+                          </div>
+                       </div>
+                    )}
+                 </div>
               </div>
 
               {/* Footer */}
-              <div className="p-8 bg-gray-50 dark:bg-white/5 flex gap-4">
-                <button
-                  onClick={() => setShowModal(false)}
-                  className="flex-1 px-6 py-3.5 border border-gray-200 dark:border-white/10 rounded-2xl hover:bg-gray-100 dark:hover:bg-white/5 text-gray-600 dark:text-gray-300 font-bold transition-all"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={handleCreate}
-                  disabled={!newAnnouncement.content || newAnnouncement.channelIds.length === 0}
-                  className="flex-1 px-6 py-3.5 bg-gradient-to-r from-pink-600 to-rose-600 text-white rounded-2xl hover:from-pink-700 hover:to-rose-700 font-bold transition-all shadow-xl shadow-pink-500/30 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100"
-                >
-                  Schedule Announcement
-                </button>
+              <div className="p-6 bg-gray-50 dark:bg-black/20 border-t border-gray-100 dark:border-white/5 flex gap-4">
+                 <button
+                   onClick={() => setShowModal(false)}
+                   className="px-6 py-3 rounded-xl font-bold text-gray-500 hover:bg-gray-200 dark:hover:bg-white/10 transition-all"
+                 >
+                   Cancel
+                 </button>
+                 <button
+                   onClick={handleCreate}
+                   disabled={loading || (!newAnnouncement.content && !newAnnouncement.embed.title)}
+                   className="flex-1 px-6 py-3 bg-gradient-to-r from-pink-600 to-rose-600 text-white rounded-xl hover:from-pink-700 hover:to-rose-700 font-bold transition-all shadow-lg shadow-pink-500/20 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+                 >
+                   {newAnnouncement.scheduledFor ? 'Schedule' : 'Send Now'}
+                 </button>
               </div>
+
             </motion.div>
           </div>
         )}
-      </AnimatePresence>
-    </DashboardLayout>
+      </AnimatePresence>    </DashboardLayout>
   );
 }

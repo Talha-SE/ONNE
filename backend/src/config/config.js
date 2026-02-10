@@ -30,4 +30,7 @@ export const config = {
     token: process.env.TOPGG_TOKEN,
     webhookAuth: process.env.TOPGG_WEBHOOK_AUTH,
   },
+  supabase: {
+    connectionString: process.env.SUPABASE_DB_URL,
+  }
 };

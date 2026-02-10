@@ -33,7 +33,9 @@
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^8.1.1",
     "natural": "^6.10.4",
+    "node-cron": "^4.2.1",
     "node-fetch": "^2.7.0",
+    "pg": "^8.18.0",
     "sentiment": "^5.0.2",
     "topgg-autoposter": "^2.0.2"
   },

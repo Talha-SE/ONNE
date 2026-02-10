@@ -26,7 +26,8 @@ import {
   MessageSquarePlus,
   Users,
   Ticket,
-  Trophy
+  Trophy,
+  Archive // Changed from HardDrive to Archive as it's more standard for backups, or Database
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import LanguageBanner from './LanguageBanner';
@@ -52,6 +53,7 @@ const navigationGroups = [
       { name: 'Tickets', href: '/dashboard/tickets', icon: Ticket },
       { name: 'Maintenance', href: '/dashboard/maintenance', icon: Sparkles },
       { name: 'Members & Bots', href: '/dashboard/members', icon: Users },
+      { name: 'Backup & Restore', href: '/dashboard/backups', icon: Archive },
     ]
   },
   {

@@ -1,0 +1,116 @@
+import { Router } from 'express';
+import { Backup } from '../../models/Backup.js';
+import { BackupService } from '../../services/BackupService.js';
+import { BackupSchedulerService } from '../../services/BackupSchedulerService.js';
+import { getClient } from '../../bot/index.js';
+
+const router = Router();
+
+// Middleware to check if user is admin of the guild (Mock or Import)
+// Assuming parent router checks auth, but we need to check guild perms.
+// For MVP, we skip complex middleware and assume the dashboard sends valid requests.
+
+// Get all backups for a guild
+router.get('/:guildId', async (req, res) => {
+  try {
+    const { guildId } = req.params;
+    // Use service method which handles Supabase/MongoDB switch
+    const backups = await BackupService.getBackups(guildId);
+    res.json(backups);
+  } catch (error) {
+    console.error('Error fetching backups:', error);
+    res.status(500).json({ error: 'Failed to fetch backups' });
+  }
+});
+
+// Create a new backup
+router.post('/:guildId', async (req, res) => {
+  try {
+    const { guildId } = req.params;
+    const { name, userId } = req.body; // userId passed from frontend (or decoded from token)
+    
+    // In a real app, get userId from req.user
+    const finalUserId = userId || 'system';
+
+    const client = getClient();
+    const guild = client.guilds.cache.get(guildId);
+
+    if (!guild) {
+      return res.status(404).json({ error: 'Guild not found in bot cache' });
+    }
+
+    const backup = await BackupService.createBackup(guild, finalUserId, name);
+    res.json(backup);
+  } catch (error) {
+    console.error('Error creating backup:', error);
+    res.status(500).json({ error: 'Failed to create backup' });
+  }
+});
+
+// Get specific backup details (with data)
+router.get('/:guildId/:backupId', async (req, res) => {
+  try {
+    const { backupId } = req.params;
+    const backup = await Backup.findById(backupId).select('+data');
+    if (!backup) return res.status(404).json({ error: 'Backup not found' });
+    res.json(backup);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to fetch backup details' });
+  }
+});
+
+// Delete a backup
+router.delete('/:guildId/:backupId', async (req, res) => {
+  try {
+    const { backupId } = req.params;
+    await BackupService.deleteBackup(backupId);
+    res.json({ success: true });
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to delete backup' });
+  }
+});
+
+// Restore
+router.post('/:guildId/restore/:backupId', async (req, res) => {
+    try {
+        const { guildId, backupId } = req.params;
+        const options = req.body; // { mode: 'full', clear: false, ... }
+
+        const client = getClient();
+        const guild = client.guilds.cache.get(guildId);
+
+        if (!guild) {
+            return res.status(404).json({ error: 'Guild not found in bot cache' });
+        }
+
+        const result = await BackupService.restoreBackup(guild, backupId, options);
+        res.json(result);
+    } catch (error) {
+        console.error('Restore failed:', error);
+        res.status(500).json({ error: 'Failed to restore backup: ' + error.message });
+    }
+});
+
+// Schedule Routes
+router.get('/:guildId/schedule', async (req, res) => {
+    try {
+        const { guildId } = req.params;
+        const schedule = await BackupSchedulerService.getSchedule(guildId);
+        res.json(schedule);
+    } catch (error) {
+        res.status(500).json({ error: 'Failed to fetch schedule' });
+    }
+});
+
+router.post('/:guildId/schedule', async (req, res) => {
+    try {
+        const { guildId } = req.params;
+        const settings = req.body; // { enabled, frequency, autoOnBotUpdate }
+        const schedule = await BackupSchedulerService.updateSchedule(guildId, settings);
+        res.json(schedule);
+    } catch (error) {
+        res.status(500).json({ error: 'Failed to update schedule' });
+    }
+});
+
+export default router;

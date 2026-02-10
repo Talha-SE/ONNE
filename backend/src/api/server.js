@@ -18,6 +18,7 @@ import adminRoutes from './routes/admin.js';
 import webhookRoutes from './routes/webhooks.js';
 import ticketRoutes from './routes/tickets.js';
 import levelRoutes from './routes/levels.js';
+import backupRoutes from './routes/backups.js';
 
 const app = express();
 
@@ -76,6 +77,7 @@ app.use('/api/admin', adminRoutes);
 app.use('/api/webhooks', webhookRoutes);
 app.use('/api/tickets', ticketRoutes);
 app.use('/api/levels', levelRoutes);
+app.use('/api/backups', backupRoutes);
 
 // 404 handler
 app.use((req, res) => {

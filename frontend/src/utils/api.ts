@@ -100,6 +100,8 @@ export const fetchModerationStats = async (guildId: string, days: number = 30) =
   return response.data;
 };
 
+
+
 export const fetchAppeals = async (guildId: string, status?: string) => {
   const response = await api.get(`/api/moderation/${guildId}/appeals`, {
     params: { status },
@@ -320,6 +322,37 @@ export const fetchLeaderboard = async (guildId: string, page: number = 1, limit:
   const response = await api.get(`/api/levels/${guildId}/leaderboard`, {
     params: { page, limit }
   });
+  return response.data;
+};
+
+// Backups
+export const getGuildBackups = async (guildId: string) => {
+  const response = await api.get(`/api/backups/${guildId}`);
+  return response.data;
+};
+
+export const createBackup = async (guildId: string, name: string) => {
+  const response = await api.post(`/api/backups/${guildId}`, { name });
+  return response.data;
+};
+
+export const deleteBackup = async (guildId: string, backupId: string) => {
+  const response = await api.delete(`/api/backups/${guildId}/${backupId}`);
+  return response.data;
+};
+
+export const restoreBackup = async (guildId: string, backupId: string, options: any) => {
+  const response = await api.post(`/api/backups/${guildId}/restore/${backupId}`, options);
+  return response.data;
+};
+
+export const getBackupSchedule = async (guildId: string) => {
+  const response = await api.get(`/api/backups/${guildId}/schedule`);
+  return response.data;
+};
+
+export const updateBackupSchedule = async (guildId: string, settings: any) => {
+  const response = await api.post(`/api/backups/${guildId}/schedule`, settings);
   return response.data;
 };
 

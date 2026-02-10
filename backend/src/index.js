@@ -2,6 +2,7 @@ import 'dotenv/config';
 import { startBot } from './bot/index.js';
 import { startAPI } from './api/server.js';
 import { connectDatabase } from './config/database.js';
+import { BackupSchedulerService } from './services/BackupSchedulerService.js';
 
 async function start() {
   console.log('🚀 Starting ONNE...');
@@ -14,6 +15,10 @@ async function start() {
     // Start Discord Bot
     await startBot();
     console.log('✅ Discord bot started');
+    
+    // Init Backup Scheduler
+    BackupSchedulerService.init();
+    console.log('✅ Backup Scheduler started');
 
     // Start API Server
     await startAPI();

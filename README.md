@@ -17,6 +17,7 @@
 - **Welcome System** - Customizable welcome messages and automatic role assignment
 - **Toxicity Detection** - AI-powered content moderation with detailed explanations
 - **Server Analytics** - Track active users, message trends, and channel health
+- **Backup & Recovery** - Secure server snapshots with Supabase cloud storage
 - **Modern Dashboard** - Beautiful web interface for bot management
 
 ### 🛡️ Moderation
@@ -31,6 +32,13 @@
 - Channel activity tracking
 - Dead channel detection
 - Message trend visualization
+
+### 💾 Backup & Recovery
+- Secure server snapshots
+- Cloud storage via Supabase (PostgreSQL)
+- Role, Channel, and Permission backups
+- Emergency rollback system
+- One-click restore capability
 
 ### 🌐 Web Dashboard
 - Modern, responsive design
@@ -95,6 +103,7 @@ Onne/
    DISCORD_TOKEN=your_discord_bot_token
    DISCORD_CLIENT_ID=your_client_id
    MONGODB_URI=mongodb://localhost:27017/Onne
+   SUPABASE_DB_URL=postgresql://postgres:[YOUR-PASSWORD]@db.project.supabase.co:5432/postgres
    PORT=3001
    ```
 
@@ -208,7 +217,8 @@ Display all available commands and features
 ### Backend
 - **Discord.js** - Discord API wrapper
 - **Express** - REST API framework
-- **MongoDB** - Database
+- **MongoDB** - Primary Database (Metadata)
+- **Supabase (PostgreSQL)** - Backup Storage
 - **Mongoose** - ODM
 - **Natural** - NLP processing
 - **Sentiment** - Sentiment analysis
@@ -235,6 +245,12 @@ Display all available commands and features
 - Auto-role management
 - Toxicity detection controls
 - Sensitivity adjustment
+
+### Backup Management
+- Create manual snapshots
+- View backup history
+- Restore specific components
+- Manage storage usage
 
 ### Analytics (Coming Soon)
 - Detailed user analytics

@@ -24,6 +24,25 @@ const scheduledAnnouncementSchema = new mongoose.Schema({
     enum: ['none', 'daily', 'weekly', 'monthly'],
     default: 'none',
   },
+  type: {
+    type: String,
+    enum: ['announcement', 'reminder'],
+    default: 'announcement',
+    index: true,
+  },
+  timezone: {
+    type: String,
+    default: 'UTC',
+  },
+  mentions: [{
+    type: String, // Role IDs or User IDs
+  }],
+  embed: {
+    title: String,
+    color: String,
+    image: String,
+    footer: String,
+  },
   status: {
     type: String,
     enum: ['pending', 'sent', 'failed', 'cancelled'],
