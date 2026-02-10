@@ -1,53 +1,48 @@
 
 export const languageOptions = [
-  { value: 'en', label: 'English' },
-  { value: 'es', label: 'Español' },
-  { value: 'fr', label: 'Français' },
-  { value: 'de', label: 'Deutsch' },
-  { value: 'it', label: 'Italiano' },
-  { value: 'pt', label: 'Português' },
-  { value: 'ru', label: 'Русский' },
-  { value: 'ja', label: '日本語' },
-  { value: 'ko', label: '한국어' },
-  { value: 'zh-CN', label: '中文 (简体)' },
-  { value: 'hi', label: 'हिन्दी' },
-  { value: 'ur', label: 'اردو' },
-  { value: 'ar', label: 'العربية' }
+  { value: 'en', label: 'English (English)', flagCode: 'us' },
+  { value: 'es', label: 'Spanish (Español)', flagCode: 'es' },
+  { value: 'fr', label: 'French (Français)', flagCode: 'fr' },
+  { value: 'de', label: 'German (Deutsch)', flagCode: 'de' },
+  { value: 'pt', label: 'Portuguese (Português)', flagCode: 'pt' },
+  { value: 'ru', label: 'Russian (Русский)', flagCode: 'ru' },
+  { value: 'ja', label: 'Japanese (日本語)', flagCode: 'jp' },
+  { value: 'ko', label: 'Korean (한국어)', flagCode: 'kr' },
+  { value: 'zh', label: 'Chinese (中文)', flagCode: 'cn' },
+  { value: 'ar', label: 'Arabic (العربية)', flagCode: 'sa' },
+  { value: 'tr', label: 'Turkish (Türkçe)', flagCode: 'tr' }
 ];
 
 export const supportedLanguageCodes = new Set(languageOptions.map((option) => option.value));
 
 export const countryToLanguageMap: Record<string, string> = {
   US: 'en', GB: 'en', CA: 'en', AU: 'en', NZ: 'en', IE: 'en', SG: 'en',
-  IN: 'hi', PK: 'ur', BD: 'hi',
   ES: 'es', MX: 'es', AR: 'es', CL: 'es', CO: 'es', PE: 'es', VE: 'es',
   FR: 'fr', BE: 'fr',
   DE: 'de', AT: 'de', CH: 'de',
-  IT: 'it',
   PT: 'pt', BR: 'pt',
   RU: 'ru', UA: 'ru', KZ: 'ru',
   JP: 'ja',
   KR: 'ko',
-  CN: 'zh-CN', HK: 'zh-CN', TW: 'zh-CN', MO: 'zh-CN',
-  AE: 'ar', SA: 'ar', EG: 'ar', MA: 'ar', DZ: 'ar'
+  CN: 'zh', HK: 'zh', TW: 'zh', MO: 'zh',
+  AE: 'ar', SA: 'ar', EG: 'ar', MA: 'ar', DZ: 'ar',
+  TR: 'tr'
 };
 
 export const normalizeLanguageCode = (code: string | undefined | null) => {
   if (!code) return null;
   const sanitized = code.trim().toLowerCase();
-  if (sanitized.startsWith('zh')) return 'zh-CN';
+  if (sanitized.startsWith('zh')) return 'zh';
   if (sanitized.startsWith('pt')) return 'pt';
   if (sanitized.startsWith('en')) return 'en';
   if (sanitized.startsWith('es')) return 'es';
-  if (sanitized.startsWith('hi')) return 'hi';
-  if (sanitized.startsWith('ur')) return 'ur';
   if (sanitized.startsWith('ar')) return 'ar';
   if (sanitized.startsWith('ru')) return 'ru';
   if (sanitized.startsWith('ja')) return 'ja';
   if (sanitized.startsWith('ko')) return 'ko';
   if (sanitized.startsWith('fr')) return 'fr';
   if (sanitized.startsWith('de')) return 'de';
-  if (sanitized.startsWith('it')) return 'it';
+  if (sanitized.startsWith('tr')) return 'tr';
   return sanitized;
 };
 

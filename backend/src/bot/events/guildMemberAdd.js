@@ -1,5 +1,6 @@
 import { Events, ActionRowBuilder, ButtonBuilder, ButtonStyle } from 'discord.js';
 import { GuildSettings } from '../../models/GuildSettings.js';
+import { LocalizationService } from '../../services/LocalizationService.js';
 import { RoleManager } from '../../services/roleManager.js';
 import { generateWelcomeMessage } from '../../services/mistralWelcome.js';
 import { generateCode } from '../../services/verification.js';
@@ -39,19 +40,24 @@ export async function execute(member) {
     // --- 2. Captcha Verification ---
     if (settings.captchaEnabled) {
       const code = generateCode(member.id);
+      const lang = settings.language || 'en';
       
       const row = new ActionRowBuilder()
         .addComponents(
           new ButtonBuilder()
             .setCustomId(`verify_captcha_btn_${member.guild.id}`)
-            .setLabel('Verify Identity')
+            .setLabel(LocalizationService.get('captcha_verify_btn', lang))
             .setStyle(ButtonStyle.Success)
             .setEmoji('🛡️')
         );
 
       try {
+        const title = LocalizationService.get('captcha_title', lang);
+        const welcome = LocalizationService.get('captcha_welcome', lang, { server: member.guild.name });
+        const instructions = LocalizationService.get('captcha_instructions', lang, { code });
+
         await member.send({
-          content: `**Human Verification Required**\nWelcome to **${member.guild.name}**!\n\nTo access the server, please verify you are human.\nClick the button below and enter the following code:\n\n# ${code}`,
+          content: `${title}\n${welcome}\n\n${instructions}`,
           components: [row]
         });
         console.log(`Sent captcha challenge to ${member.user.tag}`);
@@ -61,7 +67,8 @@ export async function execute(member) {
         if (settings.welcomeChannelId) {
           const channel = member.guild.channels.cache.get(settings.welcomeChannelId);
           if (channel) {
-             await channel.send(`${member.user}, please enable DMs to receive the verification captcha code, or contact an admin.`);
+             const failMsg = LocalizationService.get('captcha_dm_fail', lang, { user: member.user.toString() });
+             await channel.send(failMsg);
           }
         }
       }
@@ -93,7 +100,8 @@ export async function execute(member) {
         // 1. Try AI Message if enabled
         if (settings.aiWelcomeEnabled) {
           try {
-            messageToSend = await generateWelcomeMessage(member, member.guild.name);
+            const lang = settings.language || 'en';
+            messageToSend = await generateWelcomeMessage(member, member.guild.name, lang);
           } catch (e) {
             console.error('AI Welcome Message generation failed, falling back to template', e);
           }
@@ -177,7 +185,12 @@ export async function execute(member) {
         .join('\n');
       
       try {
-        await member.send(`**Welcome to ${member.guild.name}!** 🚀\nHere are a few things to get you started:\n\n${checklist}`);
+        const lang = settings.language || 'en';
+        const welcomeMsg = LocalizationService.get('onboarding_welcome', lang, {
+          guild: member.guild.name,
+          checklist: checklist
+        });
+        await member.send(welcomeMsg);
       } catch (dmError) {
         console.log(`Could not DM ${member.user.tag} (DMs likely closed)`);
       }

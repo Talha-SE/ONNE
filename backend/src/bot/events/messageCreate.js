@@ -1,5 +1,6 @@
 import { Events, AttachmentBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } from 'discord.js';
 import { GuildSettings } from '../../models/GuildSettings.js';
+import { LocalizationService } from '../../services/LocalizationService.js';
 import { MessageLog } from '../../models/MessageLog.js';
 import { ModerationLog } from '../../models/ModerationLog.js';
 import { UserActivity } from '../../models/UserActivity.js';
@@ -144,6 +145,8 @@ export async function execute(message) {
     if (!settings) console.log(`[DEBUG] No settings found for guild ${message.guild.id}`);
     else console.log(`[DEBUG] Settings found. Translation enabled: ${settings.moderation?.translation?.enabled}`);
 
+    const lang = settings?.language || 'en';
+
     // Log message for analytics
 
     await MessageLog.create({
@@ -160,7 +163,7 @@ export async function execute(message) {
       xpRate: 1.0, 
       cooldown: 60,
       levelUpChannelId: null,
-      levelUpMessage: '🎉 {user}, you just advanced to Level {level}!',
+      levelUpMessage: null,
       noXpChannels: [],
       noXpRoles: []
     };
@@ -204,8 +207,9 @@ export async function execute(message) {
              await activity.save();
              
              // Level Up Message
-            if (leveling.levelUpMessage) {
-              const msgContent = leveling.levelUpMessage
+            const levelUpMsg = leveling.levelUpMessage || LocalizationService.get('level_up_message_default', lang);
+            if (levelUpMsg) {
+              const msgContent = levelUpMsg
                 .replace('{user}', `<@${message.author.id}>`)
                 .replace('{level}', newLevel);
               
@@ -225,7 +229,7 @@ export async function execute(message) {
                   const row = new ActionRowBuilder()
                     .addComponents(
                       new ButtonBuilder()
-                        .setLabel('View Leaderboard')
+                        .setLabel(LocalizationService.get('level_view_leaderboard', lang))
                         .setStyle(ButtonStyle.Link)
                         .setURL(leaderboardUrl)
                     );
@@ -318,13 +322,13 @@ export async function execute(message) {
             if (modChannel && modChannel.isTextBased()) {
               await modChannel.send({
                 embeds: [{
-                  title: '🛡️ Auto-Moderation Action',
+                  title: LocalizationService.get('mod_log_title', lang),
                   color: 0xff0000,
                   fields: [
-                    { name: 'User', value: `<@${message.author.id}>`, inline: true },
-                    { name: 'Action', value: action.toUpperCase(), inline: true },
-                    { name: 'Reason', value: reason, inline: true },
-                    { name: 'Content', value: message.content.substring(0, 1024) }
+                    { name: LocalizationService.get('mod_log_field_user', lang), value: `<@${message.author.id}>`, inline: true },
+                    { name: LocalizationService.get('mod_log_field_action', lang), value: action.toUpperCase(), inline: true },
+                    { name: LocalizationService.get('mod_log_field_reason', lang), value: reason, inline: true },
+                    { name: LocalizationService.get('mod_log_field_content', lang), value: message.content.substring(0, 1024) }
                   ],
                   timestamp: new Date()
                 }]
@@ -343,7 +347,7 @@ export async function execute(message) {
               await message.member.ban({ reason });
               await message.delete().catch(() => null);
             } else if (action === 'warn') {
-               await message.reply(`⚠️ **Warning**: ${reason}`);
+               await message.reply(LocalizationService.get('mod_action_warning', lang, { reason }));
             }
           } catch (e) { console.error('Mod action failed', e); }
         }
@@ -371,8 +375,9 @@ export async function execute(message) {
           });
 
           if (!isAllowed) {
-            await helper.executeAction(message, antiLink.action, 'Link Policy Violation');
-            await helper.sendModLog(message, antiLink.action, 'Link Policy Violation');
+            const reason = LocalizationService.get('mod_reason_link', lang);
+            await helper.executeAction(message, antiLink.action, reason);
+            await helper.sendModLog(message, antiLink.action, reason);
             return;
           }
         }
@@ -385,8 +390,9 @@ export async function execute(message) {
         const linkCount = (message.content.match(urlRegex) || []).length;
 
         if (mentionCount > antiSpam.maxMentions || linkCount > antiSpam.maxLinks) {
-           await helper.executeAction(message, antiSpam.action, 'Spam Detection');
-           await helper.sendModLog(message, antiSpam.action, 'Spam Detection');
+           const reason = LocalizationService.get('mod_reason_spam', lang);
+           await helper.executeAction(message, antiSpam.action, reason);
+           await helper.sendModLog(message, antiSpam.action, reason);
            return;
         }
       }
@@ -397,8 +403,9 @@ export async function execute(message) {
         const foundBadWord = badWords.words.some(word => lowerContent.includes(word.toLowerCase()));
         
         if (foundBadWord) {
-          await helper.executeAction(message, badWords.action, 'Prohibited Language');
-          await helper.sendModLog(message, badWords.action, 'Prohibited Language');
+          const reason = LocalizationService.get('mod_reason_bad_word', lang);
+          await helper.executeAction(message, badWords.action, reason);
+          await helper.sendModLog(message, badWords.action, reason);
           return;
         }
       }
@@ -414,8 +421,10 @@ export async function execute(message) {
         if (!modResult.allowed && modResult.analysis && modResult.analysis.score >= toxicity.threshold) {
           const analysis = modResult.analysis;
           const action = toxicity.action || 'delete';
+          const reasonPrefix = LocalizationService.get('mod_reason_toxicity', lang);
+          const reason = `${reasonPrefix}: ${analysis.categories.join(', ')}`;
           
-          await helper.executeAction(message, action, `AI Toxicity: ${analysis.categories.join(', ')}`);
+          await helper.executeAction(message, action, reason);
           
           // Log to DB
           await ModerationLog.create({
@@ -425,7 +434,7 @@ export async function execute(message) {
             messageId: message.id,
             content: message.content,
             action: action,
-            reason: `AI Toxicity Detection (${analysis.categories.join(', ')})`,
+            reason: `${reasonPrefix} (${analysis.categories.join(', ')})`,
             analysis: {
               score: analysis.score,
               categories: analysis.categories,
@@ -437,7 +446,7 @@ export async function execute(message) {
             timestamp: new Date(),
           });
 
-          await helper.sendModLog(message, action, `AI Toxicity: ${analysis.categories.join(', ')}`);
+          await helper.sendModLog(message, action, reason);
           return;
         }
       }
@@ -457,8 +466,10 @@ export async function execute(message) {
           if (!modResult.allowed && modResult.analysis && modResult.analysis.score >= imageAnalysis.threshold) {
             const analysis = modResult.analysis;
             const action = imageAnalysis.action || 'delete';
+            const reasonPrefix = LocalizationService.get('mod_reason_image', lang);
+            const reason = `${reasonPrefix}: ${analysis.categories.join(', ')}`;
             
-            await helper.executeAction(message, action, `AI Image Analysis: ${analysis.categories.join(', ')}`);
+            await helper.executeAction(message, action, reason);
             
             await ModerationLog.create({
               guildId: message.guild.id,
@@ -467,7 +478,7 @@ export async function execute(message) {
               messageId: message.id,
               content: `[Image] ${image.url}`,
               action: action,
-              reason: `AI Image Analysis (${analysis.categories.join(', ')})`,
+              reason: `${reasonPrefix} (${analysis.categories.join(', ')})`,
               analysis: {
                 score: analysis.score,
                 categories: analysis.categories,
@@ -478,7 +489,7 @@ export async function execute(message) {
               timestamp: new Date(),
             });
 
-            await helper.sendModLog(message, action, `AI Image Analysis: ${analysis.categories.join(', ')}`);
+            await helper.sendModLog(message, action, reason);
             return;
           }
         }

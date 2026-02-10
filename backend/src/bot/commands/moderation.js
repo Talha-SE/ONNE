@@ -1,5 +1,7 @@
 import { SlashCommandBuilder, ChannelType, PermissionFlagsBits } from 'discord.js';
 import { ChannelModeration } from '../../models/ChannelModeration.js';
+import { GuildSettings } from '../../models/GuildSettings.js';
+import { LocalizationService } from '../../services/LocalizationService.js';
 
 export const data = new SlashCommandBuilder()
   .setName('moderation')
@@ -79,6 +81,9 @@ export const data = new SlashCommandBuilder()
 
 export async function execute(interaction) {
   const subcommand = interaction.options.getSubcommand();
+  const guildId = interaction.guild.id;
+  const guildSettings = await GuildSettings.findOne({ guildId });
+  const lang = guildSettings?.language || 'en';
 
   try {
     switch (subcommand) {
@@ -103,25 +108,27 @@ export async function execute(interaction) {
         settings.channelType = type;
         await settings.save();
 
+        const styleDesc = style === 'lenient' ? 
+          LocalizationService.get('mod_style_lenient_desc', lang) :
+          style === 'strict' ?
+          LocalizationService.get('mod_style_strict_desc', lang) :
+          LocalizationService.get('mod_style_balanced_desc', lang);
+
         await interaction.reply({
           embeds: [{
-            title: '✅ Channel Moderation Configured',
+            title: LocalizationService.get('mod_configured_title', lang),
             color: 0x00ff00,
             fields: [
-              { name: 'Channel', value: channel.toString(), inline: true },
-              { name: 'Style', value: style.toUpperCase(), inline: true },
-              { name: 'Type', value: type, inline: true },
+              { name: LocalizationService.get('mod_field_channel', lang), value: channel.toString(), inline: true },
+              { name: LocalizationService.get('mod_field_style', lang), value: style.toUpperCase(), inline: true },
+              { name: LocalizationService.get('mod_field_type', lang), value: type, inline: true },
               {
-                name: 'Style Details',
-                value: style === 'lenient' ? 
-                  '🟢 More relaxed - Focus on severe violations only' :
-                  style === 'strict' ?
-                  '🔴 Stricter enforcement - Lower tolerance for violations' :
-                  '🟡 Balanced - Standard moderation rules',
+                name: LocalizationService.get('mod_field_style_details', lang),
+                value: styleDesc,
               },
               {
-                name: 'AI Context',
-                value: `The AI will understand this is a ${type} channel and moderate accordingly with a ${style} approach.`,
+                name: LocalizationService.get('mod_field_ai_context', lang),
+                value: LocalizationService.get('mod_ai_context_desc', lang, { type, style }),
               },
             ],
           }],
@@ -140,44 +147,44 @@ export async function execute(interaction) {
 
         if (!settings) {
           return await interaction.reply({
-            content: `ℹ️ ${channel.toString()} is using default moderation settings (Balanced).`,
+            content: LocalizationService.get('mod_using_default', lang, { channel: channel.toString() }),
             ephemeral: true,
           });
         }
 
         await interaction.reply({
           embeds: [{
-            title: '⚙️ Channel Moderation Settings',
+            title: LocalizationService.get('mod_view_title', lang),
             description: channel.toString(),
             color: 0x5865f2,
             fields: [
               { 
-                name: 'Status', 
-                value: settings.enabled ? '✅ Enabled' : '❌ Disabled', 
+                name: LocalizationService.get('mod_view_status', lang), 
+                value: settings.enabled ? LocalizationService.get('mod_enabled', lang) : LocalizationService.get('mod_disabled', lang), 
                 inline: true 
               },
               { 
-                name: 'Style', 
+                name: LocalizationService.get('mod_field_style', lang), 
                 value: settings.moderationStyle.toUpperCase(), 
                 inline: true 
               },
               { 
-                name: 'Type', 
+                name: LocalizationService.get('mod_field_type', lang), 
                 value: settings.channelType, 
                 inline: true 
               },
               {
-                name: 'Auto Actions',
+                name: LocalizationService.get('mod_view_auto_actions', lang),
                 value: `Delete Message: ${settings.autoActions.deleteMessage ? '✅' : '❌'}\n` +
                        `Send Rewrite Suggestions: ${settings.autoActions.sendRewriteSuggestion ? '✅' : '❌'}\n` +
                        `Notify Moderators: ${settings.autoActions.notifyModerators ? '✅' : '❌'}\n` +
                        `Warn User: ${settings.autoActions.warnUser ? '✅' : '❌'}`,
               },
               {
-                name: 'Custom Threshold',
+                name: LocalizationService.get('mod_view_threshold', lang),
                 value: settings.customThreshold ? 
                   `${(settings.customThreshold * 100).toFixed(0)}%` : 
-                  'Using guild default',
+                  LocalizationService.get('mod_using_default_short', lang),
                 inline: true,
               },
             ],
@@ -209,8 +216,11 @@ export async function execute(interaction) {
 
         await interaction.reply({
           embeds: [{
-            title: enabled ? '✅ Moderation Enabled' : '⚠️ Moderation Disabled',
-            description: `Moderation has been ${enabled ? 'enabled' : 'disabled'} for ${channel.toString()}`,
+            title: enabled ? LocalizationService.get('mod_enabled_title', lang) : LocalizationService.get('mod_disabled_title', lang),
+            description: LocalizationService.get('mod_toggle_desc', lang, { 
+              status: enabled ? 'enabled' : 'disabled',
+              channel: channel.toString()
+            }),
             color: enabled ? 0x00ff00 : 0xffa500,
           }],
           ephemeral: true,
@@ -225,7 +235,7 @@ export async function execute(interaction) {
 
         if (settings.length === 0) {
           return await interaction.reply({
-            content: 'ℹ️ No custom channel moderation settings. All channels use default settings.',
+            content: LocalizationService.get('mod_list_empty', lang),
             ephemeral: true,
           });
         }
@@ -239,11 +249,11 @@ export async function execute(interaction) {
 
         await interaction.reply({
           embeds: [{
-            title: '📋 Channel Moderation Settings',
+            title: LocalizationService.get('mod_list_title', lang),
             description: settingsList,
             color: 0x5865f2,
             footer: {
-              text: `${settings.length} channel(s) configured`,
+              text: LocalizationService.get('mod_list_footer', lang, { count: settings.length }),
             },
           }],
           ephemeral: true,
@@ -254,7 +264,7 @@ export async function execute(interaction) {
   } catch (error) {
     console.error('Error in moderation command:', error);
     await interaction.reply({
-      content: '❌ An error occurred while configuring moderation settings.',
+      content: LocalizationService.get('mod_error_generic', lang),
       ephemeral: true,
     });
   }

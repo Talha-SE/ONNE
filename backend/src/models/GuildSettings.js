@@ -7,6 +7,12 @@ const guildSettingsSchema = new mongoose.Schema({
     unique: true,
     index: true,
   },
+  // General Settings
+  language: {
+    type: String,
+    enum: ['en', 'fr', 'es', 'de', 'tr', 'ar', 'pt', 'zh', 'ru', 'ko', 'ja'],
+    default: 'en'
+  },
   // Welcome settings
   welcomeEnabled: {
     type: Boolean,

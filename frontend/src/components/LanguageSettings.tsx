@@ -1,7 +1,8 @@
 import { motion, AnimatePresence } from 'framer-motion';
-import { Globe, Check, X, ChevronDown, Loader2, MapPin } from 'lucide-react';
+import { Globe, Check, X, Loader2, MapPin } from 'lucide-react';
 import clsx from 'clsx';
 import { useLanguageDetection } from '../hooks/useLanguageDetection';
+import LanguageSelector from './LanguageSelector';
 
 // --- Component ---
 
@@ -19,7 +20,7 @@ export default function LanguageSettings() {
   } = useLanguageDetection();
 
   return (
-    <div className="bg-white dark:bg-slate-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden shadow-sm transition-shadow hover:shadow-md p-6">
+    <div className="bg-white dark:bg-slate-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm transition-shadow hover:shadow-md p-6">
       <div className="flex items-start justify-between mb-6">
         <div className="flex items-center gap-4">
           <div className="p-3 rounded-lg bg-indigo-100 text-indigo-600 dark:bg-indigo-900/30 dark:text-indigo-400">
@@ -54,20 +55,11 @@ export default function LanguageSettings() {
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                     Current Language
                 </label>
-                <div className="relative">
-                    <select
-                        value={selectedLanguage}
-                        onChange={(e) => handleManualChange(e.target.value)}
-                        className="block w-full rounded-lg border-gray-300 border dark:border-gray-600 bg-white dark:bg-slate-900 py-2.5 pl-3 pr-10 text-base focus:border-indigo-500 focus:outline-none focus:ring-indigo-500 sm:text-sm dark:text-white appearance-none"
-                    >
-                        {languageOptions.map(opt => (
-                            <option key={opt.value} value={opt.value}>{opt.label}</option>
-                        ))}
-                    </select>
-                    <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-500">
-                        <ChevronDown className="h-4 w-4" />
-                    </div>
-                </div>
+                <LanguageSelector
+                    value={selectedLanguage}
+                    onChange={handleManualChange}
+                    options={languageOptions}
+                />
             </div>
 
             <div className="w-full sm:w-1/2 h-[46px] flex items-center">

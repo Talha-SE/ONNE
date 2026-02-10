@@ -4,23 +4,34 @@ import { GuildSettings } from '../../models/GuildSettings.js';
 import { RoleRule } from '../../models/RoleRule.js';
 import { TicketPanel } from '../../models/TicketPanel.js';
 import { Ticket } from '../../models/Ticket.js';
+import { LocalizationService } from '../../services/LocalizationService.js';
 
 export const name = Events.InteractionCreate;
 
 export async function execute(interaction) {
+  // Helper to get language
+  const getLang = async (gId) => {
+    if (!gId) return 'en';
+    const s = await GuildSettings.findOne({ guildId: gId });
+    return s?.botLanguage || 'en';
+  };
+
+  const lang = await getLang(interaction.guildId);
+
   // --- Handle Button Interactions ---
   if (interaction.isButton()) {
     // 1. Verification Captcha Button
     if (interaction.customId.startsWith('verify_captcha_btn_')) {
-      const guildId = interaction.customId.split('_')[3];
+      const targetGuildId = interaction.customId.split('_')[3];
+      const targetLang = await getLang(targetGuildId);
       
       const modal = new ModalBuilder()
-        .setCustomId(`verify_captcha_modal_${guildId}`)
-        .setTitle('Human Verification');
+        .setCustomId(`verify_captcha_modal_${targetGuildId}`)
+        .setTitle(LocalizationService.get('captcha_modal_title', targetLang));
 
       const codeInput = new TextInputBuilder()
         .setCustomId('captcha_input')
-        .setLabel('Enter the code from the message')
+        .setLabel(LocalizationService.get('captcha_modal_label', targetLang))
         .setStyle(TextInputStyle.Short)
         .setRequired(true)
         .setMinLength(6)
@@ -41,12 +52,12 @@ export async function execute(interaction) {
       try {
         const rule = await RoleRule.findById(ruleId);
         if (!rule) {
-          return interaction.editReply({ content: '❌ Role rule not found or deleted.' });
+          return interaction.editReply({ content: LocalizationService.get('role_error_rule', lang) });
         }
 
         const role = interaction.guild.roles.cache.get(rule.roleId);
         if (!role) {
-          return interaction.editReply({ content: '❌ Role not found in this server.' });
+          return interaction.editReply({ content: LocalizationService.get('role_error_role', lang) });
         }
 
         const member = interaction.member;
@@ -54,11 +65,6 @@ export async function execute(interaction) {
 
         // Exclusive Logic
         if (rule.requirements.exclusive && !hasRole) {
-          // Find other exclusive rules in the same guild (or potentially grouped by message/channel if we want to be specific)
-          // For now, let's assume exclusive means "exclusive within this workflow type" or simply remove all other roles marked as exclusive?
-          // The user said "exclusive roles (pick one only)". Usually this is per-message (e.g. "Pick your color").
-          // Since we stored messageId in the rule, we can look up other rules with the same messageId.
-          
           if (rule.requirements.messageId) {
              const otherExclusiveRules = await RoleRule.find({
                 guildId: interaction.guild.id,
@@ -79,15 +85,15 @@ export async function execute(interaction) {
         // Toggle Role
         if (hasRole) {
           await member.roles.remove(role);
-          await interaction.editReply({ content: `❌ Removed **${role.name}** role.` });
+          await interaction.editReply({ content: LocalizationService.get('role_removed', lang, { role: role.name }) });
         } else {
           await member.roles.add(role);
-          await interaction.editReply({ content: `✅ Added **${role.name}** role.` });
+          await interaction.editReply({ content: LocalizationService.get('role_added', lang, { role: role.name }) });
         }
 
       } catch (error) {
         console.error('Error handling role button:', error);
-        await interaction.editReply({ content: '❌ An error occurred while updating roles.' });
+        await interaction.editReply({ content: LocalizationService.get('role_error_generic', lang) });
       }
       return;
     }
@@ -99,7 +105,7 @@ export async function execute(interaction) {
       try {
         const panel = await TicketPanel.findById(panelId);
         if (!panel) {
-          return interaction.editReply({ content: '❌ Ticket panel not found or deleted.' });
+          return interaction.editReply({ content: LocalizationService.get('ticket_error_panel', lang) });
         }
 
         // Check for existing ticket
@@ -107,7 +113,7 @@ export async function execute(interaction) {
           c.name === panel.namingScheme.replace('{username}', interaction.user.username.toLowerCase()).replace(/[^a-z0-9]/g, '')
         );
         if (existingChannel) {
-            return interaction.editReply({ content: `❌ You already have an open ticket: ${existingChannel}` });
+            return interaction.editReply({ content: LocalizationService.get('ticket_error_exists', lang, { channel: existingChannel.toString() }) });
         }
 
         // Create Channel
@@ -168,7 +174,7 @@ export async function execute(interaction) {
 
         const closeButton = new ButtonBuilder()
           .setCustomId('ticket_close')
-          .setLabel('Close Ticket')
+          .setLabel(LocalizationService.get('ticket_btn_close', lang))
           .setStyle(ButtonStyle.Danger)
           .setEmoji('🔒');
 
@@ -180,11 +186,11 @@ export async function execute(interaction) {
             components: [row] 
         });
 
-        await interaction.editReply({ content: `✅ Ticket created: ${ticketChannel}` });
+        await interaction.editReply({ content: LocalizationService.get('ticket_created', lang, { channel: ticketChannel.toString() }) });
 
       } catch (error) {
         console.error('Error creating ticket:', error);
-        await interaction.editReply({ content: '❌ Failed to create ticket. Please contact an admin.' });
+        await interaction.editReply({ content: LocalizationService.get('ticket_error_create', lang) });
       }
       return;
     }
@@ -192,10 +198,10 @@ export async function execute(interaction) {
     // 4. Ticket Close Button
     if (interaction.customId === 'ticket_close') {
         if (!interaction.channel.name.includes('ticket')) {
-             return interaction.reply({ content: 'This command can only be used in ticket channels.', ephemeral: true });
+             return interaction.reply({ content: LocalizationService.get('ticket_command_only', lang), ephemeral: true });
         }
         
-        await interaction.reply({ content: '🔒 Saving transcript and closing ticket...' });
+        await interaction.reply({ content: LocalizationService.get('ticket_closing', lang) });
         
         try {
           // Fetch messages for transcript
@@ -237,7 +243,7 @@ export async function execute(interaction) {
                const opener = await interaction.client.users.fetch(ticket.openerId);
                if (opener) {
                  await opener.send({ 
-                   content: `Your ticket **${interaction.channel.name}** in **${interaction.guild.name}** has been closed. Here is your transcript.`,
+                   content: LocalizationService.get('ticket_transcript_dm', lang, { channel: interaction.channel.name, guild: interaction.guild.name }),
                    files: [{
                      attachment: Buffer.from(messages.map(m => `[${new Date(m.createdTimestamp).toLocaleString()}] ${m.author.tag}: ${m.content}`).join('\n')),
                      name: `transcript-${interaction.channel.name}.txt`
@@ -255,7 +261,7 @@ export async function execute(interaction) {
 
         } catch (error) {
           console.error('Error closing ticket:', error);
-          await interaction.followUp({ content: '❌ Failed to close ticket properly, but deleting channel anyway.' });
+          await interaction.followUp({ content: LocalizationService.get('ticket_error_close', lang) });
           setTimeout(() => {
              interaction.channel.delete().catch(console.error);
           }, 5000);
@@ -268,6 +274,7 @@ export async function execute(interaction) {
   if (interaction.isModalSubmit()) {
     if (interaction.customId.startsWith('verify_captcha_modal_')) {
       const guildId = interaction.customId.split('_')[3];
+      const targetLang = await getLang(guildId);
       const inputCode = interaction.fields.getTextInputValue('captcha_input');
       
       // Verify code logic
@@ -277,12 +284,12 @@ export async function execute(interaction) {
         try {
           const guild = interaction.client.guilds.cache.get(guildId);
           if (!guild) {
-             return interaction.reply({ content: '❌ Error: Guild not found.', ephemeral: true });
+             return interaction.reply({ content: LocalizationService.get('captcha_error_guild', targetLang), ephemeral: true });
           }
 
           const member = await guild.members.fetch(interaction.user.id).catch(() => null);
           if (!member) {
-             return interaction.reply({ content: '❌ Error: You are not in that server anymore.', ephemeral: true });
+             return interaction.reply({ content: LocalizationService.get('captcha_error_member', targetLang), ephemeral: true });
           }
 
           const settings = await GuildSettings.findOne({ guildId });
@@ -302,13 +309,13 @@ export async function execute(interaction) {
             }
           }
 
-          await interaction.reply({ content: `✅ Verification Successful! You now have access to **${guild.name}**.`, ephemeral: true });
+          await interaction.reply({ content: LocalizationService.get('captcha_success', targetLang, { guild: guild.name }), ephemeral: true });
         } catch (error) {
           console.error('Verification error:', error);
-          await interaction.reply({ content: '❌ An error occurred during verification.', ephemeral: true });
+          await interaction.reply({ content: LocalizationService.get('captcha_error_generic', targetLang), ephemeral: true });
         }
       } else {
-        await interaction.reply({ content: '❌ Incorrect code. Please try again.', ephemeral: true });
+        await interaction.reply({ content: LocalizationService.get('captcha_error_code', targetLang), ephemeral: true });
       }
       return;
     }
@@ -330,7 +337,7 @@ export async function execute(interaction) {
     console.error('❌ Error executing command:', error);
     
     const errorMessage = {
-      content: '❌ There was an error executing this command!',
+      content: LocalizationService.get('command_error_generic', lang),
       ephemeral: true,
     };
 

@@ -63,6 +63,7 @@ router.post('/:guildId/settings', async (req, res) => {
 
     // Update allowed fields
     const allowedFields = [
+      'language',
       'welcomeEnabled',
       'aiWelcomeEnabled',
       'welcomeChannelId',

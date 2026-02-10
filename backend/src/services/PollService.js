@@ -1,4 +1,6 @@
 import { Poll } from '../models/Poll.js';
+import { GuildSettings } from '../models/GuildSettings.js';
+import { LocalizationService } from './LocalizationService.js';
 
 export const PollService = {
   async createPoll(client, guildId, data) {
@@ -44,22 +46,37 @@ export const PollService = {
       status: 'active'
     });
 
+    // Fetch language
+    const guildSettings = await GuildSettings.findOne({ guildId });
+    const lang = guildSettings?.language || 'en';
+    const localeString = lang === 'ja' ? 'ja-JP' : lang === 'ko' ? 'ko-KR' : 'en-US';
+
     // Send to Discord
     const guild = client.guilds.cache.get(guildId);
     if (guild) {
       const channel = guild.channels.cache.get(channelId);
       if (channel && channel.isTextBased()) {
         const isDecision = type === 'decision';
+        const title = LocalizationService.get(isDecision ? 'decision_title' : 'poll_title', lang, { question });
+
+        const descriptionParts = [
+            description ? `${LocalizationService.get('context_label', lang)}\n${description}\n` : '',
+            options.map((opt, i) => `${i + 1}️⃣ ${opt}`).join('\n\n')
+        ];
+
+        if (settings?.recurrence?.enabled && settings.recurrence.nextRun) {
+             const nextRunStr = settings.recurrence.nextRun.toLocaleString(localeString);
+             descriptionParts.push(`\n${LocalizationService.get('recurrence_next', lang, { date: nextRunStr })}`);
+        }
+
+        if (settings?.weighted) descriptionParts.push(`\n${LocalizationService.get('weighted_active', lang)}`);
+        if (settings?.anonymous) descriptionParts.push(`\n${LocalizationService.get('anonymous_active', lang)}`);
+
         const embed = {
-          title: `${isDecision ? '⚖️ DECISION: ' : '📊 '}${question}`,
-          description: [
-            description ? `**Context:**\n${description}\n` : '',
-            options.map((opt, i) => `${i + 1}️⃣ ${opt}`).join('\n\n'),
-            settings?.weighted ? '\n⚖️ **Weighted Voting Active**' : '',
-            settings?.anonymous ? '\n🕵️ **Anonymous Voting**' : ''
-          ].join('\n'),
+          title: title,
+          description: descriptionParts.join('\n'),
           color: isDecision ? 0xf59e0b : 0x3b82f6,
-          footer: { text: `Ends at ${poll.endsAt.toLocaleString()}` },
+          footer: { text: LocalizationService.get('ends_at', lang, { time: poll.endsAt.toLocaleString(localeString) }) },
           timestamp: new Date(),
         };
         
@@ -115,29 +132,45 @@ export const PollService = {
       const channel = guild.channels.cache.get(poll.channelId);
       if (!channel || !channel.isTextBased()) return;
 
-      // Find winner
-      let winningOption = null;
-      let maxVotes = -1;
+      // Fetch language
+      const guildSettings = await GuildSettings.findOne({ guildId: poll.guildId });
+      const lang = guildSettings?.language || 'en';
 
-      // Handle ties by picking the first one (or could be improved)
+      // Find winner
+      let winners = [];
+      let maxVotes = 0;
+
       for (const option of poll.options) {
         if (option.votes > maxVotes) {
             maxVotes = option.votes;
-            winningOption = option;
+            winners = [option];
+        } else if (option.votes === maxVotes && maxVotes > 0) {
+            winners.push(option);
         }
       }
 
-      if (winningOption && maxVotes > 0) {
+      if (winners.length > 0) {
         const isDecision = poll.type === 'decision';
+        const isTie = winners.length > 1;
         
         const embed = {
-            title: `🎉 ${isDecision ? 'Decision Made' : 'Poll Ended'}: ${poll.question}`,
-            description: `The winner is **${winningOption.text}** with **${maxVotes}** votes!`,
+            title: isDecision ? LocalizationService.get('decision_title', lang, { question: poll.question }) : LocalizationService.get('poll_ended', lang),
+            description: isTie 
+                ? LocalizationService.get('tie_announcement', lang, { winners: winners.map(w => w.text).join(', ') })
+                : LocalizationService.get('winner_announcement', lang, { winner: winners[0].text, votes: maxVotes }),
             color: 0x22c55e, // Green
             timestamp: new Date()
         };
 
         await channel.send({ embeds: [embed] });
+      } else if (maxVotes === 0) {
+         const embed = {
+            title: LocalizationService.get('poll_ended', lang),
+            description: LocalizationService.get('no_votes', lang),
+            color: 0x99aab5, // Grey
+            timestamp: new Date()
+         };
+         await channel.send({ embeds: [embed] });
       }
     } catch (error) {
       console.error(`Error announcing winner for poll ${poll._id}:`, error);

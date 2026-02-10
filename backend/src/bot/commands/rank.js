@@ -2,6 +2,7 @@ import { SlashCommandBuilder, AttachmentBuilder, ActionRowBuilder, ButtonBuilder
 import { generateRankCard } from '../utils/rankCardGenerator.js';
 import { UserActivity } from '../../models/UserActivity.js';
 import { GuildSettings } from '../../models/GuildSettings.js';
+import { LocalizationService } from '../../services/LocalizationService.js';
 import { config as botConfig } from '../../config/config.js';
 import path from 'path';
 
@@ -36,18 +37,19 @@ export async function execute(interaction) {
   const target = targetMember || targetUser;
 
   try {
+    // Fetch Settings for Customization and Language
+    const settings = await GuildSettings.findOne({ guildId });
+    const lang = settings?.language || 'en';
+
     // Fetch User Activity
     const activity = await UserActivity.findOne({ guildId, userId: targetUser.id });
     
     if (!activity) {
-      return interaction.editReply(`${targetUser.username} has no XP yet! Start chatting to earn XP.`);
+      return interaction.editReply(LocalizationService.get('rank_no_xp', lang, { user: targetUser.username }));
     }
 
     // Calculate Rank
     const rank = await UserActivity.countDocuments({ guildId, xp: { $gt: activity.xp } }) + 1;
-    
-    // Fetch Settings for Customization
-    const settings = await GuildSettings.findOne({ guildId });
     
     // Generate Rank Card
     const cardBuffer = await generateRankCard(target, activity, settings, rank);
@@ -64,7 +66,7 @@ export async function execute(interaction) {
       const row = new ActionRowBuilder()
         .addComponents(
           new ButtonBuilder()
-            .setLabel('View Leaderboard')
+            .setLabel(LocalizationService.get('level_view_leaderboard', lang))
             .setStyle(ButtonStyle.Link)
             .setURL(leaderboardUrl)
         );
@@ -75,6 +77,8 @@ export async function execute(interaction) {
 
   } catch (error) {
     console.error('Error generating rank card:', error);
-    await interaction.editReply('❌ Failed to generate rank card.');
+    const settings = await GuildSettings.findOne({ guildId });
+    const lang = settings?.language || 'en';
+    await interaction.editReply(LocalizationService.get('rank_error', lang));
   }
 }
