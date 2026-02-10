@@ -122,6 +122,10 @@ export default function Polls() {
         anonymous: false,
         weighted: false,
         verifiedOnly: false,
+        recurrence: {
+            enabled: false,
+            frequency: 'daily'
+        },
         automation: {
             enabled: false,
             action: 'none'
@@ -217,6 +221,10 @@ export default function Polls() {
             anonymous: false,
             weighted: false,
             verifiedOnly: false,
+            recurrence: {
+                enabled: false,
+                frequency: 'daily'
+            },
             automation: {
                 enabled: false,
                 action: 'none'
@@ -248,6 +256,7 @@ export default function Polls() {
 
   const filteredPolls = polls.filter(p => {
     if (activeTab === 'decisions') return p.type === 'decision';
+    if (activeTab === 'recurring') return p.settings?.recurrence?.enabled;
     return activeTab === 'overview' ? true : false;
   });
 
@@ -315,6 +324,7 @@ export default function Polls() {
             {[
                 { id: 'overview', label: 'All Polls', icon: BarChart2 },
                 { id: 'decisions', label: 'Decisions', icon: BrainCircuit },
+                { id: 'recurring', label: 'Recurring', icon: RefreshCw },
                 { id: 'analytics', label: 'Analytics', icon: PieChart },
             ].map(tab => (
                 <button
@@ -744,6 +754,63 @@ export default function Polls() {
                           <div className="mt-3 text-xs text-gray-500 pl-7">
                               When the poll ends, the winning option will be announced in the same channel.
                           </div>
+                      )}
+                  </div>
+                </div>
+
+                {/* Recurrence */}
+                <div>
+                  <div className="flex justify-between items-center mb-4">
+                    <label className="text-sm font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider flex items-center gap-2">
+                      <RefreshCw className="w-4 h-4 text-blue-500" />
+                      Recurrence
+                    </label>
+                  </div>
+                  <div className="bg-gray-50 dark:bg-white/5 p-4 rounded-2xl border border-gray-200 dark:border-white/10 space-y-4">
+                      <label className="flex items-center gap-3 cursor-pointer">
+                          <input 
+                                type="checkbox"
+                                checked={newPoll.settings.recurrence.enabled}
+                                onChange={e => setNewPoll({
+                                    ...newPoll, 
+                                    settings: {
+                                        ...newPoll.settings, 
+                                        recurrence: {
+                                            ...newPoll.settings.recurrence, 
+                                            enabled: e.target.checked
+                                        }
+                                    }
+                                })}
+                                className="w-4 h-4 text-blue-600 rounded focus:ring-blue-500"
+                          />
+                          <span className="text-sm font-medium text-gray-900 dark:text-white">Repeat this poll</span>
+                      </label>
+                      
+                      {newPoll.settings.recurrence.enabled && (
+                        <div className="grid grid-cols-3 gap-2 pl-7">
+                            {['daily', 'weekly', 'monthly'].map((freq) => (
+                                <button
+                                    key={freq}
+                                    onClick={() => setNewPoll({
+                                        ...newPoll,
+                                        settings: {
+                                            ...newPoll.settings,
+                                            recurrence: {
+                                                ...newPoll.settings.recurrence,
+                                                frequency: freq
+                                            }
+                                        }
+                                    })}
+                                    className={`px-3 py-2 rounded-lg text-xs font-bold capitalize transition-all ${
+                                        newPoll.settings.recurrence.frequency === freq
+                                        ? 'bg-blue-600 text-white'
+                                        : 'bg-white dark:bg-white/10 text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-white/20'
+                                    }`}
+                                >
+                                    {freq}
+                                </button>
+                            ))}
+                        </div>
                       )}
                   </div>
                 </div>

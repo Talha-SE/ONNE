@@ -11,6 +11,7 @@ export const Scheduler = {
     setInterval(() => {
         this.checkScheduledAnnouncements(client);
         PollService.checkEndedPolls(client);
+        PollService.checkRecurringPolls(client);
     }, 60 * 1000);
 
     // Hourly tasks
