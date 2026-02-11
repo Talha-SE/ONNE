@@ -78,7 +78,14 @@ const translations = {
     mod_error_generic: "❌ An error occurred while configuring moderation settings.",
     command_error_generic: "❌ There was an error executing this command!",
     level_up_message_default: "🎉 {user}, you just advanced to Level {level}!",
-    onboarding_welcome: "**Welcome to {guild}!** 🚀\nHere are a few things to get you started:\n\n{checklist}"
+    onboarding_welcome: "**Welcome to {guild}!** 🚀\nHere are a few things to get you started:\n\n{checklist}",
+    birthday_modal_title: "Set Your Birthday",
+    birthday_date_label: "Date (YYYY-MM-DD)",
+    birthday_date_placeholder: "e.g. 1999-05-15",
+    birthday_invalid_date: "Invalid date format. Please use YYYY-MM-DD.",
+    birthday_underage: "You must be at least 13 years old to use Discord.",
+    birthday_set_success: "Your birthday has been set to {date}! 🎂",
+    birthday_save_error: "Failed to save your birthday. Please try again."
   },
   ja: {
     poll_title: "📊 {question}",
@@ -132,7 +139,14 @@ const translations = {
     ticket_command_only: "このコマンドはチケットチャンネルでのみ使用できます。",
     command_error_generic: "❌ このコマンドの実行中にエラーが発生しました！",
     level_up_message_default: "🎉 {user}、レベル {level} に上がりました！",
-    onboarding_welcome: "**{guild} へようこそ！** 🚀\n始めるためのいくつかのステップです：\n\n{checklist}"
+    onboarding_welcome: "**{guild} へようこそ！** 🚀\n始めるためのいくつかのステップです：\n\n{checklist}",
+    birthday_modal_title: "誕生日を設定",
+    birthday_date_label: "日付 (YYYY-MM-DD)",
+    birthday_date_placeholder: "例: 1999-05-15",
+    birthday_invalid_date: "日付の形式が無効です。YYYY-MM-DD を使用してください。",
+    birthday_underage: "Discordを使用するには13歳以上である必要があります。",
+    birthday_set_success: "誕生日を {date} に設定しました！ 🎂",
+    birthday_save_error: "誕生日の保存に失敗しました。もう一度お試しください。"
   },
   ko: {
     poll_title: "📊 {question}",
@@ -186,7 +200,14 @@ const translations = {
     ticket_command_only: "이 명령은 티켓 채널에서만 사용할 수 있습니다.",
     command_error_generic: "❌ 이 명령을 실행하는 동안 오류가 발생했습니다!",
     level_up_message_default: "🎉 {user}님, 레벨 {level}로 승급했습니다!",
-    onboarding_welcome: "**{guild}에 오신 것을 환영합니다!** 🚀\n시작하기 위해 몇 가지 할 일이 있습니다:\n\n{checklist}"
+    onboarding_welcome: "**{guild}에 오신 것을 환영합니다!** 🚀\n시작하기 위해 몇 가지 할 일이 있습니다:\n\n{checklist}",
+    birthday_modal_title: "생일 설정",
+    birthday_date_label: "날짜 (YYYY-MM-DD)",
+    birthday_date_placeholder: "예: 1999-05-15",
+    birthday_invalid_date: "유효하지 않은 날짜 형식입니다. YYYY-MM-DD를 사용하세요.",
+    birthday_underage: "Discord를 사용하려면 13세 이상이어야 합니다.",
+    birthday_set_success: "생일이 {date}로 설정되었습니다! 🎂",
+    birthday_save_error: "생일을 저장하지 못했습니다. 다시 시도해 주세요."
   },
   fr: {
     poll_title: "📊 {question}",
@@ -240,7 +261,14 @@ const translations = {
     ticket_command_only: "Cette commande ne peut être utilisée que dans les canaux de tickets.",
     command_error_generic: "❌ Une erreur s'est produite lors de l'exécution de cette commande !",
     level_up_message_default: "🎉 {user}, vous venez de passer au niveau {level} !",
-    onboarding_welcome: "**Bienvenue sur {guild} !** 🚀\nVoici quelques éléments pour vous aider à démarrer :\n\n{checklist}"
+    onboarding_welcome: "**Bienvenue sur {guild} !** 🚀\nVoici quelques éléments pour vous aider à démarrer :\n\n{checklist}",
+    birthday_modal_title: "Définir votre anniversaire",
+    birthday_date_label: "Date (AAAA-MM-JJ)",
+    birthday_date_placeholder: "ex. 1999-05-15",
+    birthday_invalid_date: "Format de date invalide. Veuillez utiliser AAAA-MM-JJ.",
+    birthday_underage: "Vous devez avoir au moins 13 ans pour utiliser Discord.",
+    birthday_set_success: "Votre anniversaire a été défini au {date} ! 🎂",
+    birthday_save_error: "Échec de l'enregistrement de votre anniversaire. Veuillez réessayer."
   },
   es: {
     poll_title: "📊 {question}",
@@ -294,7 +322,14 @@ const translations = {
     ticket_command_only: "Este comando solo se puede usar en canales de tickets.",
     command_error_generic: "❌ ¡Hubo un error al ejecutar este comando!",
     level_up_message_default: "🎉 ¡{user}, acabas de avanzar al Nivel {level}!",
-    onboarding_welcome: "**¡Bienvenido a {guild}!** 🚀\nAquí hay algunas cosas para empezar:\n\n{checklist}"
+    onboarding_welcome: "**¡Bienvenido a {guild}!** 🚀\nAquí hay algunas cosas para empezar:\n\n{checklist}",
+    birthday_modal_title: "Configura tu cumpleaños",
+    birthday_date_label: "Fecha (AAAA-MM-DD)",
+    birthday_date_placeholder: "ej. 1999-05-15",
+    birthday_invalid_date: "Formato de fecha inválido. Por favor usa AAAA-MM-DD.",
+    birthday_underage: "Debes tener al menos 13 años para usar Discord.",
+    birthday_set_success: "¡Tu cumpleaños ha sido configurado para el {date}! 🎂",
+    birthday_save_error: "Error al guardar tu cumpleaños. Por favor inténtalo de nuevo."
   },
   de: {
     poll_title: "📊 {question}",
@@ -402,7 +437,14 @@ const translations = {
     ticket_command_only: "Bu komut yalnızca bilet kanallarında kullanılabilir.",
     command_error_generic: "❌ Bu komut çalıştırılırken bir hata oluştu!",
     level_up_message_default: "🎉 {user}, {level} Seviyesine yükseldin!",
-    onboarding_welcome: "**{guild} sunucusuna hoş geldiniz!** 🚀\nBaşlamanız için birkaç şey:\n\n{checklist}"
+    onboarding_welcome: "**{guild} sunucusuna hoş geldiniz!** 🚀\nBaşlamanız için birkaç şey:\n\n{checklist}",
+    birthday_modal_title: "Doğum Gününü Ayarla",
+    birthday_date_label: "Tarih (YYYY-AA-GG)",
+    birthday_date_placeholder: "örn. 1999-05-15",
+    birthday_invalid_date: "Geçersiz tarih formatı. Lütfen YYYY-AA-GG kullanın.",
+    birthday_underage: "Discord kullanmak için en az 13 yaşında olmalısınız.",
+    birthday_set_success: "Doğum gününüz {date} olarak ayarlandı! 🎂",
+    birthday_save_error: "Doğum gününüz kaydedilemedi. Lütfen tekrar deneyin."
   },
   ar: {
     poll_title: "📊 {question}",
@@ -456,7 +498,14 @@ const translations = {
     ticket_command_only: "لا يمكن استخدام هذا الأمر إلا في قنوات التذاكر.",
     command_error_generic: "❌ حدث خطأ أثناء تنفيذ هذا الأمر!",
     level_up_message_default: "🎉 {user}، لقد تقدمت للتو إلى المستوى {level}!",
-    onboarding_welcome: "**مرحبًا بك في {guild}!** 🚀\nإليك بعض الأشياء لتبدأ:\n\n{checklist}"
+    onboarding_welcome: "**مرحبًا بك في {guild}!** 🚀\nإليك بعض الأشياء لتبدأ:\n\n{checklist}",
+    birthday_modal_title: "تعيين تاريخ ميلادك",
+    birthday_date_label: "التاريخ (YYYY-MM-DD)",
+    birthday_date_placeholder: "مثال: 1999-05-15",
+    birthday_invalid_date: "تنسيق التاريخ غير صالح. يرجى استخدام YYYY-MM-DD.",
+    birthday_underage: "يجب أن يكون عمرك 13 عامًا على الأقل لاستخدام Discord.",
+    birthday_set_success: "تم تعيين تاريخ ميلادك إلى {date}! 🎂",
+    birthday_save_error: "فشل حفظ تاريخ ميلادك. يرجى المحاولة مرة أخرى."
   },
   pt: {
     poll_title: "📊 {question}",
@@ -510,7 +559,14 @@ const translations = {
     ticket_command_only: "Este comando só pode ser usado em canais de ticket.",
     command_error_generic: "❌ Ocorreu um erro ao executar este comando!",
     level_up_message_default: "🎉 {user}, você acabou de avançar para o Nível {level}!",
-    onboarding_welcome: "**Bem-vindo ao {guild}!** 🚀\nAqui estão algumas coisas para começar:\n\n{checklist}"
+    onboarding_welcome: "**Bem-vindo ao {guild}!** 🚀\nAqui estão algumas coisas para começar:\n\n{checklist}",
+    birthday_modal_title: "Definir seu Aniversário",
+    birthday_date_label: "Data (AAAA-MM-DD)",
+    birthday_date_placeholder: "ex. 1999-05-15",
+    birthday_invalid_date: "Formato de data inválido. Por favor use AAAA-MM-DD.",
+    birthday_underage: "Você deve ter pelo menos 13 anos para usar o Discord.",
+    birthday_set_success: "Seu aniversário foi definido para {date}! 🎂",
+    birthday_save_error: "Falha ao salvar seu aniversário. Por favor tente novamente."
   },
   zh: {
     poll_title: "📊 {question}",
@@ -564,7 +620,14 @@ const translations = {
     ticket_command_only: "此指令只能在工單頻道中使用。",
     command_error_generic: "❌ 執行此指令時發生錯誤！",
     level_up_message_default: "🎉 {user}，你剛剛升到了 {level} 級！",
-    onboarding_welcome: "**歡迎來到 {guild}！** 🚀\n這裡有一些開始的事情：\n\n{checklist}"
+    onboarding_welcome: "**歡迎來到 {guild}！** 🚀\n這裡有一些開始的事情：\n\n{checklist}",
+    birthday_modal_title: "設定您的生日",
+    birthday_date_label: "日期 (YYYY-MM-DD)",
+    birthday_date_placeholder: "例如 1999-05-15",
+    birthday_invalid_date: "無效的日期格式。請使用 YYYY-MM-DD。",
+    birthday_underage: "您必須年滿 13 歲才能使用 Discord。",
+    birthday_set_success: "您的生日已設定為 {date}！ 🎂",
+    birthday_save_error: "無法儲存您的生日。請重試。"
   },
   ru: {
     poll_title: "📊 {question}",
@@ -618,7 +681,14 @@ const translations = {
     ticket_command_only: "Эта команда может использоваться только в каналах тикетов.",
     command_error_generic: "❌ Произошла ошибка при выполнении этой команды!",
     level_up_message_default: "🎉 {user}, вы только что повысили уровень до {level}!",
-    onboarding_welcome: "**Добро пожаловать в {guild}!** 🚀\nВот несколько вещей, чтобы начать:\n\n{checklist}"
+    onboarding_welcome: "**Добро пожаловать в {guild}!** 🚀\nВот несколько вещей, чтобы начать:\n\n{checklist}",
+    birthday_modal_title: "Установить день рождения",
+    birthday_date_label: "Дата (ГГГГ-ММ-ДД)",
+    birthday_date_placeholder: "напр. 1999-05-15",
+    birthday_invalid_date: "Неверный формат даты. Используйте ГГГГ-ММ-ДД.",
+    birthday_underage: "Вам должно быть не менее 13 лет, чтобы использовать Discord.",
+    birthday_set_success: "Ваш день рождения установлен на {date}! 🎂",
+    birthday_save_error: "Не удалось сохранить день рождения. Попробуйте еще раз."
   }
 };
 

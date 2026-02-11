@@ -1,6 +1,7 @@
 import { Events, ModalBuilder, TextInputBuilder, TextInputStyle, ActionRowBuilder, ChannelType, PermissionFlagsBits, ButtonBuilder, ButtonStyle, EmbedBuilder } from 'discord.js';
 import { verifyCode } from '../../services/verification.js';
 import { GuildSettings } from '../../models/GuildSettings.js';
+import { Birthday } from '../../models/Birthday.js';
 import { RoleRule } from '../../models/RoleRule.js';
 import { TicketPanel } from '../../models/TicketPanel.js';
 import { Ticket } from '../../models/Ticket.js';
@@ -20,6 +21,28 @@ export async function execute(interaction) {
 
   // --- Handle Button Interactions ---
   if (interaction.isButton()) {
+    // 0. Birthday Set Button
+    if (interaction.customId === 'birthday_set_btn') {
+      const modal = new ModalBuilder()
+        .setCustomId('birthday_modal_set')
+        .setTitle(LocalizationService.get('birthday_modal_title', lang));
+
+      const dateInput = new TextInputBuilder()
+        .setCustomId('birthday_date')
+        .setLabel(LocalizationService.get('birthday_date_label', lang))
+        .setPlaceholder(LocalizationService.get('birthday_date_placeholder', lang))
+        .setStyle(TextInputStyle.Short)
+        .setRequired(true)
+        .setMinLength(10)
+        .setMaxLength(10);
+
+      const row = new ActionRowBuilder().addComponents(dateInput);
+      modal.addComponents(row);
+
+      await interaction.showModal(modal);
+      return;
+    }
+
     // 1. Verification Captcha Button
     if (interaction.customId.startsWith('verify_captcha_btn_')) {
       const targetGuildId = interaction.customId.split('_')[3];
@@ -272,6 +295,43 @@ export async function execute(interaction) {
 
   // --- Handle Modal Submissions ---
   if (interaction.isModalSubmit()) {
+    // Birthday Modal
+    if (interaction.customId === 'birthday_modal_set') {
+      const dateStr = interaction.fields.getTextInputValue('birthday_date');
+      const date = new Date(dateStr);
+
+      if (isNaN(date.getTime())) {
+        await interaction.reply({ content: LocalizationService.get('birthday_invalid_date', lang), ephemeral: true });
+        return;
+      }
+
+      const age = new Date().getFullYear() - date.getFullYear();
+      if (age < 13) {
+         await interaction.reply({ content: LocalizationService.get('birthday_underage', lang), ephemeral: true });
+         return;
+      }
+
+      try {
+        await Birthday.findOneAndUpdate(
+          { guildId: interaction.guildId, userId: interaction.user.id },
+          { 
+            username: interaction.user.username,
+            avatar: interaction.user.displayAvatarURL(),
+            date: date,
+            age: age,
+            updatedAt: new Date()
+          },
+          { upsert: true, new: true }
+        );
+
+        await interaction.reply({ content: LocalizationService.get('birthday_set_success', lang, { date: date.toLocaleDateString() }), ephemeral: true });
+      } catch (error) {
+        console.error('Error saving birthday from modal:', error);
+        await interaction.reply({ content: LocalizationService.get('birthday_save_error', lang), ephemeral: true });
+      }
+      return;
+    }
+
     if (interaction.customId.startsWith('verify_captcha_modal_')) {
       const guildId = interaction.customId.split('_')[3];
       const targetLang = await getLang(guildId);

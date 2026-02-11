@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { Birthday } from '../../models/Birthday.js';
 import { getClient } from '../../bot/index.js';
+import { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } from 'discord.js';
 
 const router = Router();
 
@@ -109,6 +110,45 @@ router.get('/:guildId/upcoming', async (req, res) => {
   } catch (error) {
     console.error('Error fetching upcoming birthdays:', error);
     res.status(500).json({ error: 'Failed to fetch upcoming birthdays' });
+  }
+});
+
+// Send Birthday Collection Message
+router.post('/:guildId/collection', async (req, res) => {
+  try {
+    const { guildId } = req.params;
+    const { channelId, embedTitle, embedDescription, buttonText } = req.body;
+
+    if (!channelId) {
+      return res.status(400).json({ error: 'Channel ID is required' });
+    }
+
+    const client = getClient();
+    const guild = client.guilds.cache.get(guildId);
+    if (!guild) return res.status(404).json({ error: 'Guild not found' });
+
+    const channel = guild.channels.cache.get(channelId);
+    if (!channel) return res.status(404).json({ error: 'Channel not found' });
+
+    const embed = new EmbedBuilder()
+      .setTitle(embedTitle || '🎉 Share Your Birthday!')
+      .setDescription(embedDescription || 'Click the button below to set your birthday so we can celebrate with you!')
+      .setColor('#EC4899') // Pink-500
+      .setTimestamp();
+
+    const button = new ButtonBuilder()
+      .setCustomId('birthday_set_btn')
+      .setLabel(buttonText || 'Set Birthday 🎂')
+      .setStyle(ButtonStyle.Primary);
+
+    const row = new ActionRowBuilder().addComponents(button);
+
+    await channel.send({ embeds: [embed], components: [row] });
+
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Error sending collection message:', error);
+    res.status(500).json({ error: 'Failed to send collection message' });
   }
 });
 

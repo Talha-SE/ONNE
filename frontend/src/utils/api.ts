@@ -208,6 +208,16 @@ export const deleteBirthday = async (guildId: string, userId: string) => {
   return response.data;
 };
 
+export const sendBirthdayCollection = async (guildId: string, data: { 
+  channelId: string, 
+  embedTitle: string, 
+  embedDescription: string, 
+  buttonText: string 
+}) => {
+  const response = await api.post(`/api/birthdays/${guildId}/collection`, data);
+  return response.data;
+};
+
 // Roles
 export const fetchRoleRules = async (guildId: string) => {
   const response = await api.get(`/api/roles/${guildId}`);

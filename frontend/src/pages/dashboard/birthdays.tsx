@@ -21,7 +21,8 @@ import {
   Search,
   Users,
   Trash2,
-  X
+  X,
+  Send
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
@@ -32,7 +33,8 @@ import {
   fetchBirthdays,
   fetchUpcomingBirthdays,
   saveBirthday,
-  deleteBirthday
+  deleteBirthday,
+  sendBirthdayCollection
 } from '@/utils/api';
 import { toast } from 'react-hot-toast';
 
@@ -115,7 +117,7 @@ const CustomSelect = ({ label, value, options, onChange, isOpen, onToggle, place
 export default function Birthdays() {
   const router = useRouter();
   const [selectedGuildId, setSelectedGuildId] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'settings' | 'list' | 'upcoming'>('settings');
+  const [activeTab, setActiveTab] = useState<'settings' | 'list' | 'upcoming' | 'collection'>('settings');
   const [loading, setLoading] = useState(true);
   const [settings, setSettings] = useState<any>(null);
   const [channels, setChannels] = useState<any[]>([]);
@@ -127,6 +129,13 @@ export default function Birthdays() {
   const [newBday, setNewBday] = useState({ userId: '', date: '' });
   const [guildMembers, setGuildMembers] = useState<any[]>([]);
   const [loadingMembers, setLoadingMembers] = useState(false);
+  const [sendingCollection, setSendingCollection] = useState(false);
+  const [collectionMsg, setCollectionMsg] = useState({
+    channelId: '',
+    embedTitle: '🎉 Share Your Birthday!',
+    embedDescription: 'Click the button below to set your birthday so we can celebrate with you!',
+    buttonText: 'Set Birthday 🎂'
+  });
 
   const [birthdays, setBirthdays] = useState<any[]>([]);
   const [upcomingBirthdays, setUpcomingBirthdays] = useState<any[]>([]);
@@ -241,6 +250,24 @@ export default function Birthdays() {
     } catch (error) {
       console.error('Failed to save birthday:', error);
       toast.error('Failed to save birthday');
+    }
+  };
+
+  const handleSendCollection = async () => {
+    if (!selectedGuildId || !collectionMsg.channelId) {
+      toast.error('Please select a channel');
+      return;
+    }
+    
+    setSendingCollection(true);
+    try {
+      await sendBirthdayCollection(selectedGuildId, collectionMsg);
+      toast.success('Collection message sent!');
+    } catch (error) {
+      console.error('Failed to send collection message:', error);
+      toast.error('Failed to send collection message');
+    } finally {
+      setSendingCollection(false);
     }
   };
 
@@ -361,6 +388,7 @@ export default function Birthdays() {
           <nav className="-mb-px flex space-x-8">
             {[
               { id: 'settings', label: 'Settings', icon: SettingsIcon },
+              { id: 'collection', label: 'Collection Setup', icon: Send },
               { id: 'list', label: 'Birthday List', icon: Users },
               { id: 'upcoming', label: 'Upcoming', icon: Calendar },
             ].map((tab) => (
@@ -549,6 +577,117 @@ export default function Birthdays() {
                       </span>
                     </label>
                   </div>
+                </div>
+              </div>
+            </motion.div>
+          )}
+
+          {activeTab === 'collection' && (
+            <motion.div
+              key="collection"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              className="space-y-6"
+            >
+              <div className="flex justify-end">
+                <button
+                  onClick={handleSendCollection}
+                  disabled={sendingCollection}
+                  className="px-6 py-2.5 bg-gradient-to-r from-pink-600 to-rose-600 text-white font-bold rounded-xl transition-all shadow-lg shadow-pink-500/25 flex items-center gap-2 disabled:opacity-50"
+                >
+                  {sendingCollection ? (
+                    <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  ) : (
+                    <Send className="w-5 h-5" />
+                  )}
+                  {sendingCollection ? 'Sending...' : 'Send Collection Message'}
+                </button>
+              </div>
+
+              <div className="glass p-6 rounded-2xl border border-gray-200 dark:border-white/5 space-y-8">
+                <div className="max-w-3xl mx-auto space-y-6">
+                  
+                  {/* Channel Selection */}
+                  <CustomSelect
+                    label="Select Channel"
+                    value={collectionMsg.channelId}
+                    options={channels.map(c => ({ label: `# ${c.name}`, value: c.id }))}
+                    onChange={(val) => setCollectionMsg({ ...collectionMsg, channelId: val })}
+                    isOpen={activeDropdown === 'collection-channel'}
+                    onToggle={() => setActiveDropdown(activeDropdown === 'collection-channel' ? null : 'collection-channel')}
+                    placeholder="Select a channel"
+                    icon={MessageSquare}
+                  />
+
+                  {/* Embed Configuration */}
+                  <div className="space-y-4">
+                    <div className="space-y-2">
+                      <label className="block text-sm font-bold text-gray-700 dark:text-gray-300">
+                        Embed Title
+                      </label>
+                      <input
+                        type="text"
+                        value={collectionMsg.embedTitle}
+                        onChange={(e) => setCollectionMsg({ ...collectionMsg, embedTitle: e.target.value })}
+                        className="w-full px-4 py-3 bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-xl text-sm outline-none focus:ring-2 focus:ring-pink-500/20 dark:text-white"
+                        placeholder="e.g. 🎉 Share Your Birthday!"
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <label className="block text-sm font-bold text-gray-700 dark:text-gray-300">
+                        Embed Description
+                      </label>
+                      <textarea
+                        value={collectionMsg.embedDescription}
+                        onChange={(e) => setCollectionMsg({ ...collectionMsg, embedDescription: e.target.value })}
+                        rows={3}
+                        className="w-full px-4 py-3 bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-xl text-sm outline-none focus:ring-2 focus:ring-pink-500/20 dark:text-white resize-none"
+                        placeholder="e.g. Click the button below..."
+                      />
+                    </div>
+                  </div>
+
+                  {/* Button Configuration */}
+                  <div className="space-y-2">
+                    <label className="block text-sm font-bold text-gray-700 dark:text-gray-300">
+                      Button Text
+                    </label>
+                    <input
+                      type="text"
+                      value={collectionMsg.buttonText}
+                      onChange={(e) => setCollectionMsg({ ...collectionMsg, buttonText: e.target.value })}
+                      className="w-full px-4 py-3 bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-xl text-sm outline-none focus:ring-2 focus:ring-pink-500/20 dark:text-white"
+                      placeholder="e.g. Set Birthday 🎂"
+                    />
+                  </div>
+
+                  {/* Preview */}
+                  <div className="mt-8 p-6 bg-[#36393f] rounded-lg border border-gray-700">
+                    <div className="flex gap-4">
+                      <div className="w-10 h-10 rounded-full bg-pink-500 flex-shrink-0" />
+                      <div className="flex-1 space-y-2">
+                        <div className="flex items-baseline gap-2">
+                          <span className="font-bold text-white">Bot Name</span>
+                          <span className="text-xs text-gray-400">BOT</span>
+                          <span className="text-xs text-gray-400">Today at 12:00 PM</span>
+                        </div>
+                        
+                        <div className="border-l-4 border-pink-500 bg-[#2f3136] rounded p-4 max-w-lg">
+                          <h4 className="font-bold text-white mb-2">{collectionMsg.embedTitle || 'Title'}</h4>
+                          <p className="text-sm text-gray-300">{collectionMsg.embedDescription || 'Description'}</p>
+                        </div>
+
+                        <div className="flex gap-2">
+                          <button className="px-4 py-2 bg-[#5865F2] text-white rounded font-medium text-sm hover:bg-[#4752C4] transition-colors">
+                            {collectionMsg.buttonText || 'Button'}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
                 </div>
               </div>
             </motion.div>
