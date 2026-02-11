@@ -384,8 +384,8 @@ export default function Birthdays() {
         </div>
 
         {/* Tabs */}
-        <div className="relative border-b border-gray-200 dark:border-white/5">
-          <nav className="-mb-px flex space-x-8">
+        <div className="relative border-b border-gray-200 dark:border-white/5 overflow-x-auto no-scrollbar">
+          <nav className="-mb-px flex space-x-8 min-w-max px-1">
             {[
               { id: 'settings', label: 'Settings', icon: SettingsIcon },
               { id: 'collection', label: 'Collection Setup', icon: Send },
@@ -822,13 +822,13 @@ export default function Birthdays() {
               exit={{ opacity: 0, scale: 0.9, y: 20 }}
               className="relative w-full max-w-lg bg-white dark:bg-[#0f172a] rounded-[2.5rem] shadow-2xl border border-gray-200 dark:border-white/10 overflow-hidden"
             >
-              <div className="p-8 border-b border-gray-100 dark:border-white/5 flex justify-between items-center">
+              <div className="p-5 sm:p-8 border-b border-gray-100 dark:border-white/5 flex justify-between items-center">
                 <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 rounded-2xl bg-pink-500/10 flex items-center justify-center text-pink-500">
+                  <div className="w-12 h-12 rounded-2xl bg-pink-500/10 flex items-center justify-center text-pink-500 flex-shrink-0">
                     <UserPlus className="w-6 h-6" />
                   </div>
                   <div>
-                    <h2 className="text-2xl font-black text-gray-900 dark:text-white tracking-tight">Add Birthday</h2>
+                    <h2 className="text-xl sm:text-2xl font-black text-gray-900 dark:text-white tracking-tight">Add Birthday</h2>
                     <p className="text-sm text-gray-500 font-medium">Register a user's special day</p>
                   </div>
                 </div>
@@ -837,7 +837,7 @@ export default function Birthdays() {
                 </button>
               </div>
 
-              <div className="p-8 space-y-6">
+              <div className="p-5 sm:p-8 space-y-6">
                 <CustomSelect
                   label="Select User"
                   value={newBday.userId}
@@ -862,7 +862,7 @@ export default function Birthdays() {
                 </div>
               </div>
 
-              <div className="p-8 border-t border-gray-100 dark:border-white/5 flex gap-4 bg-gray-50/50 dark:bg-white/5">
+              <div className="p-5 sm:p-8 border-t border-gray-100 dark:border-white/5 flex gap-4 bg-gray-50/50 dark:bg-white/5">
                 <button
                   onClick={() => setShowAddModal(false)}
                   className="flex-1 px-6 py-4 rounded-2xl font-bold text-gray-500 hover:bg-gray-100 dark:hover:bg-white/5 transition-all"

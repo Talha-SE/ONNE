@@ -103,6 +103,26 @@ const TEXTURES = [
     id: 'hex', 
     name: 'Hexagon Grid', 
     preview: `url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='40' height='40' fill='%23111827'/%3E%3Cpath d='M20 0 L40 10 L40 30 L20 40 L0 30 L0 10 Z' fill='none' stroke='%23374151' stroke-width='1'/%3E%3C/svg%3E")` 
+  },
+  {
+    id: 'waves',
+    name: 'Ocean Waves',
+    preview: `url("data:image/svg+xml,%3Csvg width='40' height='20' viewBox='0 0 40 20' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 10 Q10 0 20 10 T40 10' stroke='%2300b4d8' stroke-width='2' fill='none' opacity='0.3'/%3E%3C/svg%3E")`
+  },
+  {
+    id: 'cubes',
+    name: '3D Cubes',
+    preview: `url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M20 0 L40 10 L40 30 L20 40 L0 30 L0 10 Z' fill='none' stroke='%236366f1' stroke-width='1'/%3E%3Cpath d='M20 20 L40 10 M20 20 L0 10 M20 20 L20 40' stroke='%236366f1' stroke-width='1'/%3E%3C/svg%3E")`
+  },
+  {
+    id: 'dots',
+    name: 'Modern Dots',
+    preview: `url("data:image/svg+xml,%3Csvg width='20' height='20' viewBox='0 0 20 20' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='2' cy='2' r='2' fill='%23ec4899' opacity='0.4'/%3E%3C/svg%3E")`
+  },
+  {
+    id: 'random',
+    name: 'Random',
+    preview: `linear-gradient(135deg, #6366f1 0%, #a855f7 50%, #ec4899 100%)`
   }
 ];
 
@@ -139,6 +159,11 @@ export default function Levels() {
         fetchGuildRoles(savedGuildId)
       ]);
       
+      if (settingsData.rankCard && !settingsData.rankCard.randomTexturePool) {
+        settingsData.rankCard.randomTexturePool = TEXTURES
+          .filter(t => t.id && t.id !== 'random')
+          .map(t => t.id);
+      }
       setSettings(settingsData);
       setLeaderboard(leaderboardData.data || []);
       setPagination(leaderboardData.pagination || { page: 1, pages: 1, total: 0 });
@@ -534,6 +559,65 @@ export default function Levels() {
                             </button>
                           ))}
                         </div>
+
+                        {/* Random Pool Selector */}
+                        {settings.rankCard.backgroundTexture === 'random' && (
+                          <div className="mt-4 p-4 bg-gray-50 dark:bg-gray-700/30 rounded-xl border border-dashed border-gray-300 dark:border-gray-600">
+                            <label className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-3 block">
+                              Random Textures Pool
+                            </label>
+                            <div className="grid grid-cols-2 gap-2">
+                              {TEXTURES.filter(t => t.id && t.id !== 'random').map(tx => (
+                                <button
+                                  key={tx.id}
+                                  onClick={() => {
+                                    const currentPool = settings.rankCard.randomTexturePool || [];
+                                    const newPool = currentPool.includes(tx.id)
+                                      ? currentPool.filter((id: any) => id !== tx.id)
+                                      : [...currentPool, tx.id];
+                                    setSettings({ ...settings, rankCard: { ...settings.rankCard, randomTexturePool: newPool } });
+                                  }}
+                                  className={`px-3 py-2 rounded-lg border text-xs font-medium transition-all flex items-center gap-2 ${
+                                    (settings.rankCard.randomTexturePool || []).includes(tx.id)
+                                      ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800'
+                                      : 'bg-white dark:bg-gray-800 text-gray-500 dark:text-gray-400 border-gray-200 dark:border-gray-700 opacity-50'
+                                  }`}
+                                >
+                                  <div className={`w-3 h-3 rounded-full border border-black/10 dark:border-white/10 ${
+                                    (settings.rankCard.randomTexturePool || []).includes(tx.id) ? 'bg-blue-500' : 'bg-transparent'
+                                  }`} />
+                                  {tx.name}
+                                </button>
+                              ))}
+                            </div>
+                            <div className="mt-3 flex justify-end gap-2">
+                              <button
+                                onClick={() => setSettings({ 
+                                  ...settings, 
+                                  rankCard: { 
+                                    ...settings.rankCard, 
+                                    randomTexturePool: TEXTURES.filter(t => t.id && t.id !== 'random').map(t => t.id) 
+                                  } 
+                                })}
+                                className="text-[10px] font-bold text-blue-600 dark:text-blue-400 hover:underline"
+                              >
+                                Select All
+                              </button>
+                              <button
+                                onClick={() => setSettings({ 
+                                  ...settings, 
+                                  rankCard: { 
+                                    ...settings.rankCard, 
+                                    randomTexturePool: [] 
+                                  } 
+                                })}
+                                className="text-[10px] font-bold text-gray-500 dark:text-gray-400 hover:underline"
+                              >
+                                Deselect All
+                              </button>
+                            </div>
+                          </div>
+                        )}
                       </div>
 
                       <div className="h-px bg-gray-200 dark:bg-gray-700" />
@@ -598,9 +682,11 @@ export default function Levels() {
                         className="absolute inset-0 w-full h-full transition-colors duration-200"
                         style={{ 
                           backgroundColor: settings.rankCard.background,
-                          background: settings.rankCard.backgroundTexture 
-                            ? TEXTURES.find(t => t.id === settings.rankCard.backgroundTexture)?.preview 
-                            : settings.rankCard.background
+                          background: settings.rankCard.backgroundTexture === 'random'
+                            ? TEXTURES.find(t => t.id === (settings.rankCard.randomTexturePool?.[0] || 'hearts'))?.preview
+                            : settings.rankCard.backgroundTexture 
+                              ? TEXTURES.find(t => t.id === settings.rankCard.backgroundTexture)?.preview 
+                              : settings.rankCard.background
                         }}
                       />
                       {/* Texture Overlay (Removed) */}
