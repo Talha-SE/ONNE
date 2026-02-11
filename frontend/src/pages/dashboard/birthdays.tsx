@@ -463,7 +463,7 @@ export default function Birthdays() {
                       <input
                         type="checkbox"
                         className="sr-only peer"
-                        checked={settings?.birthdays?.enabled}
+                        checked={settings?.moderation?.birthdays?.enabled}
                         onChange={(e) => updateBdaySetting('enabled', e.target.checked)}
                       />
                       <div className="w-12 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer dark:bg-white/5 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-pink-600 shadow-inner"></div>
@@ -473,7 +473,7 @@ export default function Birthdays() {
                   <div className="space-y-4 pt-4 border-t border-gray-100 dark:border-white/5">
                     <CustomSelect
                       label="Announcement Channel"
-                      value={settings?.birthdays?.channelId || ''}
+                      value={settings?.moderation?.birthdays?.channelId || ''}
                       options={channels.map(ch => ({ label: `#${ch.name}`, value: ch.id }))}
                       onChange={(val) => updateBdaySetting('channelId', val)}
                       isOpen={activeDropdown === 'channel'}
@@ -484,7 +484,7 @@ export default function Birthdays() {
 
                     <CustomSelect
                       label="Birthday Role"
-                      value={settings?.birthdays?.roleId || ''}
+                      value={settings?.moderation?.birthdays?.roleId || ''}
                       options={[
                         ...roles.map(r => ({ label: r.name, value: r.id })),
                         { label: '+ Create New Role', value: 'create_new_role' }
@@ -509,7 +509,7 @@ export default function Birthdays() {
                       </label>
                       <input
                         type="time"
-                        value={settings?.birthdays?.time || '09:00'}
+                        value={settings?.moderation?.birthdays?.time || '09:00'}
                         onChange={(e) => updateBdaySetting('time', e.target.value)}
                         className="w-full px-4 py-2.5 bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-xl text-sm outline-none focus:ring-2 focus:ring-pink-500/20 dark:text-white"
                       />
@@ -532,7 +532,7 @@ export default function Birthdays() {
                   <div className="space-y-4">
                     <div className="relative">
                       <textarea
-                        value={settings?.birthdays?.message || ''}
+                        value={settings?.moderation?.birthdays?.message || ''}
                         onChange={(e) => updateBdaySetting('message', e.target.value)}
                         rows={4}
                         placeholder="Type your message here..."
@@ -542,7 +542,7 @@ export default function Birthdays() {
                         {['{user}', '{age}'].map(tag => (
                           <button
                             key={tag}
-                            onClick={() => updateBdaySetting('message', (settings?.birthdays?.message || '') + ' ' + tag)}
+                            onClick={() => updateBdaySetting('message', (settings?.moderation?.birthdays?.message || '') + ' ' + tag)}
                             className="px-2 py-1 bg-gray-100 dark:bg-white/10 hover:bg-gray-200 dark:hover:bg-white/20 rounded-lg text-[10px] font-bold text-gray-500 dark:text-gray-400 transition-colors"
                           >
                             {tag}
@@ -557,7 +557,7 @@ export default function Birthdays() {
                         <span className="text-xs font-bold text-pink-700 dark:text-pink-400 uppercase tracking-wider">Preview</span>
                       </div>
                       <p className="text-sm text-gray-600 dark:text-gray-300 italic">
-                        {settings?.birthdays?.message
+                        {settings?.moderation?.birthdays?.message
                           .replace('{user}', 'Kovacs')
                           .replace('{age}', '21') || 'No message set...'}
                       </p>
@@ -566,11 +566,11 @@ export default function Birthdays() {
                     <label className="flex items-center gap-3 cursor-pointer group">
                       <div className="relative flex items-center">
                         <input
-                          type="checkbox"
-                          checked={settings?.birthdays?.mentionRole}
-                          onChange={(e) => updateBdaySetting('mentionRole', e.target.checked)}
-                          className="w-5 h-5 rounded-lg border-gray-300 dark:border-white/10 text-pink-600 focus:ring-pink-500/20 bg-transparent transition-all"
-                        />
+                        type="checkbox"
+                        checked={settings?.moderation?.birthdays?.mentionRole}
+                        onChange={(e) => updateBdaySetting('mentionRole', e.target.checked)}
+                        className="w-5 h-5 rounded-lg border-gray-300 dark:border-white/10 text-pink-600 focus:ring-pink-500/20 bg-transparent transition-all"
+                      />
                       </div>
                       <span className="text-sm font-medium text-gray-600 dark:text-gray-400 group-hover:text-gray-900 dark:group-hover:text-gray-200 transition-colors">
                         Mention the birthday role in the announcement
