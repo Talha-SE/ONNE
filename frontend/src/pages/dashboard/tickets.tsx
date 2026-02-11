@@ -566,10 +566,10 @@ export default function Tickets() {
                     </button>
                     <button
                       onClick={handleCreate}
-                      disabled={!newPanel.name || !newPanel.channelId}
+                      disabled={loading || !newPanel.name || !newPanel.channelId}
                       className="flex-1 px-4 py-3 bg-blue-600 text-white font-semibold rounded-xl hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-blue-600/20 transition-all"
                     >
-                      Create Panel
+                      {loading ? 'Creating...' : 'Create Panel'}
                     </button>
                   </div>
                 </div>

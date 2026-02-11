@@ -162,6 +162,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
     setSelectedGuildId(guildId);
     localStorage.setItem('onne_selected_guild', guildId);
     window.dispatchEvent(new CustomEvent('guildChanged', { detail: { guildId } }));
+    router.reload(); // Force full page reload to refresh dashboard data
   };
 
   const handleAddBot = () => {

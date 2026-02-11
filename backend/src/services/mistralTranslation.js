@@ -40,6 +40,7 @@ STRICT INSTRUCTIONS:
 4. If the input is short (e.g., "yeas", "hi"), translate it directly and simply (e.g., "yes", "hello"). Do NOT expand it into a full sentence like "Sure, let's proceed".
 5. If the target language is the same as the source, return the text with corrected grammar/spelling only.
 6. NO Markdown, NO code blocks. Just the raw JSON string.
+7. You MUST provide a translation for EVERY target language requested, even if it matches the source language.
 
 Input Text: "${content.substring(0, 5000)}"`;
 

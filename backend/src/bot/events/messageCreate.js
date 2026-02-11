@@ -523,15 +523,6 @@ export async function execute(message) {
 
           const validTranslations = translations.filter(t => {
             if (!t.translated) return false;
-            
-            const original = message.content.toLowerCase().trim();
-            const translated = t.translated.toLowerCase().trim();
-            
-            // Skip if identical and very short
-            if (original === translated && original.length < 4) {
-              return false;
-            }
-
             return true;
           });
 
