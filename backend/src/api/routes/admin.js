@@ -4,9 +4,31 @@ import { ChannelType, PermissionFlagsBits } from 'discord.js';
 import { config } from '../../config/config.js';
 import { GuildSettings } from '../../models/GuildSettings.js';
 import { UserActivity } from '../../models/UserActivity.js';
+import { Backup } from '../../models/Backup.js';
 import { getClient } from '../../bot/index.js';
+import { BackupService } from '../../services/BackupService.js';
+import pg from 'pg';
 
+const { Pool } = pg;
 const router = Router();
+
+// Supabase Pool helper (same as BackupService)
+let supabasePool = null;
+const getSupabasePool = () => {
+  if (supabasePool) return supabasePool;
+  
+  if (config.supabase.connectionString) {
+    try {
+      supabasePool = new Pool({
+        connectionString: config.supabase.connectionString,
+        ssl: { rejectUnauthorized: false }
+      });
+    } catch (err) {
+      console.error('Admin: Failed to connect to Supabase:', err);
+    }
+  }
+  return supabasePool;
+};
 
 // Middleware to verify admin token
 const requireAdmin = (req, res, next) => {
@@ -109,6 +131,53 @@ router.get('/stats', requireAdmin, async (req, res) => {
     const client = getClient();
     const systemStatus = client?.ws?.status === 0 ? '100%' : 'Degraded';
 
+    // Fetch Backup Statistics from Supabase (or MongoDB fallback)
+    let totalBackups = 0;
+    let recentBackups = 0;
+    let totalBackupSize = 0;
+    let backupsByType = { manual: 0, scheduled: 0 };
+
+    try {
+      const pool = getSupabasePool();
+      if (pool) {
+        // Query Supabase for backup stats
+        const backupStatsResult = await pool.query(`
+          SELECT 
+            COUNT(*) as total,
+            SUM(size) as total_size,
+            COUNT(CASE WHEN created_at >= NOW() - INTERVAL '7 days' THEN 1 END) as recent_count,
+            COUNT(CASE WHEN type = 'manual' THEN 1 END) as manual_count,
+            COUNT(CASE WHEN type = 'scheduled' THEN 1 END) as scheduled_count
+          FROM backups
+        `);
+        
+        if (backupStatsResult.rows.length > 0) {
+          const stats = backupStatsResult.rows[0];
+          totalBackups = parseInt(stats.total) || 0;
+          recentBackups = parseInt(stats.recent_count) || 0;
+          totalBackupSize = parseInt(stats.total_size) || 0;
+          backupsByType.manual = parseInt(stats.manual_count) || 0;
+          backupsByType.scheduled = parseInt(stats.scheduled_count) || 0;
+        }
+      } else {
+        // Fallback to MongoDB
+        totalBackups = await Backup.countDocuments();
+        recentBackups = await Backup.countDocuments({
+          createdAt: { $gte: sevenDaysAgo }
+        });
+        const sizeAgg = await Backup.aggregate([
+          { $group: { _id: null, totalSize: { $sum: '$size' } } }
+        ]);
+        totalBackupSize = sizeAgg.length > 0 ? sizeAgg[0].totalSize : 0;
+        
+        backupsByType.manual = await Backup.countDocuments({ type: 'manual' });
+        backupsByType.scheduled = await Backup.countDocuments({ type: 'scheduled' });
+      }
+    } catch (backupError) {
+      console.error('Failed to fetch backup stats:', backupError);
+      // Continue without backup stats
+    }
+
     res.json({
       totalServers,
       totalUsers,
@@ -118,7 +187,14 @@ router.get('/stats', requireAdmin, async (req, res) => {
       systemStatus,
       activeModules: activeModulesCount,
       serverTrend: `${serverTrend} from last week`,
-      userTrend: `${userTrend} growth`
+      userTrend: `${userTrend} growth`,
+      // Backup statistics
+      backups: {
+        total: totalBackups,
+        recent: recentBackups,
+        totalSize: totalBackupSize,
+        byType: backupsByType
+      }
     });
   } catch (error) {
     console.error('Admin stats error:', error);
@@ -130,11 +206,41 @@ router.get('/stats', requireAdmin, async (req, res) => {
 router.get('/servers', requireAdmin, async (req, res) => {
   try {
     const client = getClient();
+    
+    // Fetch ALL guild settings from MongoDB (no limit)
     const dbServers = await GuildSettings.find({}, 'guildId welcomeEnabled aiWelcomeEnabled moderation')
-      .limit(50)
       .lean();
 
-    // Map DB settings with live guild data
+    // Fetch backup counts per guild
+    const backupCounts = new Map();
+    try {
+      const pool = getSupabasePool();
+      if (pool) {
+        const backupCountResult = await pool.query(`
+          SELECT guild_id, COUNT(*) as count
+          FROM backups
+          GROUP BY guild_id
+        `);
+        backupCountResult.rows.forEach(row => {
+          backupCounts.set(row.guild_id, parseInt(row.count));
+        });
+      } else {
+        // Fallback to MongoDB
+        const backupAgg = await Backup.aggregate([
+          { $group: { _id: '$guildId', count: { $sum: 1 } } }
+        ]);
+        backupAgg.forEach(item => {
+          backupCounts.set(item._id, item.count);
+        });
+      }
+    } catch (backupError) {
+      console.error('Failed to fetch backup counts:', backupError);
+    }
+
+    // Create a Set of guild IDs from database for quick lookup
+    const dbGuildIds = new Set(dbServers.map(s => s.guildId));
+    
+    // Map DB settings with live guild data and backup counts
     const servers = dbServers.map(dbServer => {
       const guild = client.guilds.cache.get(dbServer.guildId);
       return {
@@ -143,8 +249,28 @@ router.get('/servers', requireAdmin, async (req, res) => {
         icon: guild?.iconURL() || null,
         memberCount: guild?.memberCount || 0,
         ownerId: guild?.ownerId || null,
-        joinedAt: guild?.joinedAt || null
+        joinedAt: guild?.joinedAt || null,
+        backupCount: backupCounts.get(dbServer.guildId) || 0
       };
+    });
+
+    // Add servers that are in bot's cache but not in database yet
+    client.guilds.cache.forEach(guild => {
+      if (!dbGuildIds.has(guild.id)) {
+        servers.push({
+          _id: null, // No database entry yet
+          guildId: guild.id,
+          name: guild.name,
+          icon: guild.iconURL() || null,
+          memberCount: guild.memberCount || 0,
+          ownerId: guild.ownerId || null,
+          joinedAt: guild.joinedAt || null,
+          welcomeEnabled: false,
+          aiWelcomeEnabled: false,
+          moderation: { enabled: false },
+          backupCount: backupCounts.get(guild.id) || 0
+        });
+      }
     });
 
     res.json(servers);
@@ -239,6 +365,58 @@ router.delete('/users/:userId', requireAdmin, async (req, res) => {
   } catch (error) {
     console.error('Delete user error:', error);
     res.status(500).json({ error: 'Failed to delete user data' });
+  }
+});
+
+// Get All Backups (Admin Overview)
+router.get('/backups', requireAdmin, async (req, res) => {
+  try {
+    const limit = parseInt(req.query.limit) || 100;
+    const pool = getSupabasePool();
+    
+    if (pool) {
+      // Fetch from Supabase
+      const result = await pool.query(`
+        SELECT 
+          id as "_id",
+          guild_id as "guildId",
+          name,
+          created_by as "createdBy",
+          created_at as "createdAt",
+          size,
+          type,
+          'supabase' as "storageType"
+        FROM backups
+        ORDER BY created_at DESC
+        LIMIT $1
+      `, [limit]);
+      
+      res.json(result.rows);
+    } else {
+      // Fallback to MongoDB
+      const backups = await Backup.find({})
+        .select('-data')
+        .sort({ createdAt: -1 })
+        .limit(limit)
+        .lean();
+      
+      res.json(backups);
+    }
+  } catch (error) {
+    console.error('Fetch backups error:', error);
+    res.status(500).json({ error: 'Failed to fetch backups' });
+  }
+});
+
+// Delete Backup (Admin)
+router.delete('/backups/:backupId', requireAdmin, async (req, res) => {
+  const { backupId } = req.params;
+  try {
+    await BackupService.deleteBackup(backupId);
+    res.json({ message: 'Backup deleted successfully' });
+  } catch (error) {
+    console.error('Delete backup error:', error);
+    res.status(500).json({ error: 'Failed to delete backup' });
   }
 });
 

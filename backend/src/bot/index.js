@@ -4,6 +4,7 @@ import { config } from '../config/config.js';
 import { loadCommands } from './handlers/commandHandler.js';
 import { loadEvents } from './handlers/eventHandler.js';
 import { RoleManager } from '../services/roleManager.js';
+import SchedulerService from '../services/SchedulerService.js';
 
 let client;
 
@@ -50,6 +51,9 @@ export async function startBot() {
     RoleManager.checkExpiredRoles(client);
     RoleManager.checkTimeBasedRoles(client);
   }, 60 * 60 * 1000);
+
+  // Start Bridge Scheduler
+  SchedulerService.start(client);
 
   // Login to Discord
   await client.login(config.discord.token);

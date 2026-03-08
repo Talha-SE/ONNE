@@ -14,7 +14,8 @@ import {
   Info,
   Calendar,
   Hash,
-  Crown
+  Crown,
+  Database
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -195,7 +196,7 @@ export default function AdminServers() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-2 pt-2">
+              <div className="grid grid-cols-4 gap-2 pt-2">
                 <div className={`flex flex-col items-center p-2 rounded-2xl border ${server.welcomeEnabled ? 'bg-blue-500/5 border-blue-500/20 text-blue-500' : 'bg-muted/20 border-transparent text-muted-foreground'}`}>
                   <MessageSquare className="w-4 h-4 mb-1" />
                   <span className="text-[8px] font-black uppercase">Welcome</span>
@@ -207,6 +208,10 @@ export default function AdminServers() {
                 <div className={`flex flex-col items-center p-2 rounded-2xl border ${server.moderation?.enabled ? 'bg-amber-500/5 border-amber-500/20 text-amber-500' : 'bg-muted/20 border-transparent text-muted-foreground'}`}>
                   <Shield className="w-4 h-4 mb-1" />
                   <span className="text-[8px] font-black uppercase">Shield</span>
+                </div>
+                <div className={`flex flex-col items-center p-2 rounded-2xl border ${server.backupCount > 0 ? 'bg-emerald-500/5 border-emerald-500/20 text-emerald-500' : 'bg-muted/20 border-transparent text-muted-foreground'}`}>
+                  <Database className="w-4 h-4 mb-1" />
+                  <span className="text-[8px] font-black uppercase">{server.backupCount || 0}</span>
                 </div>
               </div>
             </motion.div>
@@ -328,6 +333,18 @@ export default function AdminServers() {
                             activeColor="bg-amber-500/10 text-amber-500" 
                             label="Shield"
                           />
+                          <div className="flex flex-col items-center space-y-1 group/badge cursor-default">
+                            <div className={`p-2 rounded-xl transition-all duration-500 shadow-sm ${
+                              server.backupCount > 0
+                                ? 'bg-emerald-500/10 text-emerald-500 bg-white dark:bg-card border-2 border-emerald-500 shadow-lg group-hover/badge:scale-110' 
+                                : 'bg-muted/30 text-muted-foreground border-2 border-transparent group-hover/badge:bg-muted/50'
+                            }`}>
+                              <Database className="w-4 h-4" />
+                            </div>
+                            <span className={`text-[10px] font-black uppercase tracking-widest transition-colors ${server.backupCount > 0 ? 'text-emerald-500' : 'text-muted-foreground'}`}>
+                              {server.backupCount || 0} BKP
+                            </span>
+                          </div>
                         </div>
                       </td>
                       <td className="px-6 py-6 text-right">

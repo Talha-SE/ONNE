@@ -3,7 +3,7 @@ import AdminLayout from '../../components/AdminLayout';
 import StatsCard from '../../components/StatsCard';
 import ActivityChart from '../../components/ActivityChart';
 import { fetchAdminStats } from '../../utils/api';
-import { Users, Server, TrendingUp, Shield, Activity, ArrowUpRight, Zap, Globe } from 'lucide-react';
+import { Users, Server, TrendingUp, Shield, Activity, ArrowUpRight, Zap, Globe, Database, HardDrive } from 'lucide-react';
 import { motion } from 'framer-motion';
 
 export default function AdminDashboard() {
@@ -119,6 +119,37 @@ export default function AdminDashboard() {
               />
             </motion.div>
           </div>
+
+          {/* Backup Stats Grid */}
+          <motion.div variants={container} className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <motion.div variants={item}>
+              <StatsCard
+                title="Total Backups"
+                value={stats?.backups?.total?.toLocaleString() || '0'}
+                icon={Database}
+                color="purple"
+                trend={`${stats?.backups?.recent || 0} in last 7 days`}
+              />
+            </motion.div>
+            <motion.div variants={item}>
+              <StatsCard
+                title="Manual Backups"
+                value={stats?.backups?.byType?.manual?.toLocaleString() || '0'}
+                icon={HardDrive}
+                color="cyan"
+                trend={`${stats?.backups?.byType?.scheduled || 0} scheduled`}
+              />
+            </motion.div>
+            <motion.div variants={item}>
+              <StatsCard
+                title="Backup Storage"
+                value={stats?.backups?.totalSize ? `${(stats.backups.totalSize / (1024 * 1024)).toFixed(1)} MB` : '0 MB'}
+                icon={Database}
+                color="emerald"
+                trend="Stored in Supabase"
+              />
+            </motion.div>
+          </motion.div>
 
           {/* Activity Chart */}
           <motion.div variants={item} className="grid grid-cols-1 lg:grid-cols-3 gap-8">

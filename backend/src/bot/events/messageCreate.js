@@ -1,4 +1,5 @@
 import { Events, AttachmentBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } from 'discord.js';
+import RelayService from '../../services/RelayService.js';
 import { GuildSettings } from '../../models/GuildSettings.js';
 import { LocalizationService } from '../../services/LocalizationService.js';
 import { MessageLog } from '../../models/MessageLog.js';
@@ -137,6 +138,9 @@ export async function execute(message) {
     console.log('[DEBUG] Ignoring DM');
     return;
   }
+
+  // Check for Cross-Server Bridge Relay
+  await RelayService.handleMessage(message);
 
   console.log(`[DEBUG] Processing message in guild ${message.guild.name} (${message.guild.id})`);
 

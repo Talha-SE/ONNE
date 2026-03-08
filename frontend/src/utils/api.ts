@@ -172,6 +172,16 @@ export const deleteAdminUser = async (userId: string) => {
   return response.data;
 };
 
+export const fetchAdminBackups = async (limit: number = 100) => {
+  const response = await api.get('/api/admin/backups', { params: { limit } });
+  return response.data;
+};
+
+export const deleteAdminBackup = async (backupId: string) => {
+  const response = await api.delete(`/api/admin/backups/${backupId}`);
+  return response.data;
+};
+
 export const sendAdminBroadcast = async (message: string, targetGuildIds?: string[], type: 'channel' | 'dm' = 'channel') => {
   const response = await api.post('/api/admin/broadcast', { message, targetGuildIds, type });
   return response.data;

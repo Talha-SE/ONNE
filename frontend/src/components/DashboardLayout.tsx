@@ -27,7 +27,8 @@ import {
   Users,
   Ticket,
   Trophy,
-  Archive // Changed from HardDrive to Archive as it's more standard for backups, or Database
+  Archive, // Changed from HardDrive to Archive as it's more standard for backups, or Database
+  Globe
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import LanguageBanner from './LanguageBanner';
@@ -69,6 +70,12 @@ const navigationGroups = [
     items: [
       { name: 'Levels', href: '/dashboard/levels', icon: Trophy },
       { name: 'Birthdays', href: '/dashboard/birthdays', icon: Cake },
+    ]
+  },
+  {
+    title: 'Network',
+    items: [
+      { name: 'Cross-Server Bridge', href: '/dashboard/bridge', icon: Globe },
     ]
   },
   {
