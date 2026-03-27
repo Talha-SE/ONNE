@@ -43,6 +43,8 @@ const adminAccentByHref: Record<string, string> = {
 
 const ADMIN_PREV_ROUTE_KEY = 'admin:prevRoute';
 const ADMIN_NAV_DIRECTION_KEY = 'admin:navDirection';
+const ADMIN_NAV_SHIFT_KEY = 'admin:navShiftOffset';
+const ADMIN_TAB_STRIDE = 46;
 
 const getAdminNavIndex = (path: string) => {
   if (!path) return -1;
@@ -62,6 +64,11 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
   const [mounted, setMounted] = useState(false);
   const [authChecked, setAuthChecked] = useState(false);
   const [navDirection, setNavDirection] = useState<1 | -1>(1);
+  const [navShiftOffset, setNavShiftOffset] = useState<number>(() => {
+    if (typeof window === 'undefined') return 0;
+    const saved = Number(sessionStorage.getItem(ADMIN_NAV_SHIFT_KEY));
+    return Number.isFinite(saved) ? saved : 0;
+  });
 
   useEffect(() => {
     setMounted(true);
@@ -126,22 +133,32 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
 
     const currentPath = router.pathname;
     const explicitDirection = Number(sessionStorage.getItem(ADMIN_NAV_DIRECTION_KEY));
+    const explicitShift = Number(sessionStorage.getItem(ADMIN_NAV_SHIFT_KEY));
     const previousPath = sessionStorage.getItem(ADMIN_PREV_ROUTE_KEY) || '';
+    const previousIndex = getAdminNavIndex(previousPath);
+    const currentIndex = getAdminNavIndex(currentPath);
 
     let nextDirection: 1 | -1 = navDirection;
     if (explicitDirection === 1 || explicitDirection === -1) {
       nextDirection = explicitDirection as 1 | -1;
     } else {
-      const previousIndex = getAdminNavIndex(previousPath);
-      const currentIndex = getAdminNavIndex(currentPath);
       if (previousIndex !== -1 && currentIndex !== -1 && previousIndex !== currentIndex) {
         nextDirection = currentIndex > previousIndex ? 1 : -1;
       }
     }
 
+    let nextShift = 0;
+    if (Number.isFinite(explicitShift) && explicitShift !== 0) {
+      nextShift = explicitShift;
+    } else if (previousIndex !== -1 && currentIndex !== -1 && previousIndex !== currentIndex) {
+      nextShift = (previousIndex - currentIndex) * ADMIN_TAB_STRIDE;
+    }
+
     setNavDirection(nextDirection);
+    setNavShiftOffset(nextShift);
     sessionStorage.setItem(ADMIN_PREV_ROUTE_KEY, currentPath);
     sessionStorage.removeItem(ADMIN_NAV_DIRECTION_KEY);
+    sessionStorage.removeItem(ADMIN_NAV_SHIFT_KEY);
   }, [router.pathname]);
 
   const toggleDarkMode = () => {
@@ -257,24 +274,27 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
                       const targetIndex = getAdminNavIndex(item.href);
                       if (currentIndex !== -1 && targetIndex !== -1 && currentIndex !== targetIndex) {
                         const direction: 1 | -1 = targetIndex > currentIndex ? 1 : -1;
+                        const shiftOffset = (currentIndex - targetIndex) * ADMIN_TAB_STRIDE;
                         setNavDirection(direction);
+                        setNavShiftOffset(shiftOffset);
                         sessionStorage.setItem(ADMIN_NAV_DIRECTION_KEY, String(direction));
+                        sessionStorage.setItem(ADMIN_NAV_SHIFT_KEY, String(shiftOffset));
                       }
                     }}
                     className={`group relative flex items-center px-3 py-2.5 rounded-xl transition-all duration-300 overflow-hidden ${
                       isActive
-                        ? 'text-slate-900 dark:text-white font-bold shadow-lg shadow-primary/5'
+                        ? 'bg-slate-50 dark:bg-white/[0.03] text-slate-900 dark:text-white font-bold shadow-sm dark:shadow-[0_4px_20px_rgba(0,0,0,0.2)]'
                         : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground hover:translate-x-0.5'
                     } ${collapsed && !isMobile ? 'justify-center' : ''}`}
                   >
                     {isActive && (
                       <motion.div
                         key={`admin-active-bg-${item.href}`}
-                        initial={{ opacity: 0, y: navDirection > 0 ? 12 : -12 }}
-                        className={`absolute inset-0 bg-gradient-to-r ${accent} opacity-[0.10] dark:opacity-[0.18] pointer-events-none`}
+                        initial={{ opacity: 0, y: navShiftOffset }}
+                        className={`absolute inset-0 bg-gradient-to-r ${accent} opacity-[0.05] dark:opacity-[0.08] pointer-events-none`}
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: navDirection > 0 ? -12 : 12 }}
-                        transition={{ type: 'spring', stiffness: 320, damping: 28 }}
+                        transition={{ type: 'spring', stiffness: 380, damping: 34 }}
                       />
                     )}
                     <div
@@ -303,11 +323,11 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
                     {isActive && (
                       <motion.div
                         key={`admin-active-indicator-${item.href}`}
-                        initial={{ opacity: 0, y: navDirection > 0 ? 14 : -14 }}
+                        initial={{ opacity: 0, y: navShiftOffset }}
                         className={`absolute rounded-full transition-colors duration-500 z-10 ${collapsed && !isMobile ? `inset-0 bg-gradient-to-r ${accent} opacity-10` : `right-2 w-1 h-4 bg-gradient-to-b ${accent}`}`}
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: navDirection > 0 ? -14 : 14 }}
-                        transition={{ type: 'spring', stiffness: 360, damping: 30 }}
+                        transition={{ type: 'spring', stiffness: 420, damping: 34 }}
                       />
                     )}
                   </Link>

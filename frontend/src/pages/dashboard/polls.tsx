@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import Head from 'next/head';
 import DashboardLayout from '@/components/DashboardLayout';
 import LoadingScreen from '@/components/LoadingScreen';
+import FeatureGateOverlay from '@/components/FeatureGateOverlay';
 import { 
   BarChart2, 
   Plus, 
@@ -21,6 +22,7 @@ import {
 import { motion, AnimatePresence } from 'framer-motion';
 import { fetchGuildChannels, fetchPolls, createPoll, deletePoll } from '@/utils/api';
 import { toast } from 'react-hot-toast';
+import { useFeatureGate } from '@/hooks/useFeatureGate';
 
 interface CustomSelectProps {
   label?: string;
@@ -99,12 +101,16 @@ const CustomSelect = ({ label, value, options, onChange, isOpen, onToggle, place
 };
 
 export default function Polls() {
+  const [selectedGuildId, setSelectedGuildId] = useState<string | null>(null);
   const [polls, setPolls] = useState<any[]>([]);
   const [channels, setChannels] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState('overview'); // overview, decisions, recurring, analytics
+  const [trialLoading, setTrialLoading] = useState(false);
+  const { loading: gateLoading, access, startTrial, refresh: refreshGate } = useFeatureGate('polls', selectedGuildId);
+  const isLocked = !!access && !access.allowed;
   
   const [newPoll, setNewPoll] = useState({
     question: '',
@@ -138,32 +144,62 @@ export default function Polls() {
     { label: '7 Days', value: '7d' }
   ];
 
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const syncSelectedGuild = () => {
+      setSelectedGuildId(localStorage.getItem('onne_selected_guild'));
+    };
+    syncSelectedGuild();
+    window.addEventListener('guildChanged', syncSelectedGuild);
+    return () => window.removeEventListener('guildChanged', syncSelectedGuild);
+  }, []);
+
   const loadData = useCallback(async (isBackground = false) => {
-    const savedGuildId = localStorage.getItem('onne_selected_guild');
-    if (!savedGuildId) return;
+    if (!selectedGuildId) return;
+    if (access && !access.allowed) {
+      if (!isBackground) setLoading(false);
+      return;
+    }
 
     if (!isBackground) setLoading(true);
     try {
       const [pollsData, channelsData] = await Promise.all([
-        fetchPolls(savedGuildId),
-        fetchGuildChannels(savedGuildId)
+        fetchPolls(selectedGuildId),
+        fetchGuildChannels(selectedGuildId)
       ]);
       
       setPolls(pollsData);
       setChannels(channelsData);
-    } catch (error) {
-      console.error('Error loading polls data:', error);
-      if (!isBackground) toast.error('Failed to load polls');
+    } catch (error: any) {
+      if (error?.response?.data?.code !== 'FEATURE_LOCKED') {
+        console.error('Error loading polls data:', error);
+        if (!isBackground) toast.error(error?.response?.data?.error || 'Failed to load polls');
+      }
     } finally {
       if (!isBackground) setLoading(false);
     }
-  }, []);
+  }, [selectedGuildId, access?.allowed]);
+
+  const handleStartTrial = async () => {
+    if (!selectedGuildId) return;
+    setTrialLoading(true);
+    try {
+      await startTrial();
+      await refreshGate();
+      await loadData();
+      toast.success('1-day trial started');
+    } catch (error: any) {
+      toast.error(error?.response?.data?.error || 'Could not start trial');
+    } finally {
+      setTrialLoading(false);
+    }
+  };
 
   useEffect(() => {
     loadData();
-    const handleGuildChange = () => loadData();
-    window.addEventListener('guildChanged', handleGuildChange);
-    
+  }, [loadData]);
+
+  useEffect(() => {
     // Live updates: Poll every 10 seconds
     const interval = setInterval(() => {
       if (!showModal) {
@@ -172,7 +208,6 @@ export default function Polls() {
     }, 10000);
 
     return () => {
-      window.removeEventListener('guildChanged', handleGuildChange);
       clearInterval(interval);
     };
   }, [loadData, showModal]);
@@ -198,11 +233,10 @@ export default function Polls() {
   };
 
   const handleCreate = async () => {
-    const savedGuildId = localStorage.getItem('onne_selected_guild');
-    if (!savedGuildId) return;
+    if (!selectedGuildId) return;
 
     try {
-      await createPoll(savedGuildId, newPoll);
+      await createPoll(selectedGuildId, newPoll);
       toast.success('Poll created successfully!');
       setShowModal(false);
       setNewPoll({
@@ -228,24 +262,27 @@ export default function Polls() {
         duration: '24h'
       });
       loadData();
-    } catch (error) {
-      console.error('Error creating poll:', error);
-      toast.error('Failed to create poll');
+    } catch (error: any) {
+      if (error?.response?.data?.code !== 'FEATURE_LOCKED') {
+        console.error('Error creating poll:', error);
+      }
+      toast.error(error?.response?.data?.error || 'Failed to create poll');
     }
   };
 
   const handleDelete = async (id: string) => {
-    const savedGuildId = localStorage.getItem('onne_selected_guild');
-    if (!savedGuildId) return;
+    if (!selectedGuildId) return;
     if (!window.confirm('Are you sure you want to delete this poll?')) return;
     
     try {
-      await deletePoll(savedGuildId, id);
+      await deletePoll(selectedGuildId, id);
       toast.success('Poll deleted');
       loadData();
-    } catch (error) {
-      console.error('Error deleting poll:', error);
-      toast.error('Failed to delete poll');
+    } catch (error: any) {
+      if (error?.response?.data?.code !== 'FEATURE_LOCKED') {
+        console.error('Error deleting poll:', error);
+      }
+      toast.error(error?.response?.data?.error || 'Failed to delete poll');
     }
   };
 
@@ -255,7 +292,7 @@ export default function Polls() {
     return activeTab === 'overview' ? true : false;
   });
 
-  if (loading) {
+  if (loading || gateLoading) {
     return (
       <DashboardLayout>
         <LoadingScreen message="Loading polls..." />
@@ -269,7 +306,8 @@ export default function Polls() {
         <title>Polls | ONNE Dashboard</title>
       </Head>
 
-      <div className="max-w-7xl mx-auto space-y-8">
+      <div className="relative max-w-7xl mx-auto">
+      <div className={`space-y-8 ${isLocked ? 'pointer-events-none select-none opacity-90' : ''}`}>
         {/* Header Section */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-10">
           <motion.div 
@@ -512,6 +550,18 @@ export default function Polls() {
           )}
         </div>
         )}
+      </div>
+      <FeatureGateOverlay
+        open={isLocked}
+        featureTitle="Community Polls"
+        requiredPlan={access?.requiredPlan}
+        allowedPlans={access?.allowedPlans}
+        trialStatus={access?.trialStatus}
+        trialExpiresAt={access?.trialExpiresAt}
+        pricingPath={access?.pricingPath || '/pricing'}
+        onStartTrial={handleStartTrial}
+        trialLoading={trialLoading}
+      />
       </div>
 
       {/* Create Poll Modal */}

@@ -112,6 +112,8 @@ const navAccentByHref: Record<string, string> = {
 
 const DASHBOARD_PREV_ROUTE_KEY = 'dashboard:prevRoute';
 const DASHBOARD_NAV_DIRECTION_KEY = 'dashboard:navDirection';
+const DASHBOARD_NAV_SHIFT_KEY = 'dashboard:navShiftOffset';
+const DASHBOARD_TAB_STRIDE = 46;
 
 const getDashboardNavIndex = (path: string) => {
   if (!path) return -1;
@@ -149,6 +151,11 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
   const [serverSearchQuery, setServerSearchQuery] = useState('');
   const [currentPlan, setCurrentPlan] = useState('Free');
   const [navDirection, setNavDirection] = useState<1 | -1>(1);
+  const [navShiftOffset, setNavShiftOffset] = useState<number>(() => {
+    if (typeof window === 'undefined') return 0;
+    const saved = Number(sessionStorage.getItem(DASHBOARD_NAV_SHIFT_KEY));
+    return Number.isFinite(saved) ? saved : 0;
+  });
   const sidebarScrollRef = useRef<HTMLDivElement | null>(null);
 
   const getSidebarScrollKey = (guildId?: string | null) => `dashboard:sidebarScroll:${guildId || 'global'}`;
@@ -308,22 +315,32 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
 
     const currentPath = router.pathname;
     const explicitDirection = Number(sessionStorage.getItem(DASHBOARD_NAV_DIRECTION_KEY));
+    const explicitShift = Number(sessionStorage.getItem(DASHBOARD_NAV_SHIFT_KEY));
     const previousPath = sessionStorage.getItem(DASHBOARD_PREV_ROUTE_KEY) || '';
+    const previousIndex = getDashboardNavIndex(previousPath);
+    const currentIndex = getDashboardNavIndex(currentPath);
 
     let nextDirection: 1 | -1 = navDirection;
     if (explicitDirection === 1 || explicitDirection === -1) {
       nextDirection = explicitDirection as 1 | -1;
     } else {
-      const previousIndex = getDashboardNavIndex(previousPath);
-      const currentIndex = getDashboardNavIndex(currentPath);
       if (previousIndex !== -1 && currentIndex !== -1 && previousIndex !== currentIndex) {
         nextDirection = currentIndex > previousIndex ? 1 : -1;
       }
     }
 
+    let nextShift = 0;
+    if (Number.isFinite(explicitShift) && explicitShift !== 0) {
+      nextShift = explicitShift;
+    } else if (previousIndex !== -1 && currentIndex !== -1 && previousIndex !== currentIndex) {
+      nextShift = (previousIndex - currentIndex) * DASHBOARD_TAB_STRIDE;
+    }
+
     setNavDirection(nextDirection);
+    setNavShiftOffset(nextShift);
     sessionStorage.setItem(DASHBOARD_PREV_ROUTE_KEY, currentPath);
     sessionStorage.removeItem(DASHBOARD_NAV_DIRECTION_KEY);
+    sessionStorage.removeItem(DASHBOARD_NAV_SHIFT_KEY);
   }, [router.pathname]);
 
   const handleAddBot = () => {
@@ -643,7 +660,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                             scroll={false}
                             className={`group relative flex items-center px-3 py-2.5 rounded-xl transition-all duration-300 overflow-hidden ${
                               isActive
-                                ? 'text-slate-900 dark:text-white font-bold shadow-sm'
+                                ? 'bg-slate-50 dark:bg-white/[0.03] text-slate-900 dark:text-white font-bold shadow-sm dark:shadow-[0_4px_20px_rgba(0,0,0,0.2)]'
                                 : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground hover:translate-x-0.5'
                             } ${(collapsed && !isMobile) ? 'justify-center' : ''}`}
                             onClick={() => {
@@ -652,8 +669,11 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                               const targetIndex = getDashboardNavIndex(item.href);
                               if (currentIndex !== -1 && targetIndex !== -1 && currentIndex !== targetIndex) {
                                 const direction: 1 | -1 = targetIndex > currentIndex ? 1 : -1;
+                                const shiftOffset = (currentIndex - targetIndex) * DASHBOARD_TAB_STRIDE;
                                 setNavDirection(direction);
+                                setNavShiftOffset(shiftOffset);
                                 sessionStorage.setItem(DASHBOARD_NAV_DIRECTION_KEY, String(direction));
+                                sessionStorage.setItem(DASHBOARD_NAV_SHIFT_KEY, String(shiftOffset));
                               }
                             }}
                             title={(collapsed && !isMobile) ? item.name : undefined}
@@ -661,11 +681,11 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                             {isActive && (
                               <motion.div
                                 key={`dashboard-active-bg-${item.href}`}
-                                initial={{ opacity: 0, y: navDirection > 0 ? 12 : -12 }}
-                                className={`absolute inset-0 bg-gradient-to-r ${accent} opacity-[0.10] dark:opacity-[0.18]`}
+                                initial={{ opacity: 0, y: navShiftOffset }}
+                                className={`absolute inset-0 bg-gradient-to-r ${accent} opacity-[0.05] dark:opacity-[0.08]`}
                                 animate={{ opacity: 1, y: 0 }}
                                 exit={{ opacity: 0, y: navDirection > 0 ? -12 : 12 }}
-                                transition={{ type: 'spring', stiffness: 320, damping: 28 }}
+                                transition={{ type: 'spring', stiffness: 380, damping: 34 }}
                               />
                             )}
 
@@ -695,11 +715,11 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                             {isActive && (
                               <motion.div
                                 key={`dashboard-active-indicator-${item.href}`}
-                                initial={{ opacity: 0, y: navDirection > 0 ? 14 : -14 }}
-                                className={`absolute right-2 w-1 h-4 rounded-full bg-gradient-to-b ${accent} shadow-[0_0_12px_rgba(59,130,246,0.45)]`}
+                                initial={{ opacity: 0, y: navShiftOffset }}
+                                className={`absolute right-2 w-1 h-4 rounded-full bg-gradient-to-b ${accent} shadow-[0_0_12px_rgba(255,255,255,0.25)]`}
                                 animate={{ opacity: 1, y: 0 }}
                                 exit={{ opacity: 0, y: navDirection > 0 ? -14 : 14 }}
-                                transition={{ type: "spring", stiffness: 360, damping: 30 }}
+                                transition={{ type: "spring", stiffness: 420, damping: 34 }}
                               />
                             )}
                           </Link>
