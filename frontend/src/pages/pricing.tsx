@@ -89,7 +89,7 @@ export default function PricingPage() {
                     rel="noopener noreferrer"
                     className={`w-full inline-flex items-center justify-center gap-2 py-3 rounded-xl font-bold ${plan.popular ? 'bg-blue-600 hover:bg-blue-500 text-white' : 'bg-white text-black hover:bg-gray-200'} transition-colors`}
                   >
-                    Join on Patreon
+                    Buy on Patreon
                     <ArrowRight className="w-4 h-4" />
                   </a>
                   <div className="mt-6 space-y-3">

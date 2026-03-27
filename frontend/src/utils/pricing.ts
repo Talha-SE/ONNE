@@ -1,5 +1,7 @@
 export type PlanId = 'free' | 'starter' | 'growth' | 'pro';
 
+export const PATREON_MEMBERSHIP_URL = 'https://www.patreon.com/c/TSIO_ONNE/membership';
+
 export const PRICING_PLANS = [
   {
     id: 'free' as PlanId,
@@ -10,7 +12,7 @@ export const PRICING_PLANS = [
     translationLimit: 50,
     backupLimit: 2,
     popular: false,
-    patreonUrl: process.env.NEXT_PUBLIC_PATREON_FREE_URL || process.env.NEXT_PUBLIC_PATREON_URL || 'https://www.patreon.com/',
+    patreonUrl: process.env.NEXT_PUBLIC_PATREON_FREE_URL || process.env.NEXT_PUBLIC_PATREON_URL || PATREON_MEMBERSHIP_URL,
     features: ['Core moderation', 'Welcome/Goodbye', 'Basic analytics', '50 translations/month', '2 backups/month'],
   },
   {
@@ -22,7 +24,7 @@ export const PRICING_PLANS = [
     translationLimit: 2000,
     backupLimit: 10,
     popular: true,
-    patreonUrl: process.env.NEXT_PUBLIC_PATREON_STARTER_URL || process.env.NEXT_PUBLIC_PATREON_URL || 'https://www.patreon.com/',
+    patreonUrl: process.env.NEXT_PUBLIC_PATREON_STARTER_URL || process.env.NEXT_PUBLIC_PATREON_URL || PATREON_MEMBERSHIP_URL,
     features: ['Advanced moderation', 'Tickets/Polls/Announcements', '2,000 translations/month', '10 backups/month', 'Priority automation limits'],
   },
   {
@@ -34,7 +36,7 @@ export const PRICING_PLANS = [
     translationLimit: null,
     backupLimit: null,
     popular: false,
-    patreonUrl: process.env.NEXT_PUBLIC_PATREON_GROWTH_URL || process.env.NEXT_PUBLIC_PATREON_URL || 'https://www.patreon.com/',
+    patreonUrl: process.env.NEXT_PUBLIC_PATREON_GROWTH_URL || process.env.NEXT_PUBLIC_PATREON_URL || PATREON_MEMBERSHIP_URL,
     features: ['AI moderation', 'Unlimited translations', 'Deep analytics', 'Bridge and automations', 'High backup capacity'],
   },
   {
@@ -46,7 +48,7 @@ export const PRICING_PLANS = [
     translationLimit: null,
     backupLimit: null,
     popular: false,
-    patreonUrl: process.env.NEXT_PUBLIC_PATREON_PRO_URL || process.env.NEXT_PUBLIC_PATREON_URL || 'https://www.patreon.com/',
+    patreonUrl: process.env.NEXT_PUBLIC_PATREON_PRO_URL || process.env.NEXT_PUBLIC_PATREON_URL || PATREON_MEMBERSHIP_URL,
     features: ['Everything in Growth', 'Unlimited translations', 'Highest operational limits', 'Branding options', 'Priority support'],
   },
 ];
@@ -54,4 +56,3 @@ export const PRICING_PLANS = [
 export function getPlanById(planId?: string) {
   return PRICING_PLANS.find((p) => p.id === planId) || PRICING_PLANS[0];
 }
-
