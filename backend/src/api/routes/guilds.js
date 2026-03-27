@@ -319,19 +319,14 @@ router.get('/:guildId/channels', async (req, res) => {
     }
 
     const channels = guild.channels.cache
-      .filter(c => c.isTextBased() || c.type === ChannelType.GuildCategory)
+      .filter(c => c.isTextBased() && c.type !== ChannelType.GuildCategory)
       .map(c => ({
         id: c.id,
         name: c.name,
         type: c.type,
         parentId: c.parentId
       }))
-      .sort((a, b) => {
-        // Sort Categories first, then channels
-        if (a.type === ChannelType.GuildCategory && b.type !== ChannelType.GuildCategory) return -1;
-        if (a.type !== ChannelType.GuildCategory && b.type === ChannelType.GuildCategory) return 1;
-        return a.name.localeCompare(b.name);
-      });
+      .sort((a, b) => a.name.localeCompare(b.name));
 
     res.json(channels);
   } catch (error) {

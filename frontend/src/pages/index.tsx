@@ -36,6 +36,26 @@ const DiscordIcon = ({ className }: { className?: string }) => (
   </svg>
 );
 
+const getUserAvatarSrc = (user: any) => {
+  if (!user) return 'https://cdn.discordapp.com/embed/avatars/0.png';
+
+  if (typeof user.avatar === 'string') {
+    if (user.avatar.startsWith('http')) {
+      return user.avatar;
+    }
+
+    if (user.id) {
+      return `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png`;
+    }
+  }
+
+  if (typeof user.avatarUrl === 'string' && user.avatarUrl.startsWith('http')) {
+    return user.avatarUrl;
+  }
+
+  return 'https://cdn.discordapp.com/embed/avatars/0.png';
+};
+
 export default function Home() {
   const [mounted, setMounted] = useState(false);
   const [user, setUser] = useState<any>(null);
@@ -140,9 +160,7 @@ export default function Home() {
                   {user ? (
                     <Link href="/dashboard" className="hidden sm:block">
                       <img 
-                        src={user.avatar 
-                          ? `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png` 
-                          : `https://cdn.discordapp.com/embed/avatars/0.png`} 
+                        src={getUserAvatarSrc(user)} 
                         alt={user.username} 
                         className="w-8 h-8 rounded-full border border-white/10 hover:border-white/30 transition-all"
                         onError={(e) => {

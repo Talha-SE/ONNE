@@ -275,7 +275,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
       <motion.aside
         initial={false}
         animate={{
-          width: isMobile ? '280px' : (collapsed ? '80px' : '280px'),
+          width: isMobile ? '280px' : (collapsed ? '88px' : '280px'),
           x: isMobile ? (sidebarOpen ? 0 : -280) : 0,
         }}
         transition={{ 
@@ -296,8 +296,8 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
         )}
         <div className="flex flex-col h-full">
           {/* Logo Section */}
-          <div className="flex items-center justify-between h-20 px-6">
-            <Link href="/" className="flex items-center space-x-4 overflow-hidden group">
+          <div className={`flex items-center h-20 ${collapsed && !isMobile ? 'justify-center px-3' : 'justify-between px-6'}`}>
+            <Link href="/" className={`flex items-center overflow-hidden group min-w-0 ${collapsed && !isMobile ? 'justify-center' : 'space-x-4'}`}>
                   <div className="relative flex-shrink-0 transition-transform duration-300 group-hover:scale-110">
                     <img src="/ONNElogo.png" alt="ONNE" className="relative w-12 h-12 md:w-14 md:h-14 object-contain scale-110" />
                   </div>
@@ -305,9 +305,10 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                   <AnimatePresence>
                     {(!collapsed || isMobile) && (
                       <motion.span
-                        initial={{ opacity: 0, x: -10 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        exit={{ opacity: 0, x: -10 }}
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.18 }}
                         className="notranslate text-xl md:text-3xl font-black tracking-tight bg-gradient-to-r from-blue-300 via-blue-400 to-blue-500 bg-clip-text text-transparent whitespace-nowrap"
                       >
                         ONNE
@@ -538,7 +539,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
       {/* Main Content Area */}
       <div
         className={`transition-all duration-300 ${
-          collapsed ? 'lg:ml-20' : 'lg:ml-[280px]'
+          collapsed ? 'lg:ml-[88px]' : 'lg:ml-[280px]'
         }`}
       >
         <LanguageBanner />

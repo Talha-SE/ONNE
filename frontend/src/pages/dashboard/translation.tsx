@@ -156,7 +156,7 @@ export default function AITranslation() {
       
       setSettings(normalizedSettings);
       setInitialSettings(normalizedSettings);
-      setChannels(channelsData);
+      setChannels((channelsData || []).filter((channel: any) => channel.type !== 4));
     } catch (error) {
       console.error('Error loading translation data:', error);
       toast.error('Failed to load translation settings');
