@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import Head from 'next/head';
 import DashboardLayout from '@/components/DashboardLayout';
 import LoadingScreen from '@/components/LoadingScreen';
+import FeatureGateOverlay from '@/components/FeatureGateOverlay';
 import { 
   Trophy, 
   Settings, 
@@ -22,6 +23,7 @@ import {
   fetchGuildRoles 
 } from '@/utils/api';
 import toast from 'react-hot-toast';
+import { useFeatureGate } from '@/hooks/useFeatureGate';
 
 const TabButton = ({ id, label, icon: Icon, activeTab, setActiveTab }: any) => (
   <button
@@ -127,8 +129,10 @@ const TEXTURES = [
 ];
 
 export default function Levels() {
+  const selectedGuildId = typeof window !== 'undefined' ? localStorage.getItem('onne_selected_guild') : null;
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [trialLoading, setTrialLoading] = useState(false);
   const [activeTab, setActiveTab] = useState<'leaderboard' | 'settings' | 'rankcard'>('rankcard');
   
   // Data States
@@ -145,10 +149,16 @@ export default function Levels() {
   }, [roles]);
 
   const [pagination, setPagination] = useState({ page: 1, pages: 1, total: 0 });
+  const { loading: gateLoading, access, startTrial, refresh: refreshGate } = useFeatureGate('levels', selectedGuildId);
+  const isLocked = !!access && !access.allowed;
 
   const loadData = async () => {
     const savedGuildId = localStorage.getItem('onne_selected_guild');
     if (!savedGuildId) return;
+    if (access && !access.allowed) {
+      setLoading(false);
+      return;
+    }
 
     try {
       setLoading(true);
@@ -169,8 +179,10 @@ export default function Levels() {
       setPagination(leaderboardData.pagination || { page: 1, pages: 1, total: 0 });
       setChannels(channelsData);
       setRoles(rolesData);
-    } catch (error) {
-      console.error('Error loading level data:', error);
+    } catch (error: any) {
+      if (error?.response?.data?.code !== 'FEATURE_LOCKED') {
+        console.error('Error loading level data:', error);
+      }
     } finally {
       setLoading(false);
     }
@@ -178,7 +190,23 @@ export default function Levels() {
 
   useEffect(() => {
     loadData();
-  }, []);
+  }, [access?.allowed]);
+
+  const handleStartTrial = async () => {
+    const guildId = localStorage.getItem('onne_selected_guild');
+    if (!guildId) return;
+    setTrialLoading(true);
+    try {
+      await startTrial();
+      await refreshGate();
+      await loadData();
+      toast.success('1-day trial started');
+    } catch (error: any) {
+      toast.error(error?.response?.data?.error || 'Could not start trial');
+    } finally {
+      setTrialLoading(false);
+    }
+  };
 
   const handleSaveSettings = async () => {
     const savedGuildId = localStorage.getItem('onne_selected_guild');
@@ -196,7 +224,7 @@ export default function Levels() {
     }
   };
 
-  if (loading && !settings) return <LoadingScreen />;
+  if ((loading && !settings) || gateLoading) return <LoadingScreen />;
 
   return (
     <DashboardLayout>
@@ -204,7 +232,8 @@ export default function Levels() {
         <title>Leveling | ONNE Dashboard</title>
       </Head>
 
-      <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-8">
+      <div className="relative max-w-7xl mx-auto">
+      <div className={`p-4 sm:p-6 lg:p-8 space-y-8 relative ${isLocked ? 'pointer-events-none select-none opacity-90' : ''}`}>
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
@@ -862,6 +891,18 @@ export default function Levels() {
             )}
           </motion.div>
         </AnimatePresence>
+      </div>
+      <FeatureGateOverlay
+        open={!!selectedGuildId && !!isLocked}
+        featureTitle="XP Levels"
+        requiredPlan={access?.requiredPlan}
+        allowedPlans={access?.allowedPlans}
+        trialStatus={access?.trialStatus}
+        trialExpiresAt={access?.trialExpiresAt}
+        pricingPath={access?.pricingPath || '/pricing'}
+        onStartTrial={handleStartTrial}
+        trialLoading={trialLoading}
+      />
       </div>
     </DashboardLayout>
   );

@@ -152,6 +152,24 @@ export const fetchAdminServers = async () => {
   return response.data;
 };
 
+export const fetchAdminPricingServers = async () => {
+  const response = await api.get('/api/admin/plans/servers');
+  return response.data;
+};
+
+export const updateAdminServerPlan = async (
+  guildId: string,
+  payload: { plan: 'free' | 'starter' | 'growth' | 'pro'; status?: string; provider?: string; overrideReason?: string; patreonMemberId?: string }
+) => {
+  const response = await api.patch(`/api/admin/plans/${guildId}`, payload);
+  return response.data;
+};
+
+export const resetAdminFeatureTrial = async (guildId: string, featureKey: string) => {
+  const response = await api.patch(`/api/admin/plans/${guildId}/trials`, { featureKey });
+  return response.data;
+};
+
 export const fetchAdminUsers = async () => {
   const response = await api.get('/api/admin/users');
   return response.data;
@@ -265,6 +283,17 @@ export const executeMaintenance = async (guildId: string, action: string, items:
   return response.data;
 };
 
+// Cleanup
+export const fetchCleanupSettings = async (guildId: string) => {
+  const response = await api.get(`/api/cleanup/${guildId}`);
+  return response.data;
+};
+
+export const updateCleanupSettings = async (guildId: string, settings: any) => {
+  const response = await api.post(`/api/cleanup/${guildId}`, settings);
+  return response.data;
+};
+
 // Translation
 export const fetchTranslationSettings = async (guildId: string) => {
   const response = await api.get(`/api/translation/${guildId}`);
@@ -351,6 +380,11 @@ export const getGuildBackups = async (guildId: string) => {
   return response.data;
 };
 
+export const getBackupLimits = async (guildId: string) => {
+  const response = await api.get(`/api/backups/${guildId}/limits`);
+  return response.data;
+};
+
 export const createBackup = async (guildId: string, name: string) => {
   const response = await api.post(`/api/backups/${guildId}`, { name });
   return response.data;
@@ -373,6 +407,80 @@ export const getBackupSchedule = async (guildId: string) => {
 
 export const updateBackupSchedule = async (guildId: string, settings: any) => {
   const response = await api.post(`/api/backups/${guildId}/schedule`, settings);
+  return response.data;
+};
+
+// Bridge
+export const fetchBridgeOptions = async () => {
+  const response = await api.get('/api/bridge/options');
+  return response.data;
+};
+
+export const fetchBridgeProfile = async (guildId: string) => {
+  const response = await api.get(`/api/bridge/profile/${guildId}`);
+  return response.data;
+};
+
+export const fetchBridgeState = async (guildId: string) => {
+  const response = await api.get(`/api/bridge/state/${guildId}`);
+  return response.data;
+};
+
+export const bridgeOptIn = async (
+  guildId: string,
+  data: {
+    category: string;
+    audienceSize: string;
+    safetySettings?: { minAccountAgeDays?: number; requireVerifiedPhone?: boolean };
+    timezone?: string;
+    tags?: string[];
+  }
+) => {
+  const response = await api.post('/api/bridge/opt-in', { guildId, ...data });
+  return response.data;
+};
+
+export const fetchBridgeEvents = async (guildId: string, category?: string) => {
+  const response = await api.get('/api/bridge/events', { params: { guildId, category } });
+  return response.data;
+};
+
+export const fetchBridgeMatches = async (guildId: string, category?: string) => {
+  const response = await api.get('/api/bridge/matches', { params: { guildId, category } });
+  return response.data;
+};
+
+export const createBridgeEvent = async (
+  guildId: string,
+  payload: {
+    title: string;
+    description: string;
+    category: string;
+    startTime: string | Date;
+    durationMinutes: number;
+    maxParticipants: number;
+    settings?: { createBridgeChannel?: boolean; isPublic?: boolean };
+  }
+) => {
+  const response = await api.post('/api/bridge/events', { guildId, ...payload });
+  return response.data;
+};
+
+export const joinBridgeEvent = async (guildId: string, eventId: string) => {
+  const response = await api.post(`/api/bridge/events/${eventId}/join`, { guildId });
+  return response.data;
+};
+
+// Entitlements
+export const fetchEntitlements = async (guildId: string, featureKey?: string) => {
+  const response = await api.get(`/api/entitlements/${guildId}`, {
+    params: featureKey ? { feature: featureKey } : undefined,
+  });
+  return response.data;
+};
+
+export const startFeatureTrial = async (guildId: string, featureKey: string) => {
+  const response = await api.post(`/api/entitlements/${guildId}/trial/start`, { featureKey });
   return response.data;
 };
 

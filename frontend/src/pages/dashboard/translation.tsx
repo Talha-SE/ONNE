@@ -18,6 +18,7 @@ import {
 import { motion, AnimatePresence } from 'framer-motion';
 import { fetchGuildChannels, fetchTranslationSettings, updateTranslationSettings } from '@/utils/api';
 import { toast } from 'react-hot-toast';
+import Link from 'next/link';
 
 interface CustomSelectProps {
   label?: string;
@@ -109,6 +110,12 @@ export default function AITranslation() {
   const [initialSettings, setInitialSettings] = useState<any>(null);
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
   const [customLang, setCustomLang] = useState('');
+  const [meta, setMeta] = useState<{
+    plan?: string;
+    usage?: { translationMonthlyUsed?: number; translationRemaining?: number | null };
+    limits?: { translationMonthlyLimit?: number | null };
+    pricingPath?: string;
+  } | null>(null);
 
   const hasChanges = initialSettings && (
     settings.enabled !== initialSettings.enabled ||
@@ -156,6 +163,7 @@ export default function AITranslation() {
       
       setSettings(normalizedSettings);
       setInitialSettings(normalizedSettings);
+      setMeta(settingsData._meta || null);
       setChannels((channelsData || []).filter((channel: any) => channel.type !== 4));
     } catch (error) {
       console.error('Error loading translation data:', error);
@@ -238,6 +246,26 @@ export default function AITranslation() {
       </Head>
 
       <div className="p-3 sm:p-6 lg:p-8 max-w-6xl mx-auto space-y-4 sm:space-y-8 pb-24 sm:pb-8">
+        {meta && (
+          <div className="rounded-2xl border border-indigo-200/40 dark:border-indigo-500/20 bg-indigo-50 dark:bg-indigo-500/10 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div className="text-sm text-indigo-700 dark:text-indigo-200 font-medium">
+              Plan: <strong className="uppercase">{meta.plan || 'free'}</strong> | Translation usage:{' '}
+              <strong>
+                {meta.usage?.translationMonthlyUsed ?? 0}
+                {meta.limits?.translationMonthlyLimit == null ? ' / unlimited' : ` / ${meta.limits.translationMonthlyLimit}`}
+              </strong>
+            </div>
+            {meta.limits?.translationMonthlyLimit != null && (meta.usage?.translationRemaining ?? 0) <= 0 && (
+              <Link
+                href={meta.pricingPath || '/pricing'}
+                className="inline-flex items-center justify-center px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-bold hover:bg-indigo-700 transition-colors"
+              >
+                Upgrade Plan
+              </Link>
+            )}
+          </div>
+        )}
+
         {/* Header & Main Actions */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6">
           <motion.div 

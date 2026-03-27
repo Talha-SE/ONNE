@@ -149,12 +149,12 @@ export default function Home() {
                   </span>
                 </Link>
                 
-                <div className="hidden lg:flex items-center space-x-10 text-[13px] font-bold uppercase tracking-widest text-gray-500">
+                <div className="hidden lg:flex items-center space-x-10 text-[13px] font-bold uppercase tracking-widest text-gray-300">
                   <Link href="/commands" className="hover:text-blue-400 transition-all duration-300 hover:scale-105">Commands</Link>
+                  <Link href="/pricing" className="hover:text-blue-400 transition-all duration-300 hover:scale-105">Pricing</Link>
+                  <Link href="/compare" className="hover:text-blue-400 transition-all duration-300 hover:scale-105">Compare</Link>
                   <a href="#features" className="hover:text-blue-400 transition-all duration-300 hover:scale-105">Features</a>
-                  <a href="#ai" className="hover:text-blue-400 transition-all duration-300 hover:scale-105">AI Moderation</a>
-                  <a href="#stats" className="hover:text-blue-400 transition-all duration-300 hover:scale-105">Analytics</a>
-                </div>
+</div>
 
                 <div className="flex items-center space-x-3 sm:space-x-6">
                   {user ? (
@@ -583,6 +583,28 @@ export default function Home() {
                     </div>
                   </div>
                 </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Pricing Teaser */}
+        <section className="py-20 px-4 sm:px-6 lg:px-8">
+          <div className="max-w-5xl mx-auto rounded-3xl border border-white/10 bg-white/[0.03] p-8 sm:p-12 backdrop-blur-sm">
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+              <div>
+                <h3 className="text-3xl sm:text-4xl font-black text-white mb-3">Simple Pricing, Better Value</h3>
+                <p className="text-gray-400 max-w-2xl">
+                  ONNE is built to stay affordable while giving you powerful moderation, translation, backups, and analytics in one stack.
+                </p>
+              </div>
+              <div className="flex flex-col sm:flex-row gap-3">
+                <Link href="/pricing" className="px-6 py-3 rounded-full bg-blue-600 text-white font-bold text-sm hover:bg-blue-500 transition-colors text-center">
+                  View Pricing
+                </Link>
+                <Link href="/compare" className="px-6 py-3 rounded-full border border-white/20 text-white font-bold text-sm hover:bg-white/10 transition-colors text-center">
+                  Compare Bots
+                </Link>
               </div>
             </div>
           </div>

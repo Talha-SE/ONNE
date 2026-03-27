@@ -4,6 +4,7 @@ import { useRouter } from 'next/router';
 import DashboardLayout from '@/components/DashboardLayout';
 import StatsCard from '@/components/StatsCard';
 import LoadingScreen from '@/components/LoadingScreen';
+import FeatureGateOverlay from '@/components/FeatureGateOverlay';
 import { 
   Cake, 
   PartyPopper,
@@ -37,6 +38,7 @@ import {
   sendBirthdayCollection
 } from '@/utils/api';
 import { toast } from 'react-hot-toast';
+import { useFeatureGate } from '@/hooks/useFeatureGate';
 
 interface CustomSelectProps {
   label?: string;
@@ -139,6 +141,9 @@ export default function Birthdays() {
 
   const [birthdays, setBirthdays] = useState<any[]>([]);
   const [upcomingBirthdays, setUpcomingBirthdays] = useState<any[]>([]);
+  const [trialLoading, setTrialLoading] = useState(false);
+  const { loading: gateLoading, access, startTrial, refresh: refreshGate } = useFeatureGate('birthdays', selectedGuildId);
+  const isLocked = !!access && !access.allowed;
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -178,13 +183,31 @@ export default function Birthdays() {
       setRoles(rolesData || []);
       setBirthdays(birthdaysData || []);
       setUpcomingBirthdays(upcomingData || []);
-    } catch (error) {
+    } catch (error: any) {
+      if (error?.response?.data?.code === 'FEATURE_LOCKED') {
+        return;
+      }
       console.error('Failed to load birthday data:', error);
       toast.error('Failed to load birthday data');
     } finally {
       setLoading(false);
     }
   }, []);
+
+  const handleStartTrial = async () => {
+    if (!selectedGuildId) return;
+    setTrialLoading(true);
+    try {
+      await startTrial();
+      await refreshGate();
+      await loadData(selectedGuildId);
+      toast.success('1-day trial started');
+    } catch (error: any) {
+      toast.error(error?.response?.data?.error || 'Could not start trial');
+    } finally {
+      setTrialLoading(false);
+    }
+  };
 
   useEffect(() => {
     const savedGuildId = localStorage.getItem('onne_selected_guild');
@@ -339,7 +362,11 @@ export default function Birthdays() {
         <title>Birthdays - ONNE</title>
       </Head>
 
-      <div className="space-y-6">
+      <div className="relative">
+      {gateLoading ? (
+        <LoadingScreen message="Checking feature access..." />
+      ) : (
+      <div className={`space-y-6 relative ${isLocked ? 'pointer-events-none select-none opacity-90' : ''}`}>
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <h1 className="text-3xl font-bold mb-2 dark:text-white flex items-center gap-3">
@@ -802,6 +829,20 @@ export default function Birthdays() {
             </motion.div>
           )}
         </AnimatePresence>
+      </div>
+      )}
+
+      <FeatureGateOverlay
+        open={!!selectedGuildId && !!isLocked}
+        featureTitle="Birthdays"
+        requiredPlan={access?.requiredPlan}
+        allowedPlans={access?.allowedPlans}
+        trialStatus={access?.trialStatus}
+        trialExpiresAt={access?.trialExpiresAt}
+        pricingPath={access?.pricingPath || '/pricing'}
+        onStartTrial={handleStartTrial}
+        trialLoading={trialLoading}
+      />
       </div>
 
       {/* Add Birthday Modal */}

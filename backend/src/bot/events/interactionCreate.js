@@ -6,6 +6,7 @@ import { RoleRule } from '../../models/RoleRule.js';
 import { TicketPanel } from '../../models/TicketPanel.js';
 import { Ticket } from '../../models/Ticket.js';
 import { LocalizationService } from '../../services/LocalizationService.js';
+import { getFeatureAccess } from '../../services/planService.js';
 
 export const name = Events.InteractionCreate;
 
@@ -23,6 +24,16 @@ export async function execute(interaction) {
   if (interaction.isButton()) {
     // 0. Birthday Set Button
     if (interaction.customId === 'birthday_set_btn') {
+      const birthdaySettings = await GuildSettings.findOne({ guildId: interaction.guildId });
+      const birthdayAccess = getFeatureAccess(birthdaySettings || {}, 'birthdays');
+      if (!birthdayAccess.allowed) {
+        await interaction.reply({
+          content: `Birthday feature is locked for this server plan. Required plan: **${birthdayAccess.requiredPlan.toUpperCase()}**.`,
+          ephemeral: true
+        });
+        return;
+      }
+
       const modal = new ModalBuilder()
         .setCustomId('birthday_modal_set')
         .setTitle(LocalizationService.get('birthday_modal_title', lang));
@@ -297,6 +308,16 @@ export async function execute(interaction) {
   if (interaction.isModalSubmit()) {
     // Birthday Modal
     if (interaction.customId === 'birthday_modal_set') {
+      const birthdaySettings = await GuildSettings.findOne({ guildId: interaction.guildId });
+      const birthdayAccess = getFeatureAccess(birthdaySettings || {}, 'birthdays');
+      if (!birthdayAccess.allowed) {
+        await interaction.reply({
+          content: `Birthday feature is locked for this server plan. Required plan: **${birthdayAccess.requiredPlan.toUpperCase()}**.`,
+          ephemeral: true
+        });
+        return;
+      }
+
       const dateStr = interaction.fields.getTextInputValue('birthday_date');
       const date = new Date(dateStr);
 

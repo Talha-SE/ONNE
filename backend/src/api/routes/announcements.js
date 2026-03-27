@@ -2,11 +2,15 @@ import { Router } from 'express';
 import { ScheduledAnnouncement } from '../../models/ScheduledAnnouncement.js';
 import { getClient } from '../../bot/index.js';
 import { AnnouncementService } from '../../services/AnnouncementService.js';
+import { authenticateToken } from '../middleware/auth.js';
+import { ensureGuildManagerAccess } from '../middleware/guildAccess.js';
+import { requireFeature } from '../middleware/featureAccess.js';
 
 const router = Router();
+const gate = [authenticateToken, ensureGuildManagerAccess({ source: 'params', key: 'guildId' }), requireFeature('announcements')];
 
 // Get announcements for a guild
-router.get('/:guildId', async (req, res) => {
+router.get('/:guildId', ...gate, async (req, res) => {
   try {
     const { guildId } = req.params;
     const announcements = await ScheduledAnnouncement.find({ guildId })
@@ -20,7 +24,7 @@ router.get('/:guildId', async (req, res) => {
 });
 
 // Create/Schedule announcement
-router.post('/:guildId', async (req, res) => {
+router.post('/:guildId', ...gate, async (req, res) => {
   try {
     const { guildId } = req.params;
     const { 
@@ -77,7 +81,7 @@ router.post('/:guildId', async (req, res) => {
 });
 
 // Delete announcement
-router.delete('/:guildId/:id', async (req, res) => {
+router.delete('/:guildId/:id', ...gate, async (req, res) => {
     try {
         const { guildId, id } = req.params;
         const result = await ScheduledAnnouncement.findOneAndDelete({ _id: id, guildId });
@@ -94,7 +98,7 @@ router.delete('/:guildId/:id', async (req, res) => {
 });
 
 // Get engagement stats
-router.get('/:guildId/stats', async (req, res) => {
+router.get('/:guildId/stats', ...gate, async (req, res) => {
     try {
         const { guildId } = req.params;
         const stats = await ScheduledAnnouncement.aggregate([

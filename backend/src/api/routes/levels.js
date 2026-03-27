@@ -2,11 +2,15 @@ import { Router } from 'express';
 import { GuildSettings } from '../../models/GuildSettings.js';
 import { UserActivity } from '../../models/UserActivity.js';
 import { getClient } from '../../bot/index.js';
+import { authenticateToken } from '../middleware/auth.js';
+import { ensureGuildManagerAccess } from '../middleware/guildAccess.js';
+import { requireFeature } from '../middleware/featureAccess.js';
 
 const router = Router();
+const gate = [authenticateToken, ensureGuildManagerAccess({ source: 'params', key: 'guildId' }), requireFeature('levels')];
 
 // Get leveling settings
-router.get('/:guildId/settings', async (req, res) => {
+router.get('/:guildId/settings', ...gate, async (req, res) => {
   try {
     const { guildId } = req.params;
     let settings = await GuildSettings.findOne({ guildId });
@@ -38,7 +42,7 @@ router.get('/:guildId/settings', async (req, res) => {
 });
 
 // Update leveling settings
-router.post('/:guildId/settings', async (req, res) => {
+router.post('/:guildId/settings', ...gate, async (req, res) => {
   try {
     const { guildId } = req.params;
     const updates = req.body;
@@ -62,7 +66,7 @@ router.post('/:guildId/settings', async (req, res) => {
 });
 
 // Get leaderboard
-router.get('/:guildId/leaderboard', async (req, res) => {
+router.get('/:guildId/leaderboard', ...gate, async (req, res) => {
   try {
     const { guildId } = req.params;
     const { limit = 100, page = 1 } = req.query;

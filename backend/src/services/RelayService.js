@@ -3,60 +3,88 @@ import BridgeEvent from '../models/BridgeEvent.js';
 import BridgeProfile from '../models/BridgeProfile.js';
 
 class RelayService {
+  constructor() {
+    this.relayCooldownMs = 750;
+    this.lastRelayByUserChannel = new Map();
+  }
+
+  isRateLimited(message) {
+    const key = `${message.channel.id}:${message.author.id}`;
+    const now = Date.now();
+    const last = this.lastRelayByUserChannel.get(key) || 0;
+    if ((now - last) < this.relayCooldownMs) return true;
+    this.lastRelayByUserChannel.set(key, now);
+    return false;
+  }
+
   async handleMessage(message) {
-    // Ignore bots and webhooks
     if (message.author.bot || message.webhookId) return;
+    if (this.isRateLimited(message)) return;
 
     try {
-      // Find if this channel is part of an active bridge event
       const event = await BridgeEvent.findOne({
+        status: 'active',
         'participatingGuilds.bridgeChannelId': message.channel.id,
-        status: 'active'
       });
-
       if (!event) return;
 
-      // --- Safety Checks ---
       const hostProfile = await BridgeProfile.findOne({ guildId: event.hostGuildId });
       if (hostProfile?.safetySettings?.minAccountAgeDays) {
-        const accountAgeDays = (Date.now() - message.author.createdTimestamp) / (1000 * 60 * 60 * 24);
-        if (accountAgeDays < hostProfile.safetySettings.minAccountAgeDays) {
-            // Silently ignore or maybe react? Silent is better for anti-raid.
-            return;
+        const ageDays = (Date.now() - message.author.createdTimestamp) / (1000 * 60 * 60 * 24);
+        if (ageDays < hostProfile.safetySettings.minAccountAgeDays) return;
+      }
+
+      const contentParts = [];
+      if (message.content?.trim()) contentParts.push(message.content.trim());
+      if (message.attachments?.size) {
+        const attachmentLinks = Array.from(message.attachments.values())
+          .slice(0, 4)
+          .map((a) => a.url);
+        if (attachmentLinks.length) {
+          contentParts.push(attachmentLinks.join('\n'));
         }
       }
 
-      // --- Analytics ---
-      // Increment message count (fire and forget update)
-      BridgeEvent.updateOne({ _id: event._id }, { $inc: { 'stats.messageCount': 1 } }).exec();
+      const finalContent = contentParts.join('\n').trim().slice(0, 1900);
+      if (!finalContent) return;
 
-      // Prepare payload
       const username = `${message.author.username} (${message.guild.name})`;
       const avatarURL = message.author.displayAvatarURL();
-      const content = message.content;
-      
-      // Filter out the current guild to avoid echoing
-      const targets = event.participatingGuilds.filter(p => p.bridgeChannelId !== message.channel.id);
+      const targets = event.participatingGuilds.filter((p) => p.bridgeChannelId !== message.channel.id);
 
-      // Relay to all other guilds
+      let successCount = 0;
+      let failureCount = 0;
+
       for (const target of targets) {
-        if (target.webhookId && target.webhookToken) {
-          try {
-            const webhookClient = new WebhookClient({ id: target.webhookId, token: target.webhookToken });
-            
-            await webhookClient.send({
-              content: content,
-              username: username,
-              avatarURL: avatarURL,
-              allowedMentions: { parse: [] } // Disable pings for safety
-            });
-          } catch (err) {
-            console.error(`Failed to relay message to guild ${target.guildId}:`, err);
-          }
+        if (!target.webhookId || !target.webhookToken) continue;
+
+        try {
+          const webhookClient = new WebhookClient({ id: target.webhookId, token: target.webhookToken });
+          await webhookClient.send({
+            content: finalContent,
+            username,
+            avatarURL,
+            allowedMentions: { parse: [] },
+          });
+          successCount += 1;
+        } catch (err) {
+          failureCount += 1;
+          console.error(`Bridge relay failed for guild ${target.guildId}:`, err.message);
         }
       }
+
+      await BridgeEvent.updateOne(
+        { _id: event._id },
+        {
+          $inc: {
+            'stats.messageCount': 1,
+            'stats.relaySuccessCount': successCount,
+            'stats.relayFailureCount': failureCount,
+          },
+        }
+      );
     } catch (error) {
-      console.error('Relay Error:', error);
+      console.error('Bridge relay error:', error);
     }
   }
 }

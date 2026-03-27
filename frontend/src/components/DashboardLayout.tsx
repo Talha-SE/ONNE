@@ -1,4 +1,4 @@
-import { ReactNode, useState, useEffect } from 'react';
+import { ReactNode, useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { 
@@ -28,7 +28,8 @@ import {
   Ticket,
   Trophy,
   Archive, // Changed from HardDrive to Archive as it's more standard for backups, or Database
-  Globe
+  Globe,
+  Trash2
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import LanguageBanner from './LanguageBanner';
@@ -61,6 +62,7 @@ const navigationGroups = [
     title: 'Utilities',
     items: [
       { name: 'AI Translation', href: '/dashboard/translation', icon: Languages },
+      { name: 'Message Cleanup', href: '/dashboard/cleanup', icon: Trash2 },
       { name: 'Announcements', href: '/dashboard/announcements', icon: Megaphone },
       { name: 'Polls', href: '/dashboard/polls', icon: BarChart2 },
     ]
@@ -87,6 +89,27 @@ const navigationGroups = [
   }
 ];
 
+const navAccentByHref: Record<string, string> = {
+  '/dashboard': 'from-blue-500 to-indigo-600',
+  '/dashboard/analytics': 'from-sky-500 to-cyan-500',
+  '/dashboard/moderation': 'from-red-500 to-orange-500',
+  '/dashboard/welcome': 'from-violet-500 to-purple-500',
+  '/dashboard/roles': 'from-emerald-500 to-teal-500',
+  '/dashboard/tickets': 'from-amber-500 to-orange-500',
+  '/dashboard/maintenance': 'from-fuchsia-500 to-pink-500',
+  '/dashboard/members': 'from-cyan-500 to-blue-600',
+  '/dashboard/backups': 'from-indigo-500 to-blue-700',
+  '/dashboard/translation': 'from-blue-500 to-cyan-500',
+  '/dashboard/cleanup': 'from-rose-500 to-orange-500',
+  '/dashboard/announcements': 'from-purple-500 to-fuchsia-500',
+  '/dashboard/polls': 'from-lime-500 to-emerald-500',
+  '/dashboard/levels': 'from-yellow-500 to-orange-500',
+  '/dashboard/birthdays': 'from-pink-500 to-rose-500',
+  '/dashboard/bridge': 'from-cyan-500 to-indigo-500',
+  '/dashboard/feedback': 'from-blue-500 to-violet-500',
+  '/dashboard/settings': 'from-slate-500 to-gray-700',
+};
+
 export default function DashboardLayout({ children }: DashboardLayoutProps) {
   const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -99,6 +122,30 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
   const [isMobile, setIsMobile] = useState(false);
   const [serverDropdownOpen, setServerDropdownOpen] = useState(false);
   const [serverSearchQuery, setServerSearchQuery] = useState('');
+  const [currentPlan, setCurrentPlan] = useState('Free');
+  const sidebarScrollRef = useRef<HTMLDivElement | null>(null);
+
+  const getSidebarScrollKey = (guildId?: string | null) => `dashboard:sidebarScroll:${guildId || 'global'}`;
+
+  const persistSidebarScroll = (guildId?: string | null) => {
+    if (typeof window === 'undefined') return;
+    const container = sidebarScrollRef.current;
+    if (!container) return;
+    sessionStorage.setItem(getSidebarScrollKey(guildId ?? selectedGuildId), String(container.scrollTop || 0));
+  };
+
+  const restoreSidebarScroll = (guildId?: string | null) => {
+    if (typeof window === 'undefined') return;
+    const container = sidebarScrollRef.current;
+    if (!container) return;
+    const raw = sessionStorage.getItem(getSidebarScrollKey(guildId ?? selectedGuildId));
+    const saved = raw ? Number(raw) : 0;
+    if (!Number.isFinite(saved) || saved < 0) return;
+    requestAnimationFrame(() => {
+      if (!sidebarScrollRef.current) return;
+      sidebarScrollRef.current.scrollTop = saved;
+    });
+  };
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -126,6 +173,11 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
     if (userData) {
       setUser(JSON.parse(userData));
     }
+
+    const savedCollapsed = localStorage.getItem('dashboard:sidebarCollapsed');
+    if (savedCollapsed === '1') {
+      setCollapsed(true);
+    }
     
     // Load selected guild from localStorage
     const savedGuildId = localStorage.getItem('onne_selected_guild');
@@ -135,6 +187,35 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
     
     fetchGuilds();
   }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    localStorage.setItem('dashboard:sidebarCollapsed', collapsed ? '1' : '0');
+  }, [collapsed]);
+
+  useEffect(() => {
+    const loadPlan = async () => {
+      if (!selectedGuildId) return;
+      try {
+        const token = localStorage.getItem('onne_token');
+        const apiUrl = process.env.NEXT_PUBLIC_API_URL;
+        if (!token || !apiUrl) return;
+
+        const response = await fetch(`${apiUrl}/api/backups/${selectedGuildId}/limits`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          setCurrentPlan(String(data?.plan || 'free').replace(/^\w/, (c) => c.toUpperCase()));
+        }
+      } catch (error) {
+        console.error('Failed to load current plan', error);
+      }
+    };
+
+    loadPlan();
+  }, [selectedGuildId]);
 
   const fetchGuilds = async () => {
     try {
@@ -171,11 +252,30 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
   };
 
   const selectGuild = (guildId: string) => {
+    persistSidebarScroll(selectedGuildId);
     setSelectedGuildId(guildId);
     localStorage.setItem('onne_selected_guild', guildId);
     window.dispatchEvent(new CustomEvent('guildChanged', { detail: { guildId } }));
-    router.reload(); // Force full page reload to refresh dashboard data
+    restoreSidebarScroll(guildId);
   };
+
+  useEffect(() => {
+    const handleRouteStart = () => persistSidebarScroll(selectedGuildId);
+    const handleRouteDone = () => restoreSidebarScroll(selectedGuildId);
+
+    router.events.on('routeChangeStart', handleRouteStart);
+    router.events.on('routeChangeComplete', handleRouteDone);
+
+    return () => {
+      handleRouteStart();
+      router.events.off('routeChangeStart', handleRouteStart);
+      router.events.off('routeChangeComplete', handleRouteDone);
+    };
+  }, [router.events, selectedGuildId]);
+
+  useEffect(() => {
+    restoreSidebarScroll(selectedGuildId);
+  }, [selectedGuildId, collapsed, isMobile]);
 
   const handleAddBot = () => {
     const clientId = '1469661728190234736';
@@ -375,7 +475,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                           {(guilds.find(g => g.id === selectedGuildId) || guilds[0])?.name || 'Select Server'}
                         </p>
                         <p className="text-[10px] text-gray-500 font-medium truncate">
-                           Free Plan
+                           {currentPlan} Plan
                         </p>
                       </div>
                     )}
@@ -468,7 +568,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
               )}
             </div>
 
-            <div className="flex-1 overflow-y-auto overflow-x-hidden custom-scrollbar py-2">
+            <div ref={sidebarScrollRef} className="flex-1 overflow-y-auto overflow-x-hidden custom-scrollbar py-2">
             
             {/* Navigation Groups */}
 
@@ -486,20 +586,36 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                     <div className="space-y-0.5">
                       {group.items.map((item) => {
                         const isActive = router.pathname === item.href;
+                        const accent = navAccentByHref[item.href] || 'from-blue-500 to-indigo-600';
                         return (
                           <Link
                             key={item.name}
                             href={item.href}
-                            className={`group relative flex items-center px-3 py-2.5 rounded-xl transition-all duration-200 ${
+                            scroll={false}
+                            className={`group relative flex items-center px-3 py-2.5 rounded-xl transition-all duration-300 overflow-hidden ${
                               isActive
-                                ? 'bg-primary/10 text-primary font-bold'
-                                : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
+                                ? 'text-primary font-bold shadow-sm'
+                                : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground hover:translate-x-0.5'
                             } ${(collapsed && !isMobile) ? 'justify-center' : ''}`}
                             title={(collapsed && !isMobile) ? item.name : undefined}
                           >
-                            <item.icon className={`relative z-10 w-5 h-5 transition-transform duration-200 ${
-                              isActive ? 'scale-110' : 'group-hover:scale-110'
-                            }`} />
+                            {isActive && (
+                              <motion.div
+                                layoutId="dashboardActiveBg"
+                                className={`absolute inset-0 bg-gradient-to-r ${accent} opacity-[0.10] dark:opacity-[0.18]`}
+                                transition={{ type: 'spring', stiffness: 320, damping: 28 }}
+                              />
+                            )}
+
+                            <div
+                              className={`relative z-10 w-8 h-8 rounded-lg flex items-center justify-center transition-all duration-300 ${
+                                isActive
+                                  ? `bg-gradient-to-br ${accent} text-white shadow-lg`
+                                  : 'bg-gray-100 dark:bg-white/5 text-gray-500 dark:text-gray-400 group-hover:bg-gray-200 dark:group-hover:bg-white/10 group-hover:text-gray-800 dark:group-hover:text-white'
+                              }`}
+                            >
+                              <item.icon className={`w-4.5 h-4.5 transition-transform duration-300 ${isActive ? 'scale-105' : 'group-hover:scale-110'}`} />
+                            </div>
                             
                             <AnimatePresence>
                               {(!collapsed || isMobile) && (
@@ -517,8 +633,8 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                             {isActive && (
                               <motion.div
                                 layoutId="activeIndicator"
-                                className="absolute right-2 w-1.5 h-1.5 bg-blue-500 rounded-full shadow-[0_0_8px_rgba(59,130,246,0.5)]"
-                                transition={{ type: "spring", stiffness: 300, damping: 30 }}
+                                className="absolute right-2 w-1 h-4 rounded-full bg-primary shadow-[0_0_12px_rgba(59,130,246,0.45)]"
+                                transition={{ type: "spring", stiffness: 320, damping: 28 }}
                               />
                             )}
                           </Link>
@@ -635,7 +751,17 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
 
         {/* Page Content */}
         <main className="p-3 sm:p-6 lg:p-8 animate-fade-in max-w-7xl mx-auto">
-          {children}
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={router.asPath}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.22, ease: 'easeOut' }}
+            >
+              {children}
+            </motion.div>
+          </AnimatePresence>
         </main>
       </div>
     </div>

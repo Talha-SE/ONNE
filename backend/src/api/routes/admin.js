@@ -7,6 +7,8 @@ import { UserActivity } from '../../models/UserActivity.js';
 import { Backup } from '../../models/Backup.js';
 import { getClient } from '../../bot/index.js';
 import { BackupService } from '../../services/BackupService.js';
+import { getPlanMeta } from '../../services/planService.js';
+import { normalizePlan } from '../../config/plans.js';
 import pg from 'pg';
 
 const { Pool } = pg;
@@ -212,7 +214,7 @@ router.get('/servers', requireAdmin, async (req, res) => {
     const client = getClient();
     
     // Fetch ALL guild settings from MongoDB (no limit)
-    const dbServers = await GuildSettings.find({}, 'guildId welcomeEnabled aiWelcomeEnabled moderation')
+    const dbServers = await GuildSettings.find({}, 'guildId welcomeEnabled aiWelcomeEnabled moderation billing usage')
       .lean();
 
     // Fetch backup counts per guild
@@ -254,7 +256,8 @@ router.get('/servers', requireAdmin, async (req, res) => {
         memberCount: guild?.memberCount || 0,
         ownerId: guild?.ownerId || null,
         joinedAt: guild?.joinedAt || null,
-        backupCount: backupCounts.get(dbServer.guildId) || 0
+        backupCount: backupCounts.get(dbServer.guildId) || 0,
+        planMeta: getPlanMeta(dbServer)
       };
     });
 
@@ -272,7 +275,8 @@ router.get('/servers', requireAdmin, async (req, res) => {
           welcomeEnabled: false,
           aiWelcomeEnabled: false,
           moderation: { enabled: false },
-          backupCount: backupCounts.get(guild.id) || 0
+          backupCount: backupCounts.get(guild.id) || 0,
+          planMeta: getPlanMeta({ billing: { plan: 'free' }, usage: {} })
         });
       }
     });
@@ -421,6 +425,126 @@ router.delete('/backups/:backupId', requireAdmin, async (req, res) => {
   } catch (error) {
     console.error('Delete backup error:', error);
     res.status(500).json({ error: 'Failed to delete backup' });
+  }
+});
+
+// Pricing: list server plans with usage
+router.get('/plans/servers', requireAdmin, async (req, res) => {
+  try {
+    const client = getClient();
+    const settingsList = await GuildSettings.find({}, 'guildId billing usage').lean();
+    const settingsMap = new Map(settingsList.map((s) => [s.guildId, s]));
+
+    const guildIds = new Set([
+      ...settingsList.map((s) => s.guildId),
+      ...Array.from(client.guilds.cache.keys()),
+    ]);
+
+    const rows = Array.from(guildIds).map((guildId) => {
+      const guild = client.guilds.cache.get(guildId);
+      const settings = settingsMap.get(guildId) || { guildId, billing: { plan: 'free' }, usage: {} };
+      const meta = getPlanMeta(settings);
+
+      return {
+        guildId,
+        name: guild?.name || 'Unknown Server',
+        icon: guild?.iconURL() || null,
+        memberCount: guild?.memberCount || 0,
+        ownerId: guild?.ownerId || null,
+        joinedAt: guild?.joinedAt || null,
+        billing: settings.billing || { plan: 'free', provider: 'none', status: 'inactive' },
+        usage: settings.usage || {},
+        planMeta: meta,
+      };
+    });
+
+    rows.sort((a, b) => (b.memberCount || 0) - (a.memberCount || 0));
+    res.json(rows);
+  } catch (error) {
+    console.error('Fetch plan servers error:', error);
+    res.status(500).json({ error: 'Failed to fetch pricing servers' });
+  }
+});
+
+// Pricing: update a server plan
+router.patch('/plans/:guildId', requireAdmin, async (req, res) => {
+  try {
+    const { guildId } = req.params;
+    const { plan, status, provider, overrideReason, patreonMemberId } = req.body || {};
+
+    const normalizedPlan = normalizePlan(plan);
+    let settings = await GuildSettings.findOne({ guildId });
+
+    if (!settings) {
+      settings = new GuildSettings({ guildId });
+    }
+
+    if (!settings.billing) settings.billing = {};
+    settings.billing.plan = normalizedPlan;
+    settings.billing.status = status || 'active';
+    settings.billing.provider = provider || 'manual';
+    settings.billing.overrideBy = req.admin?.email || 'admin';
+    settings.billing.overrideReason = overrideReason || 'Manual admin override';
+    settings.billing.overrideAt = new Date();
+    settings.billing.lastSyncAt = new Date();
+    settings.billing.patreonMemberId = patreonMemberId || settings.billing.patreonMemberId || null;
+
+    // Keep backwards compatibility for any old checks
+    settings.premium = normalizedPlan !== 'free';
+
+    await settings.save();
+
+    res.json({
+      guildId,
+      billing: settings.billing,
+      planMeta: getPlanMeta(settings),
+    });
+  } catch (error) {
+    console.error('Update server plan error:', error);
+    res.status(500).json({ error: 'Failed to update server plan' });
+  }
+});
+
+// Pricing: reset a feature trial for a server
+router.patch('/plans/:guildId/trials', requireAdmin, async (req, res) => {
+  try {
+    const { guildId } = req.params;
+    const featureKey = String(req.body?.featureKey || '').trim();
+
+    if (!featureKey) {
+      return res.status(400).json({ error: 'featureKey is required' });
+    }
+
+    let settings = await GuildSettings.findOne({ guildId });
+    if (!settings) {
+      settings = new GuildSettings({ guildId });
+    }
+
+    if (!settings.billing) settings.billing = {};
+    if (!settings.billing.trials) settings.billing.trials = {};
+
+    const resetTrial = {
+      usedAt: null,
+      expiresAt: null,
+      usedByUserId: null,
+    };
+    if (typeof settings.billing.trials.set === 'function') {
+      settings.billing.trials.set(featureKey, resetTrial);
+    } else {
+      settings.billing.trials[featureKey] = resetTrial;
+    }
+
+    await settings.save();
+
+    res.json({
+      guildId,
+      featureKey,
+      billing: settings.billing,
+      planMeta: getPlanMeta(settings),
+    });
+  } catch (error) {
+    console.error('Reset trial error:', error);
+    res.status(500).json({ error: 'Failed to reset trial' });
   }
 });
 

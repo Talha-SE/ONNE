@@ -10,6 +10,7 @@ import { moderateContent, moderateImage } from '../../services/mistralModeration
 import { translateContentBatch } from '../../services/mistralTranslation.js';
 import { generateRankCard } from '../utils/rankCardGenerator.js';
 import { config as botConfig } from '../../config/config.js';
+import { consumeTranslation, getFeatureAccess, shouldSendTranslationLimitNotice } from '../../services/planService.js';
 
 const LANGUAGE_FLAGS = {
   'english': '🇺🇸',
@@ -173,7 +174,8 @@ export async function execute(message) {
     };
 
     // XP Logic
-    if (leveling.enabled) {
+    const levelsAccess = getFeatureAccess(settings || {}, 'levels');
+    if (leveling.enabled && levelsAccess.allowed) {
       // Check Ignored Channels
       if (leveling.noXpChannels && leveling.noXpChannels.includes(message.channel.id)) {
         // Skip XP
@@ -507,6 +509,21 @@ export async function execute(message) {
       const isTransChannel = trans.scope === 'all' || (trans.channels && trans.channels.includes(message.channel.id));
 
       if (isTransChannel && message.content.trim().length > 0) {
+        const quota = consumeTranslation(settings, 1);
+        if (!quota.allowed) {
+          if (shouldSendTranslationLimitNotice(settings)) {
+            await message.reply({
+              content: `Translation limit reached for the **${quota.plan}** plan. Upgrade here: ${botConfig.api.frontendUrl?.split(',')[0]?.trim() || ''}/pricing`,
+              allowedMentions: { repliedUser: false }
+            }).catch(() => null);
+          }
+
+          await settings.save().catch(() => null);
+          return;
+        }
+
+        await settings.save().catch(() => null);
+
         // Log for debugging
         console.log(`[Translation] Processing batch translation in ${message.guild.id}.`);
 

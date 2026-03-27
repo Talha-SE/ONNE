@@ -14,7 +14,8 @@ import {
   Sun,
   User,
   Bell,
-  Inbox
+  Inbox,
+  BadgeDollarSign
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -28,6 +29,7 @@ const navigation = [
   { name: 'Servers', href: '/admin/servers', icon: Server },
   { name: 'Broadcast', href: '/admin/broadcast', icon: Megaphone },
   { name: 'Feedback', href: '/admin/feedback', icon: Inbox },
+  { name: 'Pricing', href: '/admin/pricing', icon: BadgeDollarSign },
 ];
 
 export default function AdminLayout({ children }: AdminLayoutProps) {
@@ -37,6 +39,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
   const [isMobile, setIsMobile] = useState(false);
   const [darkMode, setDarkMode] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const [authChecked, setAuthChecked] = useState(false);
 
   useEffect(() => {
     setMounted(true);
@@ -60,10 +63,40 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
   }, []);
 
   useEffect(() => {
-    const token = localStorage.getItem('admin_token');
-    if (!token && router.pathname !== '/admin/login') {
-      router.push('/admin/login');
-    }
+    const validateAdminSession = async () => {
+      const token = localStorage.getItem('admin_token');
+
+      if (!token) {
+        if (router.pathname !== '/admin/login') {
+          router.replace('/admin/login');
+        }
+        setAuthChecked(true);
+        return;
+      }
+
+      try {
+        const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+        const response = await fetch(`${apiUrl}/api/admin/stats`, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+
+        if (!response.ok) {
+          throw new Error('Admin session invalid');
+        }
+
+        setAuthChecked(true);
+      } catch (error) {
+        localStorage.removeItem('admin_token');
+        if (router.pathname !== '/admin/login') {
+          router.replace('/admin/login');
+        }
+        setAuthChecked(true);
+      }
+    };
+
+    validateAdminSession();
   }, [router]);
 
   const toggleDarkMode = () => {
@@ -83,7 +116,16 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
     router.push('/admin/login');
   };
 
-  if (!mounted) return null;
+  if (!mounted || !authChecked) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="flex items-center gap-3 text-muted-foreground">
+          <div className="w-3 h-3 rounded-full bg-primary animate-pulse" />
+          <span className="text-sm font-medium">Checking admin access...</span>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background transition-colors duration-500 overflow-x-hidden selection:bg-primary/30 relative">

@@ -27,7 +27,8 @@ import {
   restoreBackup, 
   deleteBackup,
   getBackupSchedule,
-  updateBackupSchedule 
+  updateBackupSchedule,
+  getBackupLimits
 } from '../../utils/api';
 
 interface Backup {
@@ -57,6 +58,12 @@ export default function BackupsPage() {
   });
   const [scheduleLoading, setScheduleLoading] = useState(false);
   const [savingSchedule, setSavingSchedule] = useState(false);
+  const [backupMeta, setBackupMeta] = useState<{
+    plan?: string;
+    usage?: { backupMonthlyUsed?: number; backupRemaining?: number | null };
+    limits?: { backupMonthlyLimit?: number | null };
+    pricingPath?: string;
+  } | null>(null);
 
   // Restore Modal State
   const [restoreModalOpen, setRestoreModalOpen] = useState(false);
@@ -88,6 +95,7 @@ export default function BackupsPage() {
     if (guildId) {
       loadBackups();
       loadSchedule();
+      loadBackupLimits();
     }
   }, [guildId]);
 
@@ -117,6 +125,16 @@ export default function BackupsPage() {
     }
   };
 
+  const loadBackupLimits = async () => {
+    if (!guildId) return;
+    try {
+      const meta = await getBackupLimits(guildId);
+      setBackupMeta(meta);
+    } catch (error) {
+      console.error('Failed to load backup limits', error);
+    }
+  };
+
   const handleSaveSchedule = async () => {
     if (!guildId) return;
     setSavingSchedule(true);
@@ -138,10 +156,19 @@ export default function BackupsPage() {
     try {
       await createBackup(guildId, `Manual Backup ${new Date().toLocaleDateString()}`);
       await loadBackups();
+      await loadBackupLimits();
       setActiveTab('snapshots');
     } catch (error: any) {
       console.error('Backup creation failed', error);
-      alert(`Failed to create backup: ${error.response?.data?.details || error.message || 'Unknown error'}`);
+      const code = error.response?.data?.code;
+      if (code === 'BACKUP_LIMIT_REACHED') {
+        const shouldOpen = confirm('Backup limit reached for your current plan. Open pricing page to upgrade?');
+        if (shouldOpen) {
+          router.push(error.response?.data?.upgradePath || '/pricing');
+        }
+      } else {
+        alert(`Failed to create backup: ${error.response?.data?.details || error.message || 'Unknown error'}`);
+      }
     } finally {
       setCreating(false);
     }
@@ -195,6 +222,18 @@ export default function BackupsPage() {
       </Head>
 
       <div className="max-w-6xl mx-auto px-4 lg:px-8 py-8">
+        {backupMeta && (
+          <div className="mb-6 p-4 rounded-xl border border-blue-200 dark:border-blue-500/20 bg-blue-50 dark:bg-blue-500/10">
+            <p className="text-sm text-blue-700 dark:text-blue-200 font-medium">
+              Plan: <strong className="uppercase">{backupMeta.plan || 'free'}</strong> | Backup usage:{' '}
+              <strong>
+                {backupMeta.usage?.backupMonthlyUsed ?? 0}
+                {backupMeta.limits?.backupMonthlyLimit == null ? ' / unlimited' : ` / ${backupMeta.limits.backupMonthlyLimit}`}
+              </strong>
+            </p>
+          </div>
+        )}
+
         <div className="flex justify-between items-start mb-8">
             <div>
             <motion.h1 

@@ -2,11 +2,15 @@ import { Router } from 'express';
 import { Birthday } from '../../models/Birthday.js';
 import { getClient } from '../../bot/index.js';
 import { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } from 'discord.js';
+import { authenticateToken } from '../middleware/auth.js';
+import { ensureGuildManagerAccess } from '../middleware/guildAccess.js';
+import { requireFeature } from '../middleware/featureAccess.js';
 
 const router = Router();
+const gate = [authenticateToken, ensureGuildManagerAccess({ source: 'params', key: 'guildId' }), requireFeature('birthdays')];
 
 // Get all birthdays for a guild
-router.get('/:guildId', async (req, res) => {
+router.get('/:guildId', ...gate, async (req, res) => {
   try {
     const { guildId } = req.params;
     const birthdays = await Birthday.find({ guildId }).sort({ date: 1 });
@@ -18,7 +22,7 @@ router.get('/:guildId', async (req, res) => {
 });
 
 // Add or update a birthday
-router.post('/:guildId', async (req, res) => {
+router.post('/:guildId', ...gate, async (req, res) => {
   try {
     const { guildId } = req.params;
     const { userId, date } = req.body;
@@ -65,7 +69,7 @@ router.post('/:guildId', async (req, res) => {
 });
 
 // Delete a birthday
-router.delete('/:guildId/:userId', async (req, res) => {
+router.delete('/:guildId/:userId', ...gate, async (req, res) => {
   try {
     const { guildId, userId } = req.params;
     await Birthday.findOneAndDelete({ guildId, userId });
@@ -77,7 +81,7 @@ router.delete('/:guildId/:userId', async (req, res) => {
 });
 
 // Get upcoming birthdays (next 30 days)
-router.get('/:guildId/upcoming', async (req, res) => {
+router.get('/:guildId/upcoming', ...gate, async (req, res) => {
   try {
     const { guildId } = req.params;
     const today = new Date();
@@ -114,7 +118,7 @@ router.get('/:guildId/upcoming', async (req, res) => {
 });
 
 // Send Birthday Collection Message
-router.post('/:guildId/collection', async (req, res) => {
+router.post('/:guildId/collection', ...gate, async (req, res) => {
   try {
     const { guildId } = req.params;
     const { channelId, embedTitle, embedDescription, buttonText } = req.body;

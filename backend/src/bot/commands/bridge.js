@@ -1,6 +1,9 @@
 import { SlashCommandBuilder, EmbedBuilder, PermissionFlagsBits } from 'discord.js';
 import bridgeService from '../../services/BridgeService.js';
 import schedulerService from '../../services/SchedulerService.js';
+import { BRIDGE_AUDIENCE_SIZES, BRIDGE_CATEGORIES, BRIDGE_EVENT_LIMITS } from '../../config/bridge.js';
+import { GuildSettings } from '../../models/GuildSettings.js';
+import { getFeatureAccess } from '../../services/planService.js';
 
 export const data = new SlashCommandBuilder()
   .setName('bridge')
@@ -19,23 +22,13 @@ export const data = new SlashCommandBuilder()
         option.setName('category')
           .setDescription('Server category (Gaming, Tech, etc.)')
           .setRequired(true)
-          .addChoices(
-            { name: 'Gaming', value: 'Gaming' },
-            { name: 'Technology', value: 'Technology' },
-            { name: 'Art & Design', value: 'Art & Design' },
-            { name: 'Education', value: 'Education' },
-            { name: 'General', value: 'General' }
-          )
+          .addChoices(...BRIDGE_CATEGORIES.map((category) => ({ name: category, value: category })))
       )
       .addStringOption(option =>
         option.setName('size')
           .setDescription('Audience size')
           .setRequired(true)
-          .addChoices(
-            { name: 'Small (< 100)', value: 'Small (< 100)' },
-            { name: 'Medium (100-1000)', value: 'Medium (100-1000)' },
-            { name: 'Large (1000+)', value: 'Large (1000+)' }
-          )
+          .addChoices(...BRIDGE_AUDIENCE_SIZES.map((size) => ({ name: size, value: size })))
       )
   )
   .addSubcommand(subcommand =>
@@ -46,13 +39,7 @@ export const data = new SlashCommandBuilder()
         option.setName('category')
           .setDescription('Filter by category')
           .setRequired(false)
-          .addChoices(
-            { name: 'Gaming', value: 'Gaming' },
-            { name: 'Technology', value: 'Technology' },
-            { name: 'Art & Design', value: 'Art & Design' },
-            { name: 'Education', value: 'Education' },
-            { name: 'General', value: 'General' }
-          )
+          .addChoices(...BRIDGE_CATEGORIES.map((category) => ({ name: category, value: category })))
       )
   )
   .addSubcommand(subcommand =>
@@ -85,20 +72,14 @@ export const data = new SlashCommandBuilder()
         option.setName('category')
           .setDescription('Event category')
           .setRequired(true)
-          .addChoices(
-            { name: 'Gaming', value: 'Gaming' },
-            { name: 'Technology', value: 'Technology' },
-            { name: 'Art & Design', value: 'Art & Design' },
-            { name: 'Education', value: 'Education' },
-            { name: 'General', value: 'General' }
-          )
+          .addChoices(...BRIDGE_CATEGORIES.map((category) => ({ name: category, value: category })))
       )
       .addIntegerOption(option =>
         option.setName('duration')
           .setDescription('Duration in minutes (min 15)')
           .setRequired(true)
-          .setMinValue(15)
-          .setMaxValue(1440)
+          .setMinValue(BRIDGE_EVENT_LIMITS.minDurationMinutes)
+          .setMaxValue(BRIDGE_EVENT_LIMITS.maxDurationMinutes)
       )
       .addIntegerOption(option =>
         option.setName('starts_in')
@@ -121,6 +102,21 @@ export async function execute(interaction) {
   const guildName = interaction.guild.name;
 
   try {
+    let settings = await GuildSettings.findOne({ guildId });
+    if (!settings) {
+      settings = new GuildSettings({ guildId });
+      await settings.save();
+    }
+
+    const bridgeAccess = getFeatureAccess(settings, 'bridge');
+    if (!bridgeAccess.allowed) {
+      await interaction.reply({
+        content: `Cross-Server Bridge is locked for your current plan. Required plan: **${bridgeAccess.requiredPlan.toUpperCase()}**. Upgrade: /pricing`,
+        ephemeral: true
+      });
+      return;
+    }
+
     if (subcommand === 'profile') {
       await handleProfile(interaction, guildId);
     } else if (subcommand === 'opt-in') {
@@ -172,7 +168,7 @@ async function handleOptIn(interaction, guildId, guildName) {
     const size = interaction.options.getString('size');
 
     try {
-        await bridgeService.optIn(guildId, guildName, { category, audienceSize: size });
+        await bridgeService.optIn(guildId, { category, audienceSize: size });
         await interaction.editReply({
             content: `✅ **Success!** Your server is now part of the **${category}** bridge network.`
         });
@@ -215,14 +211,14 @@ async function handleJoinEvent(interaction, guildId, guildName) {
   const eventId = interaction.options.getString('event_id');
 
   try {
-    const event = await bridgeService.joinEvent(guildId, guildName, eventId);
+    const event = await bridgeService.joinEvent(guildId, eventId);
 
     let message = `✅ Successfully joined **${event.title}**!`;
 
     if (event.status === 'active') {
       const guildData = event.participatingGuilds.find(g => g.guildId === guildId);
       if (guildData) {
-        await schedulerService.setupGuild(interaction.client, event, guildData);
+        await schedulerService.activateGuildForLiveEvent(interaction.client, event, guildId);
         message += `\n\n🚀 **Event is LIVE!** A bridge channel has been created for you.`;
       }
     } else {
@@ -257,7 +253,7 @@ async function handleCreateEvent(interaction, guildId, guildName) {
   const startTime = new Date(Date.now() + startsInMinutes * 60000);
 
   try {
-    const event = await bridgeService.createEvent(guildId, guildName, {
+    const event = await bridgeService.createEvent(guildId, {
       title,
       description,
       category,

@@ -1,11 +1,15 @@
 import { Router } from 'express';
 import { Poll } from '../../models/Poll.js';
 import { getClient } from '../../bot/index.js';
+import { authenticateToken } from '../middleware/auth.js';
+import { ensureGuildManagerAccess } from '../middleware/guildAccess.js';
+import { requireFeature } from '../middleware/featureAccess.js';
 
 const router = Router();
+const gate = [authenticateToken, ensureGuildManagerAccess({ source: 'params', key: 'guildId' }), requireFeature('polls')];
 
 // Get polls for a guild
-router.get('/:guildId', async (req, res) => {
+router.get('/:guildId', ...gate, async (req, res) => {
   try {
     const { guildId } = req.params;
     const polls = await Poll.find({ guildId })
@@ -19,7 +23,7 @@ router.get('/:guildId', async (req, res) => {
 });
 
 // Create a new poll
-router.post('/:guildId', async (req, res) => {
+router.post('/:guildId', ...gate, async (req, res) => {
   try {
     const { guildId } = req.params;
     const { 
@@ -51,7 +55,7 @@ router.post('/:guildId', async (req, res) => {
 });
 
 // Delete poll
-router.delete('/:guildId/:id', async (req, res) => {
+router.delete('/:guildId/:id', ...gate, async (req, res) => {
   try {
     const { guildId, id } = req.params;
     const result = await Poll.findOneAndDelete({ _id: id, guildId });

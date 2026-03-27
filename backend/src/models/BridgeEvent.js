@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { BRIDGE_CATEGORIES, BRIDGE_EVENT_LIMITS } from '../config/bridge.js';
 
 const bridgeEventSchema = new mongoose.Schema({
   hostGuildId: {
@@ -23,7 +24,8 @@ const bridgeEventSchema = new mongoose.Schema({
   },
   category: {
     type: String,
-    required: true
+    required: true,
+    enum: BRIDGE_CATEGORIES,
   },
   startTime: {
     type: Date,
@@ -32,13 +34,14 @@ const bridgeEventSchema = new mongoose.Schema({
   durationMinutes: {
     type: Number,
     required: true,
-    min: 15,
-    max: 1440 // 24 hours
+    min: BRIDGE_EVENT_LIMITS.minDurationMinutes,
+    max: BRIDGE_EVENT_LIMITS.maxDurationMinutes
   },
   maxParticipants: {
     type: Number,
     required: true,
-    max: 1000
+    min: BRIDGE_EVENT_LIMITS.minParticipants,
+    max: BRIDGE_EVENT_LIMITS.maxParticipants
   },
   currentParticipants: {
     type: Number,
@@ -67,12 +70,26 @@ const bridgeEventSchema = new mongoose.Schema({
     default: null
   },
   stats: {
-    messageCount: { type: Number, default: 0 }
+    messageCount: { type: Number, default: 0 },
+    relaySuccessCount: { type: Number, default: 0 },
+    relayFailureCount: { type: Number, default: 0 },
   },
   notificationSent: {
     type: Boolean,
     default: false
-  }
+  },
+  startedAt: {
+    type: Date,
+    default: null,
+  },
+  completedAt: {
+    type: Date,
+    default: null,
+  },
+  lastError: {
+    type: String,
+    default: null,
+  },
 }, {
   timestamps: true
 });

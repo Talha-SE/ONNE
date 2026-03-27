@@ -136,7 +136,7 @@ export default function AdminDashboard() {
                 title="Manual Backups"
                 value={stats?.backups?.byType?.manual?.toLocaleString() || '0'}
                 icon={HardDrive}
-                color="cyan"
+                color="indigo"
                 trend={`${stats?.backups?.byType?.scheduled || 0} scheduled`}
               />
             </motion.div>
@@ -145,7 +145,7 @@ export default function AdminDashboard() {
                 title="Backup Storage"
                 value={stats?.backups?.totalSize ? `${(stats.backups.totalSize / (1024 * 1024)).toFixed(1)} MB` : '0 MB'}
                 icon={Database}
-                color="emerald"
+                color="green"
                 trend="Stored in Supabase"
               />
             </motion.div>

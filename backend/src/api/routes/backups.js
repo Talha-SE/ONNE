@@ -1,8 +1,10 @@
 import { Router } from 'express';
 import { Backup } from '../../models/Backup.js';
+import { GuildSettings } from '../../models/GuildSettings.js';
 import { BackupService } from '../../services/BackupService.js';
 import { BackupSchedulerService } from '../../services/BackupSchedulerService.js';
 import { getClient } from '../../bot/index.js';
+import { canConsumeBackup, consumeBackup, getPlanMeta } from '../../services/planService.js';
 
 const router = Router();
 
@@ -23,6 +25,31 @@ router.get('/:guildId', async (req, res) => {
   }
 });
 
+// Get backup usage/plan limits for a guild
+router.get('/:guildId/limits', async (req, res) => {
+  try {
+    const { guildId } = req.params;
+    let settings = await GuildSettings.findOne({ guildId });
+    if (!settings) {
+      settings = new GuildSettings({ guildId });
+      await settings.save();
+    }
+
+    const planMeta = getPlanMeta(settings);
+    await settings.save();
+
+    res.json({
+      plan: planMeta.plan,
+      usage: planMeta.usage,
+      limits: planMeta.limits,
+      pricingPath: '/pricing'
+    });
+  } catch (error) {
+    console.error('Error fetching backup limits:', error);
+    res.status(500).json({ error: 'Failed to fetch backup limits' });
+  }
+});
+
 // Create a new backup
 router.post('/:guildId', async (req, res) => {
   try {
@@ -34,12 +61,28 @@ router.post('/:guildId', async (req, res) => {
 
     const client = getClient();
     const guild = client.guilds.cache.get(guildId);
+    let settings = await GuildSettings.findOne({ guildId });
+    if (!settings) settings = new GuildSettings({ guildId });
+
+    const backupQuota = canConsumeBackup(settings, 1);
+    if (!backupQuota.allowed) {
+      return res.status(403).json({
+        error: 'Backup limit reached for your current plan',
+        code: 'BACKUP_LIMIT_REACHED',
+        plan: backupQuota.plan,
+        used: backupQuota.used,
+        limit: backupQuota.limit,
+        upgradePath: '/pricing'
+      });
+    }
 
     if (!guild) {
       return res.status(404).json({ error: 'Guild not found in bot cache' });
     }
 
     const backup = await BackupService.createBackup(guild, finalUserId, name);
+    consumeBackup(settings, 1);
+    await settings.save();
     res.json(backup);
   } catch (error) {
     console.error('Error creating backup:', error);

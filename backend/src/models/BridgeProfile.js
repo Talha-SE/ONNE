@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { BRIDGE_AUDIENCE_SIZES, BRIDGE_CATEGORIES } from '../config/bridge.js';
 
 const bridgeProfileSchema = new mongoose.Schema({
   guildId: {
@@ -14,7 +15,7 @@ const bridgeProfileSchema = new mongoose.Schema({
   category: {
     type: String,
     required: true,
-    enum: ['Gaming', 'Anime', 'Technology', 'Study', 'Crypto', 'Art', 'Music', 'General']
+    enum: BRIDGE_CATEGORIES
   },
   timezone: {
     type: String,
@@ -22,7 +23,7 @@ const bridgeProfileSchema = new mongoose.Schema({
   },
   audienceSize: {
     type: String,
-    enum: ['Small (< 100)', 'Medium (100-1000)', 'Large (1000-5000)', 'Massive (5000+)'],
+    enum: BRIDGE_AUDIENCE_SIZES,
     default: 'Small (< 100)'
   },
   trustScore: {

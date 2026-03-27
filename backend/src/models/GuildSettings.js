@@ -97,6 +97,29 @@ const guildSettingsSchema = new mongoose.Schema({
     autoArchive: { type: Boolean, default: false },
     autoDeleteRoles: { type: Boolean, default: false }
   },
+  cleanup: {
+    enabled: { type: Boolean, default: false },
+    scope: { type: String, enum: ['all', 'selected'], default: 'selected' },
+    channels: [{ type: String }],
+    targets: {
+      userMessages: { type: Boolean, default: true },
+      botMessages: { type: Boolean, default: false }
+    },
+    contentTypes: {
+      text: { type: Boolean, default: true },
+      images: { type: Boolean, default: true },
+      polls: { type: Boolean, default: true },
+      other: { type: Boolean, default: true }
+    },
+    excludedRoleIds: [{ type: String }],
+    age: {
+      value: { type: Number, default: 15 },
+      unit: { type: String, enum: ['minutes', 'hours', 'days'], default: 'minutes' }
+    },
+    lastRunAt: { type: Date, default: null },
+    lastDeletedCount: { type: Number, default: 0 },
+    lastError: { type: String, default: null }
+  },
 
   // Leveling System
   leveling: {
@@ -187,6 +210,52 @@ const guildSettingsSchema = new mongoose.Schema({
   premium: {
     type: Boolean,
     default: false,
+  },
+  billing: {
+    plan: {
+      type: String,
+      enum: ['free', 'starter', 'growth', 'pro'],
+      default: 'free',
+      index: true
+    },
+    provider: {
+      type: String,
+      enum: ['none', 'patreon', 'manual'],
+      default: 'none'
+    },
+    status: {
+      type: String,
+      enum: ['inactive', 'active', 'past_due', 'canceled', 'trial'],
+      default: 'inactive'
+    },
+    patreonMemberId: { type: String, default: null },
+    lastSyncAt: { type: Date, default: null },
+    overrideBy: { type: String, default: null },
+    overrideReason: { type: String, default: null },
+    overrideAt: { type: Date, default: null },
+    trials: {
+      type: Map,
+      of: new mongoose.Schema(
+        {
+          usedAt: { type: Date, default: null },
+          expiresAt: { type: Date, default: null },
+          usedByUserId: { type: String, default: null },
+        },
+        { _id: false }
+      ),
+      default: {}
+    }
+  },
+  usage: {
+    translation: {
+      monthKey: { type: String, default: null },
+      monthlyCount: { type: Number, default: 0 },
+      limitNoticeAt: { type: Date, default: null }
+    },
+    backups: {
+      monthKey: { type: String, default: null },
+      monthlyCount: { type: Number, default: 0 }
+    }
   },
   createdAt: {
     type: Date,

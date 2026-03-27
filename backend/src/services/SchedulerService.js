@@ -1,42 +1,39 @@
-import { ChannelType, PermissionFlagsBits, EmbedBuilder } from 'discord.js';
+import { ChannelType, EmbedBuilder, PermissionFlagsBits } from 'discord.js';
 import BridgeEvent from '../models/BridgeEvent.js';
 
 class SchedulerService {
+  constructor() {
+    this.intervalId = null;
+  }
+
   start(client) {
-    console.log('⏰ Scheduler Service Started');
-    // Check every minute
-    setInterval(() => this.checkEvents(client), 60 * 1000);
+    if (this.intervalId) return;
+    console.log('Bridge Scheduler Service Started');
+    this.intervalId = setInterval(() => this.checkEvents(client), 60 * 1000);
   }
 
   async checkEvents(client) {
     try {
       const now = new Date();
-      
-      // 1. Notify for upcoming events (15 mins before)
       const fifteenMinutesFromNow = new Date(now.getTime() + 15 * 60000);
+
       const upcomingEvents = await BridgeEvent.find({
         startTime: { $lte: fifteenMinutesFromNow, $gt: now },
         status: 'scheduled',
-        notificationSent: false
+        notificationSent: false,
       });
-
       for (const event of upcomingEvents) {
         await this.sendNotifications(client, event);
       }
 
-      // 2. Start events (Create Channels)
       const startingEvents = await BridgeEvent.find({
         startTime: { $lte: now },
-        status: 'scheduled'
+        status: 'scheduled',
       });
-
       for (const event of startingEvents) {
         await this.startEvent(client, event);
       }
 
-      // 3. End events (Delete Channels)
-      // Find active events where startTime + duration < now
-      // Note: MongoDB aggregation might be better, but loop is fine for MVP
       const activeEvents = await BridgeEvent.find({ status: 'active' });
       for (const event of activeEvents) {
         const endTime = new Date(event.startTime.getTime() + event.durationMinutes * 60000);
@@ -44,39 +41,36 @@ class SchedulerService {
           await this.endEvent(client, event);
         }
       }
-
     } catch (error) {
-      console.error('Scheduler Error:', error);
+      console.error('Bridge Scheduler Error:', error);
     }
   }
 
   async sendNotifications(client, event) {
-    console.log(`🔔 Notifying participants for event: ${event.title}`);
-    
     for (const guildData of event.participatingGuilds) {
       try {
         const guild = await client.guilds.fetch(guildData.guildId).catch(() => null);
         if (!guild) continue;
 
-        const channel = guild.systemChannel || 
-                        guild.channels.cache.find(c => c.type === ChannelType.GuildText && c.permissionsFor(guild.members.me).has(PermissionFlagsBits.SendMessages));
+        const channel = guild.systemChannel
+          || guild.channels.cache.find((c) => c.type === ChannelType.GuildText
+            && c.permissionsFor(guild.members.me).has(PermissionFlagsBits.SendMessages));
 
-        if (channel) {
-          await channel.send({
-            embeds: [new EmbedBuilder()
-              .setTitle('🔔 Event Starting Soon!')
-              .setDescription(`**${event.title}** is starting in less than 15 minutes!`)
-              .addFields(
-                { name: 'Host', value: event.hostGuildName, inline: true },
-                { name: 'Category', value: event.category, inline: true }
-              )
-              .setColor(0xffcc00)
-              .setFooter({ text: 'Cross-Server Bridge' })
-            ]
-          });
-        }
+        if (!channel) continue;
+
+        await channel.send({
+          embeds: [new EmbedBuilder()
+            .setTitle('Bridge Event Starting Soon')
+            .setDescription(`**${event.title}** starts in less than 15 minutes.`)
+            .addFields(
+              { name: 'Host', value: event.hostGuildName, inline: true },
+              { name: 'Category', value: event.category, inline: true }
+            )
+            .setColor(0xffcc00)
+            .setFooter({ text: 'ONNE Bridge Network' })],
+        });
       } catch (err) {
-        console.error(`Failed to notify guild ${guildData.guildId}:`, err);
+        console.error(`Bridge notify failed for guild ${guildData.guildId}:`, err);
       }
     }
 
@@ -85,110 +79,139 @@ class SchedulerService {
   }
 
   async startEvent(client, event) {
-    console.log(`🚀 Starting event: ${event.title}`);
-    
     const channelName = `bridge-${event.title.toLowerCase().replace(/[^a-z0-9]/g, '-').substring(0, 20)}`;
-    
-    // Update status first to prevent double-processing
-    event.status = 'active';
-    await event.save();
+    let successCount = 0;
+    const errors = [];
 
     for (const guildData of event.participatingGuilds) {
-      await this.setupGuild(client, event, guildData, channelName);
+      const result = await this.setupGuild(client, event, guildData, channelName);
+      if (result.ok) successCount += 1;
+      if (!result.ok && result.error) errors.push(result.error);
     }
+
+    if (successCount === 0 && event.settings?.createBridgeChannel !== false) {
+      event.status = 'cancelled';
+      event.lastError = errors[0] || 'Bridge setup failed for all guilds.';
+      await event.save();
+      return;
+    }
+
+    event.status = 'active';
+    event.startedAt = new Date();
+    event.lastError = errors.length ? errors.join(' | ').slice(0, 1000) : null;
+    event.currentParticipants = event.participatingGuilds.length;
     await event.save();
   }
 
   async setupGuild(client, event, guildData, channelName = null) {
     try {
-      if (!channelName) {
-        channelName = `bridge-${event.title.toLowerCase().replace(/[^a-z0-9]/g, '-').substring(0, 20)}`;
+      if (event.settings?.createBridgeChannel === false) {
+        return { ok: true };
       }
+
+      const bridgeChannelName = channelName
+        || `bridge-${event.title.toLowerCase().replace(/[^a-z0-9]/g, '-').substring(0, 20)}`;
 
       const guild = await client.guilds.fetch(guildData.guildId).catch(() => null);
       if (!guild) {
-        console.log(`Guild ${guildData.guildId} not found or bot kicked.`);
-        return;
+        return { ok: false, error: `Guild ${guildData.guildId} unavailable.` };
       }
 
-      // Check if channel already exists (idempotency)
+      const me = guild.members.me || await guild.members.fetch(client.user.id).catch(() => null);
+      const requiredPerms = [
+        PermissionFlagsBits.ManageChannels,
+        PermissionFlagsBits.ManageWebhooks,
+        PermissionFlagsBits.SendMessages,
+      ];
+      const hasPerms = me?.permissions?.has(requiredPerms);
+      if (!hasPerms) {
+        return { ok: false, error: `Missing required permissions in ${guild.name}.` };
+      }
+
       if (guildData.bridgeChannelId) {
         const existingChannel = await guild.channels.fetch(guildData.bridgeChannelId).catch(() => null);
-        if (existingChannel) return; // Already setup
+        if (existingChannel) return { ok: true };
       }
 
       const channel = await guild.channels.create({
-        name: channelName,
+        name: bridgeChannelName,
         type: ChannelType.GuildText,
-        topic: `🌐 Bridge Channel for ${event.title}. Messages here are shared with other servers!`,
-        reason: 'Cross-Server Bridge Event'
+        topic: `Bridge channel for ${event.title}. Messages are relayed between participant servers.`,
+        reason: 'ONNE Bridge event',
       });
 
       const webhook = await channel.createWebhook({
-        name: 'Bridge Relay',
+        name: 'ONNE Bridge Relay',
         avatar: client.user.displayAvatarURL(),
       });
 
-      // Update the specific guild data in the event
-      // Note: We need to update the event document in the database
-      // If this is called from startEvent loop, we are updating the in-memory object which is saved later
-      // If called individually (late join), we should save immediately
-      
       guildData.bridgeChannelId = channel.id;
       guildData.webhookId = webhook.id;
       guildData.webhookToken = webhook.token;
 
-      // Send welcome message
       await channel.send({
         embeds: [new EmbedBuilder()
-          .setTitle(`🌐 Bridge Connected: ${event.title}`)
-          .setDescription(`This channel is now connected to **${event.participatingGuilds.length - 1} other servers**.\nMessages sent here will be relayed to all participants.`)
+          .setTitle(`Bridge Connected: ${event.title}`)
+          .setDescription(`This temporary channel relays messages across **${event.participatingGuilds.length}** servers.`)
           .addFields(
             { name: 'Host', value: event.hostGuildName, inline: true },
             { name: 'Category', value: event.category, inline: true }
           )
-          .setColor(0x00ff00)
-          .setFooter({ text: 'Be respectful. Moderation rules apply.' })
-        ]
+          .setColor(0x00cc88)
+          .setFooter({ text: 'Respect server rules. Mentions are disabled in relay.' })],
       });
 
-      console.log(`✅ Setup bridge for guild ${guild.name} (${guild.id})`);
-
+      return { ok: true };
     } catch (error) {
-      console.error(`Failed to setup bridge for guild ${guildData.guildId}:`, error);
+      return {
+        ok: false,
+        error: `Setup failed for ${guildData.guildId}: ${error.message}`,
+      };
     }
   }
 
-  async endEvent(client, event) {
-    console.log(`🏁 Ending event: ${event.title}`);
+  async activateGuildForLiveEvent(client, event, guildId) {
+    const guildData = event.participatingGuilds.find((g) => g.guildId === guildId);
+    if (!guildData) return { ok: false, error: 'Guild is not in this event.' };
 
+    const result = await this.setupGuild(client, event, guildData);
+    if (result.ok) {
+      await event.save();
+    }
+    return result;
+  }
+
+  async endEvent(client, event) {
     event.status = 'completed';
-    await event.save();
+    event.completedAt = new Date();
 
     for (const guildData of event.participatingGuilds) {
       if (!guildData.bridgeChannelId) continue;
 
       try {
         const guild = await client.guilds.fetch(guildData.guildId).catch(() => null);
-        if (!guild) continue;
+        if (!guild) {
+          guildData.bridgeChannelId = null;
+          guildData.webhookId = null;
+          guildData.webhookToken = null;
+          continue;
+        }
 
         const channel = await guild.channels.fetch(guildData.bridgeChannelId).catch(() => null);
         if (channel) {
-          await channel.send('🛑 **Event Ended.** This channel will be deleted in 1 minute.');
-          
-          // Delete after delay
-          setTimeout(async () => {
-            try {
-              await channel.delete('Event Ended');
-            } catch (e) {
-              console.error(`Failed to delete channel ${channel.id}:`, e);
-            }
-          }, 60000);
+          await channel.send('Bridge event ended. This channel will be removed now.');
+          await channel.delete('Bridge event completed');
         }
+
+        guildData.bridgeChannelId = null;
+        guildData.webhookId = null;
+        guildData.webhookToken = null;
       } catch (err) {
-        console.error(`Failed to cleanup guild ${guildData.guildId}:`, err);
+        console.error(`Bridge cleanup failed for guild ${guildData.guildId}:`, err);
       }
     }
+
+    await event.save();
   }
 }
 

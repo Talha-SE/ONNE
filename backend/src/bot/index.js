@@ -5,6 +5,7 @@ import { loadCommands } from './handlers/commandHandler.js';
 import { loadEvents } from './handlers/eventHandler.js';
 import { RoleManager } from '../services/roleManager.js';
 import SchedulerService from '../services/SchedulerService.js';
+import CleanupService from '../services/CleanupService.js';
 
 let client;
 const TOPGG_BASE_SERVER_COUNT = config.topgg.baseServerCount;
@@ -80,6 +81,9 @@ export async function startBot() {
 
   // Start Bridge Scheduler
   SchedulerService.start(client);
+
+  // Start automated message cleanup scheduler
+  CleanupService.start(client);
 
   // Login to Discord
   await client.login(config.discord.token);

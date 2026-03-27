@@ -20,6 +20,8 @@ import ticketRoutes from './routes/tickets.js';
 import levelRoutes from './routes/levels.js';
 import backupRoutes from './routes/backups.js';
 import bridgeRoutes from './routes/bridge.js';
+import cleanupRoutes from './routes/cleanup.js';
+import entitlementRoutes from './routes/entitlements.js';
 
 const app = express();
 
@@ -80,6 +82,8 @@ app.use('/api/tickets', ticketRoutes);
 app.use('/api/levels', levelRoutes);
 app.use('/api/backups', backupRoutes);
 app.use('/api/bridge', bridgeRoutes);
+app.use('/api/cleanup', cleanupRoutes);
+app.use('/api/entitlements', entitlementRoutes);
 
 // 404 handler
 app.use((req, res) => {

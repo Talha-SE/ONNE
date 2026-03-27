@@ -3,11 +3,15 @@ import { TicketPanel } from '../../models/TicketPanel.js';
 import { Ticket } from '../../models/Ticket.js';
 import { getClient } from '../../bot/index.js';
 import { ActionRowBuilder, ButtonBuilder, EmbedBuilder, ButtonStyle, ChannelType } from 'discord.js';
+import { authenticateToken } from '../middleware/auth.js';
+import { ensureGuildManagerAccess } from '../middleware/guildAccess.js';
+import { requireFeature } from '../middleware/featureAccess.js';
 
 const router = Router();
+const gate = [authenticateToken, ensureGuildManagerAccess({ source: 'params', key: 'guildId' }), requireFeature('tickets')];
 
 // Get all ticket panels for a guild
-router.get('/:guildId', async (req, res) => {
+router.get('/:guildId', ...gate, async (req, res) => {
   try {
     const { guildId } = req.params;
     const panels = await TicketPanel.find({ guildId }).sort({ createdAt: -1 });
@@ -19,7 +23,7 @@ router.get('/:guildId', async (req, res) => {
 });
 
 // Get active tickets for a guild
-router.get('/:guildId/active', async (req, res) => {
+router.get('/:guildId/active', ...gate, async (req, res) => {
   try {
     const { guildId } = req.params;
     const tickets = await Ticket.find({ guildId, status: 'Open' }).sort({ createdAt: -1 });
@@ -31,7 +35,7 @@ router.get('/:guildId/active', async (req, res) => {
 });
 
 // Force close a ticket from dashboard
-router.post('/:guildId/close/:ticketId', async (req, res) => {
+router.post('/:guildId/close/:ticketId', ...gate, async (req, res) => {
   try {
     const { guildId, ticketId } = req.params;
     const ticket = await Ticket.findOne({ _id: ticketId, guildId });
@@ -106,7 +110,7 @@ router.post('/:guildId/close/:ticketId', async (req, res) => {
 });
 
 // Create a new ticket panel
-router.post('/:guildId', async (req, res) => {
+router.post('/:guildId', ...gate, async (req, res) => {
   try {
     const { guildId } = req.params;
     const {
@@ -210,7 +214,7 @@ router.post('/:guildId', async (req, res) => {
 });
 
 // Delete a ticket panel
-router.delete('/:guildId/:panelId', async (req, res) => {
+router.delete('/:guildId/:panelId', ...gate, async (req, res) => {
   try {
     const { guildId, panelId } = req.params;
     const panel = await TicketPanel.findOne({ _id: panelId, guildId });

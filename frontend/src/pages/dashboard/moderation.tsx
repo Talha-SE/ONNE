@@ -5,6 +5,7 @@ import Head from 'next/head';
 import DashboardLayout from '@/components/DashboardLayout';
 import StatsCard from '@/components/StatsCard';
 import LoadingScreen from '@/components/LoadingScreen';
+import { fetchModerationStats, fetchAppeals, reviewAppeal, fetchGuildSettings, updateGuildSettings, fetchGuildChannels } from '@/utils/api';
 import { 
   Shield, 
   CheckCircle, 
@@ -98,7 +99,19 @@ const InfoPopover = ({ title, description }: { title: string; description: strin
     </>
   );
 };
-import { fetchModerationStats, fetchAppeals, reviewAppeal, fetchGuildSettings, updateGuildSettings, fetchGuildChannels } from '@/utils/api';
+
+const TOXICITY_THRESHOLD_MIN = 0.1;
+const TOXICITY_THRESHOLD_MAX = 1.0;
+
+const thresholdToAggressiveness = (threshold: number) => {
+  const clampedThreshold = Math.min(Math.max(threshold, TOXICITY_THRESHOLD_MIN), TOXICITY_THRESHOLD_MAX);
+  return ((TOXICITY_THRESHOLD_MAX - clampedThreshold) / (TOXICITY_THRESHOLD_MAX - TOXICITY_THRESHOLD_MIN)) * 100;
+};
+
+const aggressivenessToThreshold = (aggressiveness: number) => {
+  const clampedAggressiveness = Math.min(Math.max(aggressiveness, 0), 100);
+  return TOXICITY_THRESHOLD_MAX - (clampedAggressiveness / 100) * (TOXICITY_THRESHOLD_MAX - TOXICITY_THRESHOLD_MIN);
+};
 
 interface CustomSelectProps {
   label?: string;
@@ -703,21 +716,21 @@ export default function Moderation() {
                             <div className="flex justify-between items-end">
                               <label className="text-sm font-bold text-foreground/80 dark:text-gray-300">Sensitivity Threshold</label>
                               <span className="px-2 py-0.5 bg-primary/10 dark:bg-primary/20 text-primary dark:text-primary text-xs font-bold rounded-lg border border-primary/10 dark:border-primary/20">
-                                {Math.round((settings.moderation.toxicity?.threshold || 0.8) * 100)}%
+                                {Math.round(thresholdToAggressiveness(settings.moderation.toxicity?.threshold || 0.8))}%
                               </span>
                             </div>
                             <input
                               type="range"
-                              min="0.1"
-                              max="1.0"
-                              step="0.05"
-                              value={settings.moderation.toxicity?.threshold || 0.8}
-                              onChange={(e) => updateModSetting('toxicity', 'threshold', parseFloat(e.target.value))}
+                              min="0"
+                              max="100"
+                              step="1"
+                              value={Math.round(thresholdToAggressiveness(settings.moderation.toxicity?.threshold || 0.8))}
+                              onChange={(e) => updateModSetting('toxicity', 'threshold', aggressivenessToThreshold(parseFloat(e.target.value)))}
                               className="w-full h-2 bg-muted dark:bg-black/40 rounded-lg appearance-none cursor-pointer accent-primary"
                             />
                             <div className="flex justify-between text-[10px] font-bold text-muted-foreground/50 uppercase tracking-widest">
-                              <span>Aggressive</span>
                               <span>Relaxed</span>
+                              <span>Aggressive</span>
                             </div>
                           </div>
                         </motion.div>
@@ -777,21 +790,21 @@ export default function Moderation() {
                             <div className="flex justify-between items-end">
                               <label className="text-sm font-bold text-foreground/80 dark:text-gray-300">Sensitivity Threshold</label>
                               <span className="px-2 py-0.5 bg-primary/10 dark:bg-primary/20 text-primary dark:text-primary text-xs font-bold rounded-lg border border-primary/10 dark:border-primary/20">
-                                {Math.round((settings.moderation.imageAnalysis?.threshold || 0.8) * 100)}%
+                                {Math.round(thresholdToAggressiveness(settings.moderation.imageAnalysis?.threshold || 0.8))}%
                               </span>
                             </div>
                             <input
                               type="range"
-                              min="0.1"
-                              max="1.0"
-                              step="0.05"
-                              value={settings.moderation.imageAnalysis?.threshold || 0.8}
-                              onChange={(e) => updateModSetting('imageAnalysis', 'threshold', parseFloat(e.target.value))}
+                              min="0"
+                              max="100"
+                              step="1"
+                              value={Math.round(thresholdToAggressiveness(settings.moderation.imageAnalysis?.threshold || 0.8))}
+                              onChange={(e) => updateModSetting('imageAnalysis', 'threshold', aggressivenessToThreshold(parseFloat(e.target.value)))}
                               className="w-full h-2 bg-muted dark:bg-black/40 rounded-lg appearance-none cursor-pointer accent-primary"
                             />
                             <div className="flex justify-between text-[10px] font-bold text-muted-foreground/50 uppercase tracking-widest">
-                              <span>Aggressive</span>
                               <span>Relaxed</span>
+                              <span>Aggressive</span>
                             </div>
                           </div>
                         </motion.div>

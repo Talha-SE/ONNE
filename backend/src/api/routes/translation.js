@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { GuildSettings } from '../../models/GuildSettings.js';
+import { getPlanMeta } from '../../services/planService.js';
 
 const router = Router();
 
@@ -14,12 +15,23 @@ router.get('/:guildId', async (req, res) => {
       await settings.save();
     }
 
-    res.json(settings.moderation?.translation || {
+    const translationSettings = settings.moderation?.translation || {
       enabled: false,
       targetLanguages: ['English'],
       model: 'small',
       channels: [],
       scope: 'selected'
+    };
+
+    const planMeta = getPlanMeta(settings);
+    res.json({
+      ...translationSettings,
+      _meta: {
+        plan: planMeta.plan,
+        usage: planMeta.usage,
+        limits: planMeta.limits,
+        pricingPath: '/pricing',
+      }
     });
   } catch (error) {
     console.error('Error fetching translation settings:', error);
