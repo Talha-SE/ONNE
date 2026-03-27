@@ -157,6 +157,11 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
         if (data.guilds.length > 0 && !currentSelectedGuild) {
           selectGuild(data.guilds[0].id);
         }
+      } else if (response.status === 401 || response.status === 403) {
+        localStorage.removeItem('onne_token');
+        localStorage.removeItem('onne_user');
+        localStorage.removeItem('onne_selected_guild');
+        router.push('/login');
       }
     } catch (error) {
       console.error('Failed to fetch guilds:', error);

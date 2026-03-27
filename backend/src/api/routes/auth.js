@@ -131,6 +131,10 @@ router.get('/guilds', async (req, res) => {
 
     res.json({ guilds: mutualGuilds });
   } catch (error) {
+    if (error.name === 'TokenExpiredError') {
+      return res.status(401).json({ error: 'Token expired' });
+    }
+
     console.error('Error fetching guilds:', error);
     res.status(500).json({ error: 'Failed to fetch guilds' });
   }
@@ -150,6 +154,10 @@ router.get('/me', (req, res) => {
     const decoded = jwt.verify(token, config.jwt.secret);
     res.json({ authenticated: true, user: decoded });
   } catch (error) {
+    if (error.name === 'TokenExpiredError') {
+      return res.status(401).json({ error: 'Token expired' });
+    }
+
     res.status(401).json({ error: 'Invalid token' });
   }
 });

@@ -7,6 +7,12 @@ import { RoleManager } from '../services/roleManager.js';
 import SchedulerService from '../services/SchedulerService.js';
 
 let client;
+const TOPGG_BASE_SERVER_COUNT = config.topgg.baseServerCount;
+const TOPGG_POST_INTERVAL_MS = config.topgg.postIntervalMs;
+
+function getDisplayedServerCount(botClient) {
+  return TOPGG_BASE_SERVER_COUNT + botClient.guilds.cache.size;
+}
 
 export async function startBot() {
   client = new Client({
@@ -30,19 +36,39 @@ export async function startBot() {
   // Top.gg AutoPoster
   if (config.topgg.token && config.topgg.token.length > 20) {
     try {
-      const ap = AutoPoster(config.topgg.token, client);
-      ap.on('posted', () => {
-        console.log('✅ Posted stats to Top.gg');
+      const ap = AutoPoster(config.topgg.token, client, {
+        interval: TOPGG_POST_INTERVAL_MS,
       });
+
+      ap.getStats = async () => ({
+        serverCount: getDisplayedServerCount(client),
+        shardCount: client.shard?.count ?? 1,
+      });
+
+      ap.on('posted', (stats) => {
+        const realServers = client.guilds.cache.size;
+        const displayedServers = stats?.serverCount ?? getDisplayedServerCount(client);
+        const nextPostMinutes = Math.round(TOPGG_POST_INTERVAL_MS / 60000);
+        const timestamp = new Date().toISOString();
+
+        console.log(
+          `[Top.gg] ${timestamp} | Posted server stats | Real: ${realServers} | Base: ${TOPGG_BASE_SERVER_COUNT} | Displayed: ${displayedServers} | Next update: ${nextPostMinutes} min`
+        );
+      });
+
       ap.on('error', (err) => {
         if (err.statusCode === 401 || err.message?.includes('401')) {
-          console.warn('⚠️ Top.gg AutoPoster: Unauthorized (Invalid Token). Please check your TOPGG_TOKEN in .env');
+          console.warn('Top.gg AutoPoster: Unauthorized (Invalid Token). Please check your TOPGG_TOKEN in .env');
         } else {
-          console.error('❌ Top.gg AutoPoster Error:', err);
+          console.error('Top.gg AutoPoster Error:', err);
         }
       });
+
+      console.log(
+        `Top.gg AutoPoster active | Interval: ${Math.round(TOPGG_POST_INTERVAL_MS / 60000)} min | Base server count: ${TOPGG_BASE_SERVER_COUNT}`
+      );
     } catch (err) {
-      console.error('❌ Failed to initialize Top.gg AutoPoster:', err);
+      console.error('Failed to initialize Top.gg AutoPoster:', err);
     }
   }
 
