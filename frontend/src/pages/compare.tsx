@@ -52,7 +52,7 @@ const rows = [
   {
     feature: 'Starting Price',
     note: 'The usual entry price for the main paid plan.',
-    onne: '$2.99',
+    onne: '$3.99',
     mee6: '$11.95',
     arcane: '$7',
     probot: '$5',

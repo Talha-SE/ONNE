@@ -10,11 +10,37 @@ export default function Login() {
 
   const [isLoading, setIsLoading] = useState(false);
 
+  const sanitizeRedirectPath = (redirect: string | null | undefined) => {
+    const candidate = String(redirect || '').trim() || '/dashboard';
+
+    // Prevent open redirects: only allow internal absolute paths.
+    if (!candidate.startsWith('/') || candidate.startsWith('//')) {
+      return '/dashboard';
+    }
+
+    if (candidate.startsWith('/admin')) {
+      return '/dashboard';
+    }
+
+    return candidate;
+  };
+
+  const getSafeRedirectPath = () => {
+    if (typeof window === 'undefined') return '/dashboard';
+    const params = new URLSearchParams(window.location.search);
+    const stateRedirect = params.get('state');
+    const queryRedirect = params.get('redirect');
+    return sanitizeRedirectPath(stateRedirect || queryRedirect);
+  };
+
   useEffect(() => {
+    const redirectPath = getSafeRedirectPath();
+
     // Check if already logged in
     const token = localStorage.getItem('onne_token');
     if (token) {
-      router.push('/dashboard');
+      router.push(redirectPath);
+      return;
     }
 
     // Handle OAuth callback
@@ -23,11 +49,11 @@ export default function Login() {
     
     if (code) {
       setIsLoading(true);
-      handleOAuthCallback(code);
+      handleOAuthCallback(code, redirectPath);
     }
   }, []);
 
-  const handleOAuthCallback = async (code: string) => {
+  const handleOAuthCallback = async (code: string, redirectPath: string) => {
     try {
       const apiUrl = process.env.NEXT_PUBLIC_API_URL;
       const response = await fetch(`${apiUrl}/api/auth/callback`, {
@@ -41,7 +67,7 @@ export default function Login() {
       if (data.token) {
         localStorage.setItem('onne_token', data.token);
         localStorage.setItem('onne_user', JSON.stringify(data.user));
-        router.push('/dashboard');
+        router.push(redirectPath);
       } else {
         console.error('Login failed:', data);
         setIsLoading(false);
@@ -55,12 +81,14 @@ export default function Login() {
   const handleDiscordLogin = () => {
     setIsLoading(true);
     const clientId = '1469661728190234736';
+    const redirectPath = getSafeRedirectPath();
     // Use the current window origin to ensure redirect goes back to the same domain
     const appUrl = typeof window !== 'undefined' ? window.location.origin : (process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000');
     const redirectUri = encodeURIComponent(`${appUrl}/login`);
     const scope = encodeURIComponent('identify guilds');
+    const state = encodeURIComponent(redirectPath);
     
-    window.location.href = `https://discord.com/api/oauth2/authorize?client_id=${clientId}&redirect_uri=${redirectUri}&response_type=code&scope=${scope}`;
+    window.location.href = `https://discord.com/api/oauth2/authorize?client_id=${clientId}&redirect_uri=${redirectUri}&response_type=code&scope=${scope}&state=${state}`;
   };
 
   return (

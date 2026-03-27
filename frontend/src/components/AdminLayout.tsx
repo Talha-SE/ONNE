@@ -15,7 +15,8 @@ import {
   User,
   Bell,
   Inbox,
-  BadgeDollarSign
+  BadgeDollarSign,
+  CreditCard
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -30,6 +31,7 @@ const navigation = [
   { name: 'Broadcast', href: '/admin/broadcast', icon: Megaphone },
   { name: 'Feedback', href: '/admin/feedback', icon: Inbox },
   { name: 'Pricing', href: '/admin/pricing', icon: BadgeDollarSign },
+  { name: 'Payments', href: '/admin/payments', icon: CreditCard },
 ];
 
 const adminAccentByHref: Record<string, string> = {
@@ -39,6 +41,7 @@ const adminAccentByHref: Record<string, string> = {
   '/admin/broadcast': 'from-violet-500 to-fuchsia-500',
   '/admin/feedback': 'from-amber-500 to-orange-500',
   '/admin/pricing': 'from-pink-500 to-rose-500',
+  '/admin/payments': 'from-emerald-500 to-cyan-500',
 };
 
 const ADMIN_PREV_ROUTE_KEY = 'admin:prevRoute';

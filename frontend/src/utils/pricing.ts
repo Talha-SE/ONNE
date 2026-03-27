@@ -18,7 +18,7 @@ export const PRICING_PLANS = [
   {
     id: 'starter' as PlanId,
     name: 'Starter',
-    monthly: 2.99,
+    monthly: 3.99,
     yearly: 29,
     description: 'For active servers that need higher limits and reliability.',
     translationLimit: 2000,

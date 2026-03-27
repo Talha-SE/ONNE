@@ -157,6 +157,11 @@ export const fetchAdminPricingServers = async () => {
   return response.data;
 };
 
+export const fetchAdminPaymentIntents = async (limit: number = 500) => {
+  const response = await api.get('/api/admin/payments/intents', { params: { limit } });
+  return response.data;
+};
+
 export const updateAdminServerPlan = async (
   guildId: string,
   payload: { plan: 'free' | 'starter' | 'growth' | 'pro'; status?: string; provider?: string; overrideReason?: string; patreonMemberId?: string }
@@ -212,6 +217,18 @@ export const createPoll = async (guildId: string, data: any) => {
 
 export const deletePoll = async (guildId: string, id: string) => {
   const response = await api.delete(`/api/polls/${guildId}/${id}`);
+  return response.data;
+};
+
+export const createPaymentIntent = async (data: {
+  planId: 'free' | 'starter' | 'growth' | 'pro';
+  planName: string;
+  amount: number;
+  billingCycle: 'monthly' | 'yearly';
+  patreonUrl: string;
+  selectedServers: { guildId: string; name: string; icon?: string | null }[];
+}) => {
+  const response = await api.post('/api/payments/intent', data);
   return response.data;
 };
 

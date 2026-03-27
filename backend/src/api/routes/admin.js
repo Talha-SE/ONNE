@@ -5,6 +5,7 @@ import { config } from '../../config/config.js';
 import { GuildSettings } from '../../models/GuildSettings.js';
 import { UserActivity } from '../../models/UserActivity.js';
 import { Backup } from '../../models/Backup.js';
+import { PaymentIntent } from '../../models/PaymentIntent.js';
 import { getClient } from '../../bot/index.js';
 import { BackupService } from '../../services/BackupService.js';
 import { getPlanMeta } from '../../services/planService.js';
@@ -545,6 +546,22 @@ router.patch('/plans/:guildId/trials', requireAdmin, async (req, res) => {
   } catch (error) {
     console.error('Reset trial error:', error);
     res.status(500).json({ error: 'Failed to reset trial' });
+  }
+});
+
+// Payments: list intents created from pricing flow
+router.get('/payments/intents', requireAdmin, async (req, res) => {
+  try {
+    const limit = Math.min(parseInt(req.query.limit, 10) || 500, 2000);
+    const intents = await PaymentIntent.find({})
+      .sort({ createdAt: -1 })
+      .limit(limit)
+      .lean();
+
+    res.json(intents);
+  } catch (error) {
+    console.error('Fetch payment intents error:', error);
+    res.status(500).json({ error: 'Failed to fetch payment intents' });
   }
 });
 
