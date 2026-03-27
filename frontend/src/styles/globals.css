@@ -3,11 +3,11 @@
 @tailwind utilities;
 
 :root {
-  --background: 252 254 255;
+  --background: 246 248 252;
   --foreground: 15 23 42;
   --card: 255 255 255;
   --card-foreground: 15 23 42;
-  --border: 226 232 240;
+  --border: 224 232 240;
   --primary: 79 70 229;
   --primary-foreground: 255 255 255;
   --secondary: 241 245 249;
@@ -23,11 +23,11 @@
 }
 
 .dark {
-  --background: 6 8 12;
+  --background: 7 10 16;
   --foreground: 248 250 252;
-  --card: 11 14 20;
+  --card: 12 16 24;
   --card-foreground: 248 250 252;
-  --border: 30 41 59;
+  --border: 29 41 59;
   --primary: 14 165 233;
   --primary-foreground: 255 255 255;
   --secondary: 17 24 39;
@@ -51,7 +51,12 @@
 html {
   scroll-behavior: smooth;
   background-color: rgb(var(--background));
+  color-scheme: light;
   transition: background-color 0.5s ease;
+}
+
+html.dark {
+  color-scheme: dark;
 }
 
 body {
@@ -61,8 +66,22 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   background-color: rgb(var(--background));
+  background-image:
+    radial-gradient(circle at top left, rgba(14, 165, 233, 0.10), transparent 32%),
+    radial-gradient(circle at top right, rgba(99, 102, 241, 0.08), transparent 28%),
+    radial-gradient(circle at bottom center, rgba(168, 85, 247, 0.05), transparent 34%);
+  background-attachment: fixed;
+  background-repeat: no-repeat;
+  background-size: cover;
   color: rgb(var(--foreground));
   transition: background-color 0.5s ease, color 0.5s ease;
+}
+
+.dark body {
+  background-image:
+    radial-gradient(circle at top left, rgba(14, 165, 233, 0.14), transparent 30%),
+    radial-gradient(circle at top right, rgba(99, 102, 241, 0.10), transparent 28%),
+    radial-gradient(circle at bottom center, rgba(168, 85, 247, 0.08), transparent 34%);
 }
 
 /* Custom premium scrollbar */

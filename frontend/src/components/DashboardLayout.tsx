@@ -110,6 +110,31 @@ const navAccentByHref: Record<string, string> = {
   '/dashboard/settings': 'from-slate-500 to-gray-700',
 };
 
+const DASHBOARD_PREV_ROUTE_KEY = 'dashboard:prevRoute';
+const DASHBOARD_NAV_DIRECTION_KEY = 'dashboard:navDirection';
+
+const getDashboardNavIndex = (path: string) => {
+  if (!path) return -1;
+
+  let index = 0;
+  for (const group of navigationGroups) {
+    for (const item of group.items) {
+      if (item.href === path) return index;
+      index += 1;
+    }
+  }
+
+  index = 0;
+  for (const group of navigationGroups) {
+    for (const item of group.items) {
+      if (path.startsWith(item.href)) return index;
+      index += 1;
+    }
+  }
+
+  return -1;
+};
+
 export default function DashboardLayout({ children }: DashboardLayoutProps) {
   const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -123,6 +148,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
   const [serverDropdownOpen, setServerDropdownOpen] = useState(false);
   const [serverSearchQuery, setServerSearchQuery] = useState('');
   const [currentPlan, setCurrentPlan] = useState('Free');
+  const [navDirection, setNavDirection] = useState<1 | -1>(1);
   const sidebarScrollRef = useRef<HTMLDivElement | null>(null);
 
   const getSidebarScrollKey = (guildId?: string | null) => `dashboard:sidebarScroll:${guildId || 'global'}`;
@@ -276,6 +302,29 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
   useEffect(() => {
     restoreSidebarScroll(selectedGuildId);
   }, [selectedGuildId, collapsed, isMobile]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    const currentPath = router.pathname;
+    const explicitDirection = Number(sessionStorage.getItem(DASHBOARD_NAV_DIRECTION_KEY));
+    const previousPath = sessionStorage.getItem(DASHBOARD_PREV_ROUTE_KEY) || '';
+
+    let nextDirection: 1 | -1 = navDirection;
+    if (explicitDirection === 1 || explicitDirection === -1) {
+      nextDirection = explicitDirection as 1 | -1;
+    } else {
+      const previousIndex = getDashboardNavIndex(previousPath);
+      const currentIndex = getDashboardNavIndex(currentPath);
+      if (previousIndex !== -1 && currentIndex !== -1 && previousIndex !== currentIndex) {
+        nextDirection = currentIndex > previousIndex ? 1 : -1;
+      }
+    }
+
+    setNavDirection(nextDirection);
+    sessionStorage.setItem(DASHBOARD_PREV_ROUTE_KEY, currentPath);
+    sessionStorage.removeItem(DASHBOARD_NAV_DIRECTION_KEY);
+  }, [router.pathname]);
 
   const handleAddBot = () => {
     const clientId = '1469661728190234736';
@@ -594,15 +643,28 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                             scroll={false}
                             className={`group relative flex items-center px-3 py-2.5 rounded-xl transition-all duration-300 overflow-hidden ${
                               isActive
-                                ? 'text-primary font-bold shadow-sm'
+                                ? 'text-slate-900 dark:text-white font-bold shadow-sm'
                                 : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground hover:translate-x-0.5'
                             } ${(collapsed && !isMobile) ? 'justify-center' : ''}`}
+                            onClick={() => {
+                              if (typeof window === 'undefined') return;
+                              const currentIndex = getDashboardNavIndex(router.pathname);
+                              const targetIndex = getDashboardNavIndex(item.href);
+                              if (currentIndex !== -1 && targetIndex !== -1 && currentIndex !== targetIndex) {
+                                const direction: 1 | -1 = targetIndex > currentIndex ? 1 : -1;
+                                setNavDirection(direction);
+                                sessionStorage.setItem(DASHBOARD_NAV_DIRECTION_KEY, String(direction));
+                              }
+                            }}
                             title={(collapsed && !isMobile) ? item.name : undefined}
                           >
                             {isActive && (
                               <motion.div
-                                layoutId="dashboardActiveBg"
+                                key={`dashboard-active-bg-${item.href}`}
+                                initial={{ opacity: 0, y: navDirection > 0 ? 12 : -12 }}
                                 className={`absolute inset-0 bg-gradient-to-r ${accent} opacity-[0.10] dark:opacity-[0.18]`}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, y: navDirection > 0 ? -12 : 12 }}
                                 transition={{ type: 'spring', stiffness: 320, damping: 28 }}
                               />
                             )}
@@ -614,7 +676,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                                   : 'bg-gray-100 dark:bg-white/5 text-gray-500 dark:text-gray-400 group-hover:bg-gray-200 dark:group-hover:bg-white/10 group-hover:text-gray-800 dark:group-hover:text-white'
                               }`}
                             >
-                              <item.icon className={`w-4.5 h-4.5 transition-transform duration-300 ${isActive ? 'scale-105' : 'group-hover:scale-110'}`} />
+                              <item.icon className={`w-4 h-4 transition-transform duration-300 ${isActive ? 'scale-105' : 'group-hover:scale-110'}`} />
                             </div>
                             
                             <AnimatePresence>
@@ -632,9 +694,12 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
 
                             {isActive && (
                               <motion.div
-                                layoutId="activeIndicator"
-                                className="absolute right-2 w-1 h-4 rounded-full bg-primary shadow-[0_0_12px_rgba(59,130,246,0.45)]"
-                                transition={{ type: "spring", stiffness: 320, damping: 28 }}
+                                key={`dashboard-active-indicator-${item.href}`}
+                                initial={{ opacity: 0, y: navDirection > 0 ? 14 : -14 }}
+                                className={`absolute right-2 w-1 h-4 rounded-full bg-gradient-to-b ${accent} shadow-[0_0_12px_rgba(59,130,246,0.45)]`}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, y: navDirection > 0 ? -14 : 14 }}
+                                transition={{ type: "spring", stiffness: 360, damping: 30 }}
                               />
                             )}
                           </Link>
@@ -754,9 +819,9 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={router.asPath}
-              initial={{ opacity: 0, y: 10 }}
+              initial={{ opacity: 0, y: navDirection > 0 ? 16 : -16 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
+              exit={{ opacity: 0, y: navDirection > 0 ? -12 : 12 }}
               transition={{ duration: 0.22, ease: 'easeOut' }}
             >
               {children}

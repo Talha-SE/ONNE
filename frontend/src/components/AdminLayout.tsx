@@ -32,6 +32,27 @@ const navigation = [
   { name: 'Pricing', href: '/admin/pricing', icon: BadgeDollarSign },
 ];
 
+const adminAccentByHref: Record<string, string> = {
+  '/admin': 'from-blue-500 to-indigo-600',
+  '/admin/users': 'from-cyan-500 to-blue-500',
+  '/admin/servers': 'from-emerald-500 to-teal-500',
+  '/admin/broadcast': 'from-violet-500 to-fuchsia-500',
+  '/admin/feedback': 'from-amber-500 to-orange-500',
+  '/admin/pricing': 'from-pink-500 to-rose-500',
+};
+
+const ADMIN_PREV_ROUTE_KEY = 'admin:prevRoute';
+const ADMIN_NAV_DIRECTION_KEY = 'admin:navDirection';
+
+const getAdminNavIndex = (path: string) => {
+  if (!path) return -1;
+
+  const exact = navigation.findIndex((item) => item.href === path);
+  if (exact !== -1) return exact;
+
+  return navigation.findIndex((item) => path.startsWith(item.href));
+};
+
 export default function AdminLayout({ children }: AdminLayoutProps) {
   const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -40,6 +61,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
   const [darkMode, setDarkMode] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [authChecked, setAuthChecked] = useState(false);
+  const [navDirection, setNavDirection] = useState<1 | -1>(1);
 
   useEffect(() => {
     setMounted(true);
@@ -98,6 +120,29 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
 
     validateAdminSession();
   }, [router]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    const currentPath = router.pathname;
+    const explicitDirection = Number(sessionStorage.getItem(ADMIN_NAV_DIRECTION_KEY));
+    const previousPath = sessionStorage.getItem(ADMIN_PREV_ROUTE_KEY) || '';
+
+    let nextDirection: 1 | -1 = navDirection;
+    if (explicitDirection === 1 || explicitDirection === -1) {
+      nextDirection = explicitDirection as 1 | -1;
+    } else {
+      const previousIndex = getAdminNavIndex(previousPath);
+      const currentIndex = getAdminNavIndex(currentPath);
+      if (previousIndex !== -1 && currentIndex !== -1 && previousIndex !== currentIndex) {
+        nextDirection = currentIndex > previousIndex ? 1 : -1;
+      }
+    }
+
+    setNavDirection(nextDirection);
+    sessionStorage.setItem(ADMIN_PREV_ROUTE_KEY, currentPath);
+    sessionStorage.removeItem(ADMIN_NAV_DIRECTION_KEY);
+  }, [router.pathname]);
 
   const toggleDarkMode = () => {
     const newDarkMode = !darkMode;
@@ -200,23 +245,47 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
             <nav className="flex-1 px-4 space-y-2 py-6">
               {navigation.map((item) => {
                 const isActive = router.pathname === item.href;
+                const accent = adminAccentByHref[item.href] || 'from-blue-500 to-indigo-600';
                 return (
                   <Link
                     key={item.name}
                     href={item.href}
-                    className={`group relative flex items-center px-3 py-2.5 rounded-xl transition-all duration-500 overflow-hidden ${
+                    scroll={false}
+                    onClick={() => {
+                      if (typeof window === 'undefined') return;
+                      const currentIndex = getAdminNavIndex(router.pathname);
+                      const targetIndex = getAdminNavIndex(item.href);
+                      if (currentIndex !== -1 && targetIndex !== -1 && currentIndex !== targetIndex) {
+                        const direction: 1 | -1 = targetIndex > currentIndex ? 1 : -1;
+                        setNavDirection(direction);
+                        sessionStorage.setItem(ADMIN_NAV_DIRECTION_KEY, String(direction));
+                      }
+                    }}
+                    className={`group relative flex items-center px-3 py-2.5 rounded-xl transition-all duration-300 overflow-hidden ${
                       isActive
-                        ? 'bg-primary/10 dark:bg-primary/20 text-primary font-bold shadow-lg shadow-primary/5'
-                        : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
+                        ? 'text-slate-900 dark:text-white font-bold shadow-lg shadow-primary/5'
+                        : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground hover:translate-x-0.5'
                     } ${collapsed && !isMobile ? 'justify-center' : ''}`}
                   >
                     {isActive && (
                       <motion.div
-                        layoutId="activeNavGlow"
-                        className="absolute inset-0 bg-gradient-to-r from-primary/10 to-transparent dark:from-primary/20 pointer-events-none"
+                        key={`admin-active-bg-${item.href}`}
+                        initial={{ opacity: 0, y: navDirection > 0 ? 12 : -12 }}
+                        className={`absolute inset-0 bg-gradient-to-r ${accent} opacity-[0.10] dark:opacity-[0.18] pointer-events-none`}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: navDirection > 0 ? -12 : 12 }}
+                        transition={{ type: 'spring', stiffness: 320, damping: 28 }}
                       />
                     )}
-                    <item.icon className={`w-5 h-5 flex-shrink-0 transition-all duration-500 relative z-10 ${isActive ? 'text-primary scale-110' : 'text-muted-foreground group-hover:text-foreground group-hover:scale-110'} ${collapsed && !isMobile ? '' : 'mr-3'}`} />
+                    <div
+                      className={`relative z-10 w-8 h-8 rounded-lg flex items-center justify-center transition-all duration-300 ${
+                        isActive
+                          ? `bg-gradient-to-br ${accent} text-white shadow-lg`
+                          : 'bg-gray-100 dark:bg-white/5 text-gray-500 dark:text-gray-400 group-hover:bg-gray-200 dark:group-hover:bg-white/10 group-hover:text-gray-800 dark:group-hover:text-white'
+                      } ${collapsed && !isMobile ? '' : 'mr-3'}`}
+                    >
+                      <item.icon className={`w-4 h-4 flex-shrink-0 transition-all duration-300 ${isActive ? 'scale-105' : 'group-hover:scale-110'}`} />
+                    </div>
                     
                     <AnimatePresence>
                       {(!collapsed || isMobile) && (
@@ -233,8 +302,12 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
                     
                     {isActive && (
                       <motion.div
-                        layoutId="activeTabIndicator"
-                        className={`absolute rounded-full bg-primary transition-colors duration-500 z-10 ${collapsed && !isMobile ? 'inset-0 bg-primary/5' : 'right-2 w-1 h-4'}`}
+                        key={`admin-active-indicator-${item.href}`}
+                        initial={{ opacity: 0, y: navDirection > 0 ? 14 : -14 }}
+                        className={`absolute rounded-full transition-colors duration-500 z-10 ${collapsed && !isMobile ? `inset-0 bg-gradient-to-r ${accent} opacity-10` : `right-2 w-1 h-4 bg-gradient-to-b ${accent}`}`}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: navDirection > 0 ? -14 : 14 }}
+                        transition={{ type: 'spring', stiffness: 360, damping: 30 }}
                       />
                     )}
                   </Link>
@@ -343,7 +416,17 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
           {/* Page Content */}
           <main className={`flex-1 overflow-y-auto px-4 pb-4 lg:px-8 lg:pb-8 relative z-10 transition-all duration-500 pt-24 lg:pt-28 ${!isMobile && collapsed ? 'lg:ml-20' : (!isMobile ? 'lg:ml-[280px]' : 'ml-0')}`}>
             <div className="max-w-7xl mx-auto space-y-6 sm:space-y-8">
-              {children}
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div
+                  key={router.asPath}
+                  initial={{ opacity: 0, y: navDirection > 0 ? 16 : -16 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: navDirection > 0 ? -12 : 12 }}
+                  transition={{ duration: 0.22, ease: 'easeOut' }}
+                >
+                  {children}
+                </motion.div>
+              </AnimatePresence>
             </div>
           </main>
         </div>
