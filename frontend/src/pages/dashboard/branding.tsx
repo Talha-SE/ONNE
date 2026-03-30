@@ -31,10 +31,72 @@ const defaults: BrandingSettings = {
   panelStyle: 'aurora',
 };
 
+const MAX_UPLOAD_FILE_BYTES = 5 * 1024 * 1024;
+const MAX_DIMENSION = 768;
+const TARGET_DATA_URL_CHARS = 550000;
+const MIN_QUALITY = 0.5;
+
+const readFileAsDataUrl = (file: File) =>
+  new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(new Error('Could not read image file'));
+    reader.readAsDataURL(file);
+  });
+
+const loadImage = (src: string) =>
+  new Promise<HTMLImageElement>((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('Could not load image'));
+    img.src = src;
+  });
+
+async function compressBrandImage(file: File): Promise<{ dataUrl: string; beforeKb: number; afterKb: number }> {
+  const inputDataUrl = await readFileAsDataUrl(file);
+  const img = await loadImage(inputDataUrl);
+
+  const longestSide = Math.max(img.width, img.height);
+  const scale = longestSide > MAX_DIMENSION ? MAX_DIMENSION / longestSide : 1;
+  const width = Math.max(1, Math.round(img.width * scale));
+  const height = Math.max(1, Math.round(img.height * scale));
+
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Canvas not available');
+  ctx.drawImage(img, 0, 0, width, height);
+
+  let quality = 0.86;
+  let output = canvas.toDataURL('image/webp', quality);
+  while (output.length > TARGET_DATA_URL_CHARS && quality > MIN_QUALITY) {
+    quality -= 0.08;
+    output = canvas.toDataURL('image/webp', quality);
+  }
+
+  if (output.length > TARGET_DATA_URL_CHARS) {
+    quality = 0.82;
+    output = canvas.toDataURL('image/jpeg', quality);
+    while (output.length > TARGET_DATA_URL_CHARS && quality > MIN_QUALITY) {
+      quality -= 0.08;
+      output = canvas.toDataURL('image/jpeg', quality);
+    }
+  }
+
+  return {
+    dataUrl: output,
+    beforeKb: Math.round(file.size / 1024),
+    afterKb: Math.round((output.length * 0.75) / 1024),
+  };
+}
+
 export default function BrandingPage() {
   const [selectedGuildId, setSelectedGuildId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
   const [trialLoading, setTrialLoading] = useState(false);
   const [branding, setBranding] = useState<BrandingSettings>(defaults);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -108,17 +170,26 @@ export default function BrandingPage() {
       toast.error('Please select an image file');
       return;
     }
-    if (file.size > 2 * 1024 * 1024) {
-      toast.error('Image too large. Max 2MB.');
+    if (file.size > MAX_UPLOAD_FILE_BYTES) {
+      toast.error('Image too large. Max 5MB before compression.');
       return;
     }
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      const value = String(reader.result || '');
-      setBranding((prev) => ({ ...prev, botAvatarUrl: value }));
-    };
-    reader.readAsDataURL(file);
+    try {
+      setUploadingImage(true);
+      const compressed = await compressBrandImage(file);
+      if (!compressed.dataUrl.startsWith('data:image/')) {
+        throw new Error('Invalid compressed image');
+      }
+
+      setBranding((prev) => ({ ...prev, botAvatarUrl: compressed.dataUrl }));
+      toast.success(`Image optimized: ${compressed.beforeKb}KB -> ${compressed.afterKb}KB`);
+    } catch (error: any) {
+      console.error('Image upload/compression failed:', error);
+      toast.error(error?.message || 'Failed to process image');
+    } finally {
+      setUploadingImage(false);
+    }
   };
 
   const previewName = useMemo(() => branding.botDisplayName || 'ONNE Premium', [branding.botDisplayName]);
@@ -153,7 +224,7 @@ export default function BrandingPage() {
             </div>
             <button
               onClick={handleSave}
-              disabled={saving}
+              disabled={saving || uploadingImage}
               className="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-pink-500 text-white font-bold flex items-center gap-2 shadow-lg shadow-pink-500/20 disabled:opacity-60 disabled:cursor-not-allowed"
             >
               <Save className="w-4 h-4" />
@@ -216,10 +287,11 @@ export default function BrandingPage() {
                     />
                     <button
                       onClick={() => fileInputRef.current?.click()}
+                      disabled={uploadingImage}
                       className="px-4 py-2.5 rounded-xl bg-gray-900 text-white dark:bg-white dark:text-black font-bold flex items-center justify-center gap-2"
                     >
                       <ImagePlus className="w-4 h-4" />
-                      Upload
+                      {uploadingImage ? 'Optimizing...' : 'Upload'}
                     </button>
                   </div>
                   <input
@@ -229,6 +301,9 @@ export default function BrandingPage() {
                     className="hidden"
                     onChange={(e) => onFilePicked(e.target.files?.[0] || null)}
                   />
+                  <p className="mt-2 text-[11px] text-gray-500 dark:text-gray-400">
+                    Images are auto-compressed before save for faster loading and reliable database storage.
+                  </p>
                 </div>
 
                 <div>

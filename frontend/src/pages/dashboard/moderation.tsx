@@ -263,6 +263,82 @@ const getAntiSpamProfile = (maxMentions: number, maxLinks: number) => {
   };
 };
 
+const getAntiRaidRiskMeta = (riskThreshold: number) => {
+  const score = Number.isFinite(riskThreshold) ? Math.max(35, Math.min(95, riskThreshold)) : 60;
+
+  if (score <= 45) {
+    return {
+      label: 'Easy Trigger',
+      style: 'bg-rose-500/10 text-rose-600 dark:text-rose-300 border-rose-500/20',
+      description: 'Lower minimum risk required. Triggers faster.',
+    };
+  }
+  if (score <= 60) {
+    return {
+      label: 'Balanced Trigger',
+      style: 'bg-cyan-500/10 text-cyan-600 dark:text-cyan-300 border-cyan-500/20',
+      description: 'Moderate minimum risk required.',
+    };
+  }
+  if (score <= 75) {
+    return {
+      label: 'Cautious Trigger',
+      style: 'bg-blue-500/10 text-blue-600 dark:text-blue-300 border-blue-500/20',
+      description: 'Higher minimum risk required.',
+    };
+  }
+  return {
+    label: 'Hard Trigger',
+    style: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 border-emerald-500/20',
+    description: 'Very high minimum risk required. Triggers least often.',
+  };
+};
+
+const getAntiRaidActionMeta = (action: string, durationMinutes: number) => {
+  const safeDuration = Math.max(5, Math.min(120, Number(durationMinutes) || 30));
+  if (action === 'kick') {
+    return {
+      label: 'Kick Mode',
+      description: `When triggered, suspicious new joins are kicked for up to ${safeDuration} minutes while defense stays active.`,
+    };
+  }
+  if (action === 'ban') {
+    return {
+      label: 'Ban Mode',
+      description: `When triggered, suspicious new joins are banned for up to ${safeDuration} minutes while defense stays active.`,
+    };
+  }
+  if (action === 'verify') {
+    return {
+      label: 'Verify Mode',
+      description: `When triggered, suspicious joins are temporarily muted and must pass verification within the ${safeDuration} minute defense window.`,
+    };
+  }
+  return {
+    label: 'Isolation Mode',
+    description: `When triggered, suspicious joins are timed out during the ${safeDuration} minute defense window.`,
+  };
+};
+
+const getJoinVelocityMeta = (joinThreshold: number) => {
+  const safe = Math.max(5, Math.min(100, Number(joinThreshold) || 10));
+  if (safe <= 15) {
+    return 'Risk rises quickly from join spikes.';
+  }
+  if (safe <= 40) {
+    return 'Balanced baseline for medium to active servers.';
+  }
+  return 'Risk rises slower from join spikes. Better for very large servers.';
+};
+
+const getAccountAgeMeta = (accountAgeDays: number) => {
+  const safe = Math.max(0, Math.min(30, Number(accountAgeDays) || 0));
+  if (safe === 0) return 'Account age is not used in risk scoring.';
+  if (safe <= 3) return 'Only very new accounts add extra risk.';
+  if (safe <= 10) return 'Newer accounts add moderate risk weight.';
+  return 'Even fairly new accounts contribute to risk score.';
+};
+
 interface CustomSelectProps {
   label?: string;
   value: string;
@@ -458,6 +534,12 @@ export default function Moderation() {
     Number(settings?.moderation?.antiSpam?.maxMentions ?? 5),
     Number(settings?.moderation?.antiSpam?.maxLinks ?? 3)
   );
+  const antiRaidRiskMeta = getAntiRaidRiskMeta(Number(settings?.moderation?.antiRaid?.riskThreshold ?? 60));
+  const antiRaidDuration = Number(settings?.moderation?.antiRaid?.lockdownDuration ?? 30);
+  const antiRaidAction = String(settings?.moderation?.antiRaid?.action || 'lockdown');
+  const antiRaidActionMeta = getAntiRaidActionMeta(antiRaidAction, antiRaidDuration);
+  const joinVelocityMeta = getJoinVelocityMeta(Number(settings?.moderation?.antiRaid?.joinThreshold ?? 10));
+  const accountAgeMeta = getAccountAgeMeta(Number(settings?.moderation?.antiRaid?.accountAgeDays ?? 7));
 
   if (loading) {
     return (
@@ -945,7 +1027,7 @@ export default function Moderation() {
                         <div>
                           <div className="flex items-center">
                             <h3 className="font-bold text-foreground dark:text-white text-lg">Anti-Raid System</h3>
-                            <InfoPopover title="Anti-Raid System" description="Protects your server from bot raids and mass joins. When triggered, it can automatically lock down the server or restrict new members from chatting for a set duration." />
+                            <InfoPopover title="Anti-Raid System" description="Uses a multi-signal risk score: join velocity, account age risk, burst pattern, and repeated name patterns. When the score crosses your trigger, the selected defense action fires." />
                           </div>
                           <p className="text-xs text-muted-foreground dark:text-gray-400">Isolate new raiders automatically</p>
                         </div>
@@ -973,15 +1055,86 @@ export default function Moderation() {
                             label="Defense Action"
                             value={settings.moderation.antiRaid?.action || 'lockdown'}
                             options={[
-                              { label: 'Isolation Mode (Timeout New Joins)', value: 'lockdown' },
+                              { label: 'Isolation Mode (Temporary Timeout)', value: 'lockdown' },
                               { label: 'Kick New Joins', value: 'kick' },
                               { label: 'Ban New Joins', value: 'ban' },
-                              { label: 'Force Verification', value: 'verify' }
+                              { label: 'Verify Challenge (DM + Unlock)', value: 'verify' }
                             ]}
                             onChange={(val) => updateModSetting('antiRaid', 'action', val)}
                             isOpen={activeDropdown === 'antiRaidAction'}
                             onToggle={() => setActiveDropdown(activeDropdown === 'antiRaidAction' ? null : 'antiRaidAction')}
                           />
+
+                          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                            <div className="p-3 rounded-xl border border-border/50 dark:border-white/10 bg-muted/30 dark:bg-white/[0.03]">
+                              <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70">Current Mode</p>
+                              <p className="mt-1 text-sm font-bold text-foreground dark:text-white">{antiRaidActionMeta.label}</p>
+                            </div>
+                            <div className="p-3 rounded-xl border border-border/50 dark:border-white/10 bg-muted/30 dark:bg-white/[0.03]">
+                              <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70">Trigger Rule</p>
+                              <p className="mt-1 text-sm font-bold text-foreground dark:text-white">
+                                Risk at or above {settings.moderation.antiRaid?.riskThreshold || 60}/100
+                              </p>
+                            </div>
+                            <div className="p-3 rounded-xl border border-border/50 dark:border-white/10 bg-muted/30 dark:bg-white/[0.03]">
+                              <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70">Defense Window</p>
+                              <p className="mt-1 text-sm font-bold text-foreground dark:text-white">
+                                {settings.moderation.antiRaid?.lockdownDuration || 30} minutes
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="p-4 rounded-xl border border-border/50 dark:border-white/10 bg-muted/30 dark:bg-white/[0.03] space-y-3">
+                            <div className="flex items-center justify-between gap-3">
+                              <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground/70">Risk Engine</span>
+                              <span className={`px-2 py-0.5 text-[11px] font-bold rounded-lg border ${antiRaidRiskMeta.style}`}>
+                                {antiRaidRiskMeta.label}
+                              </span>
+                            </div>
+                            <p className="text-xs text-foreground dark:text-gray-200 leading-relaxed">
+                              {antiRaidRiskMeta.description}
+                            </p>
+                            <p className="text-[11px] text-muted-foreground dark:text-gray-400 leading-relaxed">
+                              {antiRaidActionMeta.description}
+                            </p>
+                            <div className="flex flex-wrap gap-2">
+                              {[
+                                'Join velocity',
+                                'Burst pattern (10s)',
+                                'Account age risk',
+                                'Repeated name patterns',
+                              ].map((item) => (
+                                <span key={item} className="px-2 py-1 rounded-lg text-[11px] font-semibold bg-primary/10 dark:bg-primary/15 text-primary border border-primary/15 dark:border-primary/20">
+                                  {item}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+
+                          <div className="space-y-4">
+                            <div className="flex justify-between items-end">
+                              <label className="text-sm font-bold text-foreground/80 dark:text-gray-300">Minimum Risk Required</label>
+                              <span className="px-2 py-0.5 bg-primary/10 dark:bg-primary/20 text-primary dark:text-primary text-xs font-bold rounded-lg border border-primary/10 dark:border-primary/20">
+                                {settings.moderation.antiRaid?.riskThreshold || 60}/100
+                              </span>
+                            </div>
+                            <input
+                              type="range"
+                              min="35"
+                              max="95"
+                              step="1"
+                              value={settings.moderation.antiRaid?.riskThreshold || 60}
+                              onChange={(e) => updateModSetting('antiRaid', 'riskThreshold', parseFloat(e.target.value))}
+                              className="w-full h-2 bg-muted dark:bg-black/40 rounded-lg appearance-none cursor-pointer accent-primary"
+                            />
+                            <p className="text-[11px] text-muted-foreground dark:text-gray-400">
+                              Lower value triggers earlier. Higher value waits for stronger raid signals.
+                            </p>
+                            <div className="flex justify-between text-[10px] font-bold text-muted-foreground/50 uppercase tracking-widest">
+                              <span>Easy Trigger (35)</span>
+                              <span>Hard Trigger (95)</span>
+                            </div>
+                          </div>
 
                           <div className="space-y-4">
                             <div className="flex justify-between items-end">
@@ -999,6 +1152,9 @@ export default function Moderation() {
                               onChange={(e) => updateModSetting('antiRaid', 'lockdownDuration', parseFloat(e.target.value))}
                               className="w-full h-2 bg-muted dark:bg-black/40 rounded-lg appearance-none cursor-pointer accent-primary"
                             />
+                            <p className="text-[11px] text-muted-foreground dark:text-gray-400">
+                              How long defense remains active after a trigger.
+                            </p>
                             <div className="flex justify-between text-[10px] font-bold text-muted-foreground/50 uppercase tracking-widest">
                               <span>Short (5m)</span>
                               <span>Long (2h)</span>
@@ -1007,7 +1163,7 @@ export default function Moderation() {
                           
                           <div className="space-y-4">
                             <div className="flex justify-between items-end">
-                              <label className="text-sm font-bold text-foreground/80 dark:text-gray-300">Join Velocity Limit</label>
+                              <label className="text-sm font-bold text-foreground/80 dark:text-gray-300">Join Velocity Baseline</label>
                               <span className="px-2 py-0.5 bg-primary/10 dark:bg-primary/20 text-primary dark:text-primary text-xs font-bold rounded-lg border border-primary/10 dark:border-primary/20">
                                 {settings.moderation.antiRaid?.joinThreshold || 10} joins/min
                               </span>
@@ -1021,9 +1177,12 @@ export default function Moderation() {
                               onChange={(e) => updateModSetting('antiRaid', 'joinThreshold', parseFloat(e.target.value))}
                               className="w-full h-2 bg-muted dark:bg-black/40 rounded-lg appearance-none cursor-pointer accent-primary"
                             />
+                            <p className="text-[11px] text-muted-foreground dark:text-gray-400">
+                              {joinVelocityMeta}
+                            </p>
                             <div className="flex justify-between text-[10px] font-bold text-muted-foreground/50 uppercase tracking-widest">
-                              <span>Strict (5)</span>
-                              <span>Loose (100)</span>
+                              <span>Faster Risk Growth (5)</span>
+                              <span>Slower Risk Growth (100)</span>
                             </div>
                           </div>
 
@@ -1043,6 +1202,9 @@ export default function Moderation() {
                               onChange={(e) => updateModSetting('antiRaid', 'accountAgeDays', parseFloat(e.target.value))}
                               className="w-full h-2 bg-muted dark:bg-black/40 rounded-lg appearance-none cursor-pointer accent-primary"
                             />
+                            <p className="text-[11px] text-muted-foreground dark:text-gray-400">
+                              {accountAgeMeta}
+                            </p>
                             <div className="flex justify-between text-[10px] font-bold text-muted-foreground/50 uppercase tracking-widest">
                               <span>New Accounts</span>
                               <span>Old Accounts</span>

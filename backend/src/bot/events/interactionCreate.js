@@ -668,6 +668,11 @@ export async function execute(interaction) {
                  .filter(r => r);
                if (roles.length > 0) await member.roles.add(roles);
             }
+
+            // If anti-raid verify/isolation timed this user out, clear it after successful verification.
+            if (member.isCommunicationDisabled?.() && member.moderatable) {
+              await member.timeout(null, 'Verification completed');
+            }
           }
 
           await interaction.reply({ content: LocalizationService.get('captcha_success', targetLang, { guild: guild.name }), ephemeral: true });

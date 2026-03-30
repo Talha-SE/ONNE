@@ -165,6 +165,7 @@ const guildSettingsSchema = new mongoose.Schema({
     antiRaid: {
       enabled: { type: Boolean, default: false },
       joinThreshold: { type: Number, default: 10 }, // Joins per minute
+      riskThreshold: { type: Number, default: 60 }, // 0-100 risk score trigger
       action: { type: String, enum: ['lockdown', 'kick', 'ban', 'verify'], default: 'lockdown' },
       accountAgeDays: { type: Number, default: 7 }, // Min account age in days
       lockdownDuration: { type: Number, default: 30 }, // Minutes
