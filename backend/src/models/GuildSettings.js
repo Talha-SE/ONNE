@@ -211,6 +211,16 @@ const guildSettingsSchema = new mongoose.Schema({
     type: Boolean,
     default: false,
   },
+  branding: {
+    enabled: { type: Boolean, default: false },
+    botDisplayName: { type: String, default: '' },
+    botAvatarUrl: { type: String, default: '' },
+    accentColor: { type: String, default: '#5865F2' },
+    headerTagline: { type: String, default: '' },
+    footerText: { type: String, default: '' },
+    buttonStyle: { type: String, enum: ['glass', 'solid', 'neon'], default: 'glass' },
+    panelStyle: { type: String, enum: ['aurora', 'midnight', 'minimal'], default: 'aurora' },
+  },
   billing: {
     plan: {
       type: String,

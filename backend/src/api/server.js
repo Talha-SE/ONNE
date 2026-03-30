@@ -23,6 +23,7 @@ import bridgeRoutes from './routes/bridge.js';
 import cleanupRoutes from './routes/cleanup.js';
 import entitlementRoutes from './routes/entitlements.js';
 import paymentRoutes from './routes/payments.js';
+import brandingRoutes from './routes/branding.js';
 
 const app = express();
 
@@ -86,6 +87,7 @@ app.use('/api/bridge', bridgeRoutes);
 app.use('/api/cleanup', cleanupRoutes);
 app.use('/api/entitlements', entitlementRoutes);
 app.use('/api/payments', paymentRoutes);
+app.use('/api/branding', brandingRoutes);
 
 // 404 handler
 app.use((req, res) => {

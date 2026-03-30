@@ -501,4 +501,15 @@ export const startFeatureTrial = async (guildId: string, featureKey: string) => 
   return response.data;
 };
 
+// Branding
+export const fetchBrandingSettings = async (guildId: string) => {
+  const response = await api.get(`/api/branding/${guildId}`);
+  return response.data;
+};
+
+export const updateBrandingSettings = async (guildId: string, branding: any) => {
+  const response = await api.post(`/api/branding/${guildId}`, branding);
+  return response.data;
+};
+
 export default api;

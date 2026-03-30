@@ -40,6 +40,7 @@ export const FEATURE_ACCESS = {
   polls: 'starter',
   announcements: 'starter',
   bridge: 'growth',
+  branding: 'pro',
   moderation_ai: 'growth',
   roles_advanced: 'growth',
   cleanup: 'free',

@@ -30,7 +30,8 @@ import {
   Archive, // Changed from HardDrive to Archive as it's more standard for backups, or Database
   Globe,
   Trash2,
-  Crown
+  Crown,
+  Gem
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import LanguageBanner from './LanguageBanner';
@@ -101,6 +102,7 @@ const navigationGroups = [
   {
     title: 'System',
     items: [
+      { name: 'Branding', href: '/dashboard/branding', icon: Gem, premium: true },
       { name: 'Feedback & Request', href: '/dashboard/feedback', icon: MessageSquarePlus },
       { name: 'Settings', href: '/dashboard/settings', icon: Settings },
     ]
@@ -124,6 +126,7 @@ const navAccentByHref: Record<string, string> = {
   '/dashboard/levels': 'from-yellow-500 to-orange-500',
   '/dashboard/birthdays': 'from-pink-500 to-rose-500',
   '/dashboard/bridge': 'from-cyan-500 to-indigo-500',
+  '/dashboard/branding': 'from-amber-400 to-pink-500',
   '/dashboard/feedback': 'from-blue-500 to-violet-500',
   '/dashboard/settings': 'from-slate-500 to-gray-700',
 };
