@@ -8,10 +8,10 @@ import {
   Calendar, 
   Repeat, 
   Send,
+  RefreshCw,
   Trash2,
   Clock,
   Eye,
-  MousePointer,
   Sparkles,
   ChevronDown,
   Check,
@@ -123,6 +123,8 @@ export default function Announcements() {
   const [channels, setChannels] = useState<any[]>([]);
   const [roles, setRoles] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [lastRefreshedAt, setLastRefreshedAt] = useState<Date | null>(null);
   const [trialLoading, setTrialLoading] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
@@ -171,14 +173,18 @@ export default function Announcements() {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const loadData = useCallback(async () => {
+  const loadData = useCallback(async (silent = false) => {
     if (!selectedGuildId) return;
     if (access && !access.allowed) {
       setLoading(false);
       return;
     }
 
-    setLoading(true);
+    if (silent) {
+      setRefreshing(true);
+    } else {
+      setLoading(true);
+    }
     try {
       const [announcementsData, channelsData, rolesData] = await Promise.all([
         fetchAnnouncements(selectedGuildId),
@@ -188,12 +194,17 @@ export default function Announcements() {
       setAnnouncements(announcementsData);
       setChannels(channelsData);
       setRoles(rolesData);
+      setLastRefreshedAt(new Date());
     } catch (error: any) {
       if (error?.response?.data?.code !== 'FEATURE_LOCKED') {
         console.error('Error loading announcements data:', error);
       }
     } finally {
-      setLoading(false);
+      if (silent) {
+        setRefreshing(false);
+      } else {
+        setLoading(false);
+      }
     }
   }, [selectedGuildId, access?.allowed]);
 
@@ -286,6 +297,10 @@ export default function Announcements() {
     }
   };
 
+  const handleRefreshStats = async () => {
+    await loadData(true);
+  };
+
   if (loading || gateLoading) {
     return (
       <DashboardLayout>
@@ -311,14 +326,28 @@ export default function Announcements() {
           <p className="text-gray-600 dark:text-gray-400 mt-1">
             Schedule messages, set up recurring announcements, and manage cross-posting.
           </p>
+          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+            Reactions are live. Discord does not provide direct view counts for normal bot posts, so views may stay 0 unless custom tracking is added.
+          </p>
         </div>
-        <button
-          onClick={() => setShowModal(true)}
-          className="px-4 py-2 bg-pink-600 text-white rounded-lg hover:bg-pink-700 flex items-center gap-2"
-        >
-          <Calendar className="w-4 h-4" />
-          Schedule New
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={handleRefreshStats}
+            disabled={refreshing || loading}
+            className="px-4 py-2 bg-white/70 dark:bg-white/10 text-gray-700 dark:text-gray-200 rounded-lg hover:bg-white dark:hover:bg-white/20 border border-gray-200 dark:border-white/10 flex items-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
+            title={lastRefreshedAt ? `Last refreshed: ${lastRefreshedAt.toLocaleTimeString()}` : 'Refresh stats'}
+          >
+            <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
+            {refreshing ? 'Refreshing...' : 'Refresh Stats'}
+          </button>
+          <button
+            onClick={() => setShowModal(true)}
+            className="px-4 py-2 bg-pink-600 text-white rounded-lg hover:bg-pink-700 flex items-center gap-2"
+          >
+            <Calendar className="w-4 h-4" />
+            Schedule New
+          </button>
+        </div>
       </div>
 
       <div className="grid gap-4 sm:gap-6">
@@ -397,16 +426,6 @@ export default function Announcements() {
                     <div>
                       <div className="text-xs text-gray-500 font-medium">Views</div>
                       <div className="text-sm font-bold dark:text-white">{announcement.engagementStats?.views ?? 0}</div>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2 group/stat cursor-help" title="Clicks (0 when not tracked)">
-                    <div className="w-8 h-8 rounded-lg bg-green-500/10 flex items-center justify-center text-green-500 group-hover/stat:scale-110 transition-transform">
-                      <MousePointer className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <div className="text-xs text-gray-500 font-medium">Clicks</div>
-                      <div className="text-sm font-bold dark:text-white">{announcement.engagementStats?.clicks ?? 0}</div>
                     </div>
                   </div>
 
