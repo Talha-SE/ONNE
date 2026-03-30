@@ -11,6 +11,7 @@ import { translateContentBatch } from '../../services/mistralTranslation.js';
 import { generateRankCard } from '../utils/rankCardGenerator.js';
 import { config as botConfig } from '../../config/config.js';
 import { consumeTranslation, getFeatureAccess, shouldSendTranslationLimitNotice } from '../../services/planService.js';
+import { AICharacterService } from '../../services/AICharacterService.js';
 
 const LANGUAGE_FLAGS = {
   'english': '🇺🇸',
@@ -588,6 +589,9 @@ export async function execute(message) {
         }
       }
     }
+
+    // 7. AI Character (free feature, Supabase-backed settings)
+    await AICharacterService.tryRespond(message);
   } catch (error) {
     console.error('❌ Error in messageCreate event:', error);
   }

@@ -512,4 +512,15 @@ export const updateBrandingSettings = async (guildId: string, branding: any) => 
   return response.data;
 };
 
+// AI Character
+export const fetchAICharacterSettings = async (guildId: string) => {
+  const response = await api.get(`/api/ai-character/${guildId}`);
+  return response.data;
+};
+
+export const updateAICharacterSettings = async (guildId: string, settings: any) => {
+  const response = await api.post(`/api/ai-character/${guildId}`, settings);
+  return response.data;
+};
+
 export default api;

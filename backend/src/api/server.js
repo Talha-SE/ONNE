@@ -24,6 +24,7 @@ import cleanupRoutes from './routes/cleanup.js';
 import entitlementRoutes from './routes/entitlements.js';
 import paymentRoutes from './routes/payments.js';
 import brandingRoutes from './routes/branding.js';
+import aiCharacterRoutes from './routes/aiCharacter.js';
 
 const app = express();
 
@@ -88,6 +89,7 @@ app.use('/api/cleanup', cleanupRoutes);
 app.use('/api/entitlements', entitlementRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/branding', brandingRoutes);
+app.use('/api/ai-character', aiCharacterRoutes);
 
 // 404 handler
 app.use((req, res) => {
