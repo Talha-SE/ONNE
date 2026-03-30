@@ -29,13 +29,31 @@ import {
   Trophy,
   Archive, // Changed from HardDrive to Archive as it's more standard for backups, or Database
   Globe,
-  Trash2
+  Trash2,
+  Crown
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import LanguageBanner from './LanguageBanner';
 
 interface DashboardLayoutProps {
   children: ReactNode;
+}
+
+function PremiumBadge({ compact = false }: { compact?: boolean }) {
+  const Icon = Crown;
+
+  return (
+    <span
+      className={`relative inline-flex items-center justify-center rounded-full border border-amber-300/40 bg-gradient-to-br from-amber-300/30 via-pink-500/20 to-fuchsia-500/30 text-amber-200 shadow-[0_0_14px_rgba(244,114,182,0.28)] ${
+        compact ? 'w-4 h-4' : 'w-5 h-5'
+      }`}
+      title="Premium feature"
+    >
+      <span className="absolute inset-[1px] rounded-full bg-gradient-to-b from-white/20 to-transparent" />
+      <Icon className={`relative z-10 ${compact ? 'w-2.5 h-2.5' : 'w-3 h-3'}`} />
+      <span className={`absolute rounded-full bg-white/80 animate-pulse ${compact ? 'w-1 h-1 -top-[1px] -right-[1px]' : 'w-1.5 h-1.5 -top-0.5 -right-0.5'}`} />
+    </span>
+  );
 }
 
 const navigationGroups = [
@@ -52,7 +70,7 @@ const navigationGroups = [
       { name: 'Moderation', href: '/dashboard/moderation', icon: Shield },
       { name: 'Welcome', href: '/dashboard/welcome', icon: MessageSquare },
       { name: 'Roles', href: '/dashboard/roles', icon: UserCog },
-      { name: 'Tickets', href: '/dashboard/tickets', icon: Ticket },
+      { name: 'Tickets', href: '/dashboard/tickets', icon: Ticket, premium: true },
       { name: 'Maintenance', href: '/dashboard/maintenance', icon: Sparkles },
       { name: 'Members & Bots', href: '/dashboard/members', icon: Users },
       { name: 'Backup & Restore', href: '/dashboard/backups', icon: Archive },
@@ -63,21 +81,21 @@ const navigationGroups = [
     items: [
       { name: 'AI Translation', href: '/dashboard/translation', icon: Languages },
       { name: 'Message Cleanup', href: '/dashboard/cleanup', icon: Trash2 },
-      { name: 'Announcements', href: '/dashboard/announcements', icon: Megaphone },
-      { name: 'Polls', href: '/dashboard/polls', icon: BarChart2 },
+      { name: 'Announcements', href: '/dashboard/announcements', icon: Megaphone, premium: true },
+      { name: 'Polls', href: '/dashboard/polls', icon: BarChart2, premium: true },
     ]
   },
   {
     title: 'Games & Fun',
     items: [
-      { name: 'Levels', href: '/dashboard/levels', icon: Trophy },
-      { name: 'Birthdays', href: '/dashboard/birthdays', icon: Cake },
+      { name: 'Levels', href: '/dashboard/levels', icon: Trophy, premium: true },
+      { name: 'Birthdays', href: '/dashboard/birthdays', icon: Cake, premium: true },
     ]
   },
   {
     title: 'Network',
     items: [
-      { name: 'Cross-Server Bridge', href: '/dashboard/bridge', icon: Globe },
+      { name: 'Cross-Server Bridge', href: '/dashboard/bridge', icon: Globe, premium: true },
     ]
   },
   {
@@ -697,18 +715,26 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                               }`}
                             >
                               <item.icon className={`w-4 h-4 transition-transform duration-300 ${isActive ? 'scale-105' : 'group-hover:scale-110'}`} />
+                              {item.premium && (collapsed && !isMobile) && (
+                                <span className="absolute -top-1 -right-1 ring-2 ring-background rounded-full">
+                                  <PremiumBadge compact />
+                                </span>
+                              )}
                             </div>
                             
                             <AnimatePresence>
                               {(!collapsed || isMobile) && (
-                                <motion.span
+                                <motion.div
                                   initial={{ opacity: 0, x: -10 }}
                                   animate={{ opacity: 1, x: 0 }}
                                   exit={{ opacity: 0, x: -10 }}
-                                  className="relative z-10 ml-3 text-sm"
+                                  className="relative z-10 ml-3 text-sm flex items-center gap-2"
                                 >
-                                  {item.name}
-                                </motion.span>
+                                  <span>{item.name}</span>
+                                  {item.premium && (
+                                    <PremiumBadge />
+                                  )}
+                                </motion.div>
                               )}
                             </AnimatePresence>
 
