@@ -23,6 +23,10 @@ const DEFAULTS = {
   channels: [],
   allowInThreads: true,
   maxResponseLength: 700,
+  memoryEnabled: false,
+  memoryScope: 'channel', // channel | thread
+  memoryRetentionHours: 24,
+  memoryMaxMessages: 16,
 };
 
 function getSupabasePool() {
@@ -55,8 +59,39 @@ async function ensureTables() {
       channels JSONB NOT NULL DEFAULT '[]'::jsonb,
       allow_in_threads BOOLEAN NOT NULL DEFAULT TRUE,
       max_response_length INTEGER NOT NULL DEFAULT 700,
+      memory_enabled BOOLEAN NOT NULL DEFAULT FALSE,
+      memory_scope TEXT NOT NULL DEFAULT 'channel',
+      memory_retention_hours INTEGER NOT NULL DEFAULT 24,
+      memory_max_messages INTEGER NOT NULL DEFAULT 16,
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+  `);
+
+  await pool.query(`
+    ALTER TABLE ai_character_settings
+      ADD COLUMN IF NOT EXISTS memory_enabled BOOLEAN NOT NULL DEFAULT FALSE,
+      ADD COLUMN IF NOT EXISTS memory_scope TEXT NOT NULL DEFAULT 'channel',
+      ADD COLUMN IF NOT EXISTS memory_retention_hours INTEGER NOT NULL DEFAULT 24,
+      ADD COLUMN IF NOT EXISTS memory_max_messages INTEGER NOT NULL DEFAULT 16;
+  `);
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS ai_character_memory (
+      id BIGSERIAL PRIMARY KEY,
+      guild_id TEXT NOT NULL,
+      scope_key TEXT NOT NULL,
+      channel_id TEXT,
+      thread_id TEXT,
+      user_id TEXT,
+      role TEXT NOT NULL,
+      content TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+  `);
+
+  await pool.query(`
+    CREATE INDEX IF NOT EXISTS idx_ai_character_memory_scope_created
+    ON ai_character_memory (guild_id, scope_key, created_at DESC);
   `);
   initialized = true;
 }
@@ -76,21 +111,32 @@ function normalizeSettings(row = {}) {
     channels,
     allowInThreads: row.allow_in_threads ?? row.allowInThreads ?? DEFAULTS.allowInThreads,
     maxResponseLength: Number(row.max_response_length ?? row.maxResponseLength ?? DEFAULTS.maxResponseLength),
+    memoryEnabled: Boolean(row.memory_enabled ?? row.memoryEnabled ?? DEFAULTS.memoryEnabled),
+    memoryScope: String(row.memory_scope ?? row.memoryScope ?? DEFAULTS.memoryScope),
+    memoryRetentionHours: Number(row.memory_retention_hours ?? row.memoryRetentionHours ?? DEFAULTS.memoryRetentionHours),
+    memoryMaxMessages: Number(row.memory_max_messages ?? row.memoryMaxMessages ?? DEFAULTS.memoryMaxMessages),
   };
 
   const allowedTones = new Set(['friendly', 'professional', 'energetic', 'calm', 'witty', 'empathetic', 'assertive', 'minimal']);
   const allowedUseCases = new Set(['community', 'support', 'hybrid', 'onboarding', 'moderation_assistant', 'sales', 'study_coach']);
   const allowedModes = new Set(['all', 'mention_or_reply', 'mention_only', 'reply_only', 'prefix']);
   const allowedScopes = new Set(['all', 'selected']);
+  const allowedMemoryScopes = new Set(['channel', 'thread']);
 
   if (!allowedTones.has(result.tone)) result.tone = DEFAULTS.tone;
   if (!allowedUseCases.has(result.useCase)) result.useCase = DEFAULTS.useCase;
   if (!allowedModes.has(result.interactionMode)) result.interactionMode = DEFAULTS.interactionMode;
   if (!allowedScopes.has(result.channelScope)) result.channelScope = DEFAULTS.channelScope;
+  if (!allowedMemoryScopes.has(result.memoryScope)) result.memoryScope = DEFAULTS.memoryScope;
   result.allowInThreads = Boolean(result.allowInThreads);
+  result.memoryEnabled = Boolean(result.memoryEnabled);
   if (!Number.isFinite(result.maxResponseLength)) result.maxResponseLength = DEFAULTS.maxResponseLength;
   // Discord bot message hard cap is 2000 chars. Keep a safety margin for formatting.
   result.maxResponseLength = Math.max(180, Math.min(1900, Math.floor(result.maxResponseLength)));
+  if (!Number.isFinite(result.memoryRetentionHours)) result.memoryRetentionHours = DEFAULTS.memoryRetentionHours;
+  if (!Number.isFinite(result.memoryMaxMessages)) result.memoryMaxMessages = DEFAULTS.memoryMaxMessages;
+  result.memoryRetentionHours = Math.max(1, Math.min(168, Math.floor(result.memoryRetentionHours)));
+  result.memoryMaxMessages = Math.max(4, Math.min(50, Math.floor(result.memoryMaxMessages)));
 
   return result;
 }
@@ -145,6 +191,20 @@ function extractTextContent(value) {
   return String(value);
 }
 
+function normalizeForCodeBlock(text) {
+  let out = String(text || '');
+  // Remove markdown emphasis markers so content looks clean inside code blocks.
+  out = out.replace(/\*\*(.*?)\*\*/g, '$1');
+  out = out.replace(/\*(.*?)\*/g, '$1');
+  out = out.replace(/__(.*?)__/g, '$1');
+  out = out.replace(/_(.*?)_/g, '$1');
+  // Make list items cleaner for plain-text block display.
+  out = out.replace(/^\s*-\s+/gm, '* ');
+  // Prevent accidental fence breakage.
+  out = out.replace(/```/g, "'''");
+  return out.trim();
+}
+
 function cleanUserMessage(message, settings) {
   let text = message.content || '';
   const mentionRegex = new RegExp(`<@!?${message.client.user.id}>`, 'g');
@@ -196,6 +256,96 @@ async function gatherRecentContext(message) {
   }
 }
 
+function getMemoryLocation(message, settings) {
+  const isThread = Boolean(message.channel?.isThread?.());
+  const channelId = isThread ? (message.channel?.parentId || message.channel?.id) : message.channel?.id;
+  const threadId = isThread ? message.channel?.id : null;
+
+  if (settings.memoryScope === 'thread' && isThread) {
+    return {
+      scopeKey: `thread:${message.channel.id}`,
+      channelId,
+      threadId,
+    };
+  }
+
+  return {
+    scopeKey: `channel:${channelId || message.channel?.id}`,
+    channelId,
+    threadId,
+  };
+}
+
+function sanitizeMemoryContent(value, maxLen = 1200) {
+  return String(value || '').replace(/\s+/g, ' ').trim().slice(0, maxLen);
+}
+
+async function loadMemory(guildId, scopeKey, retentionHours, maxMessages) {
+  await ensureTables();
+  const pool = getSupabasePool();
+  if (!pool) return [];
+
+  const cutoffIso = new Date(Date.now() - (retentionHours * 60 * 60 * 1000)).toISOString();
+  await pool.query(
+    'DELETE FROM ai_character_memory WHERE guild_id = $1 AND scope_key = $2 AND created_at < $3::timestamptz',
+    [String(guildId), String(scopeKey), cutoffIso]
+  );
+
+  const result = await pool.query(
+    `SELECT role, content
+     FROM ai_character_memory
+     WHERE guild_id = $1 AND scope_key = $2 AND created_at >= $3::timestamptz
+     ORDER BY created_at ASC
+     LIMIT $4`,
+    [String(guildId), String(scopeKey), cutoffIso, Math.max(4, Math.min(50, maxMessages))]
+  );
+
+  return result.rows
+    .filter((row) => row?.content && (row.role === 'user' || row.role === 'assistant'))
+    .map((row) => ({ role: row.role, content: String(row.content).slice(0, 1200) }));
+}
+
+async function appendMemoryTurn(guildId, scope, userId, role, content, retentionHours, maxMessages) {
+  await ensureTables();
+  const pool = getSupabasePool();
+  if (!pool) return;
+
+  const safeContent = sanitizeMemoryContent(content);
+  if (!safeContent) return;
+
+  await pool.query(
+    `INSERT INTO ai_character_memory (guild_id, scope_key, channel_id, thread_id, user_id, role, content, created_at)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,NOW())`,
+    [
+      String(guildId),
+      String(scope.scopeKey),
+      scope.channelId ? String(scope.channelId) : null,
+      scope.threadId ? String(scope.threadId) : null,
+      userId ? String(userId) : null,
+      String(role),
+      safeContent,
+    ]
+  );
+
+  const keep = Math.max(4, Math.min(50, maxMessages));
+  await pool.query(
+    `DELETE FROM ai_character_memory
+     WHERE id IN (
+       SELECT id FROM ai_character_memory
+       WHERE guild_id = $1 AND scope_key = $2
+       ORDER BY created_at DESC
+       OFFSET $3
+     )`,
+    [String(guildId), String(scope.scopeKey), keep]
+  );
+
+  const cutoffIso = new Date(Date.now() - (retentionHours * 60 * 60 * 1000)).toISOString();
+  await pool.query(
+    'DELETE FROM ai_character_memory WHERE guild_id = $1 AND scope_key = $2 AND created_at < $3::timestamptz',
+    [String(guildId), String(scope.scopeKey), cutoffIso]
+  );
+}
+
 export const AICharacterService = {
   async getSettings(guildId) {
     const key = String(guildId || '');
@@ -223,9 +373,10 @@ export const AICharacterService = {
     await pool.query(
       `INSERT INTO ai_character_settings (
          guild_id, enabled, character_name, personality, tone, use_case, interaction_mode, prefix,
-         channel_scope, channels, allow_in_threads, max_response_length, updated_at
+         channel_scope, channels, allow_in_threads, max_response_length, memory_enabled, memory_scope,
+         memory_retention_hours, memory_max_messages, updated_at
        )
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::jsonb,$11,$12,NOW())
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::jsonb,$11,$12,$13,$14,$15,$16,NOW())
        ON CONFLICT (guild_id) DO UPDATE SET
          enabled = EXCLUDED.enabled,
          character_name = EXCLUDED.character_name,
@@ -238,6 +389,10 @@ export const AICharacterService = {
          channels = EXCLUDED.channels,
          allow_in_threads = EXCLUDED.allow_in_threads,
          max_response_length = EXCLUDED.max_response_length,
+         memory_enabled = EXCLUDED.memory_enabled,
+         memory_scope = EXCLUDED.memory_scope,
+         memory_retention_hours = EXCLUDED.memory_retention_hours,
+         memory_max_messages = EXCLUDED.memory_max_messages,
          updated_at = NOW()
       `,
       [
@@ -253,6 +408,10 @@ export const AICharacterService = {
         JSON.stringify(settings.channels),
         settings.allowInThreads,
         settings.maxResponseLength,
+        settings.memoryEnabled,
+        settings.memoryScope,
+        settings.memoryRetentionHours,
+        settings.memoryMaxMessages,
       ]
     );
 
@@ -272,8 +431,17 @@ export const AICharacterService = {
       const userPrompt = cleanUserMessage(message, settings);
       if (!userPrompt || userPrompt.length < 1) return;
 
-      const recentContext = await gatherRecentContext(message);
+      const recentContext = settings.memoryEnabled ? '' : await gatherRecentContext(message);
       const systemPrompt = buildSystemPrompt(settings, message.guild.name);
+      const scope = settings.memoryEnabled ? getMemoryLocation(message, settings) : null;
+      const memoryMessages = settings.memoryEnabled && scope
+        ? await loadMemory(
+          message.guild.id,
+          scope.scopeKey,
+          settings.memoryRetentionHours,
+          settings.memoryMaxMessages
+        )
+        : [];
 
       const response = await mistral.chat({
         model: 'mistral-small-latest',
@@ -288,6 +456,7 @@ export const AICharacterService = {
           0.7,
         messages: [
           { role: 'system', content: systemPrompt },
+          ...memoryMessages,
           ...(recentContext ? [{ role: 'system', content: `Recent context:\n${recentContext}` }] : []),
           { role: 'user', content: userPrompt },
         ],
@@ -299,15 +468,36 @@ export const AICharacterService = {
         text = `${text.slice(0, settings.maxResponseLength - 3).trim()}...`;
       }
 
-      // AI Character responses only: render in a markdown code block.
-      // Sanitize accidental triple backticks from model output.
-      const safeText = text.replace(/```/g, "'''");
-      const formatted = `\`\`\`txt\n${safeText}\n\`\`\``;
+      // AI Character responses only: render in a plain code block (no language tag),
+      // and normalize markdown symbols so the output remains readable.
+      const safeText = normalizeForCodeBlock(text);
+      const formatted = `\`\`\`\n${safeText}\n\`\`\``;
 
       await message.reply({
         content: formatted,
         allowedMentions: { repliedUser: false },
       });
+
+      if (settings.memoryEnabled && scope) {
+        await appendMemoryTurn(
+          message.guild.id,
+          scope,
+          message.author.id,
+          'user',
+          userPrompt,
+          settings.memoryRetentionHours,
+          settings.memoryMaxMessages
+        );
+        await appendMemoryTurn(
+          message.guild.id,
+          scope,
+          message.client.user?.id,
+          'assistant',
+          text,
+          settings.memoryRetentionHours,
+          settings.memoryMaxMessages
+        );
+      }
     } catch (error) {
       console.error('[AI Character] Failed to respond:', error);
     }

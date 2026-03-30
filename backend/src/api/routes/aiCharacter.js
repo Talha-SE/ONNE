@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { EmbedBuilder, ChannelType, PermissionFlagsBits } from 'discord.js';
+import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, ChannelType, PermissionFlagsBits } from 'discord.js';
 import { authenticateToken } from '../middleware/auth.js';
 import { ensureGuildManagerAccess } from '../middleware/guildAccess.js';
 import { AICharacterService } from '../../services/AICharacterService.js';
@@ -25,6 +25,41 @@ function getUsageLine(settings, clientUserId) {
     default:
       return `Use mention or reply. Example: ${mentionExample}`;
   }
+}
+
+function getUsageSteps(settings, clientUserId) {
+  const mentionExample = `<@${clientUserId}> summarize today's updates`;
+  const prefixKey = settings.prefix || '!ai';
+  const prefixExample = `${prefixKey} hey`;
+
+  const lines = [
+    `1. Mention: tag the bot, like ${mentionExample}`,
+    '2. Reply: reply directly to the bot message.',
+    `3. Prefix: use ${prefixKey} first, then type your message, like ${prefixExample}`,
+  ];
+
+  if (settings.interactionMode === 'mention_only') {
+    return lines.slice(0, 1).join('\n');
+  }
+  if (settings.interactionMode === 'reply_only') {
+    return lines.slice(1, 2).join('\n');
+  }
+  if (settings.interactionMode === 'prefix') {
+    return lines.slice(2, 3).join('\n');
+  }
+  if (settings.interactionMode === 'mention_or_reply') {
+    return lines.slice(0, 2).join('\n');
+  }
+
+  return lines.join('\n');
+}
+
+function getScopeText(settings) {
+  if (settings.channelScope === 'selected') {
+    const count = Array.isArray(settings.channels) ? settings.channels.length : 0;
+    return `Selected channels only (${count} configured).`;
+  }
+  return 'All accessible text channels.';
 }
 
 function canSendInChannel(channel, botUserId) {
@@ -83,18 +118,40 @@ async function sendEnabledGuide(guildId, settings) {
         [
           `**${settings.characterName}** is now enabled for this server.`,
           '',
-          'Quick start:',
-          '1. Ask a question in allowed channels.',
-          `2. Interaction mode: **${interactionLabel}**.`,
-          `3. ${getUsageLine(settings, client.user.id)}`,
+          'How to use it:',
+          getUsageSteps(settings, client.user.id),
           '',
-          `Mode profile: **${settings.useCase}** • Tone: **${settings.tone}**`,
+          'Quick example: tag the bot, reply to it, or use the prefix command depending on your mode.',
         ].join('\n')
       )
-      .setFooter({ text: 'Tip: You can fine-tune personality and channels from Dashboard → AI Character.' })
+      .addFields(
+        {
+          name: 'Interaction Mode',
+          value: interactionLabel,
+          inline: true,
+        },
+        {
+          name: 'Where It Works',
+          value: getScopeText(settings),
+          inline: true,
+        },
+        {
+          name: 'Behavior Profile',
+          value: `Role: ${settings.useCase}\nTone: ${settings.tone}`,
+          inline: true,
+        },
+      )
+      .setFooter({ text: 'Admins can fine-tune settings in Dashboard > AI Character.' })
       .setTimestamp(new Date());
 
-    await channel.send({ embeds: [embed] }).catch(() => null);
+    const buttonRow = new ActionRowBuilder().addComponents(
+      new ButtonBuilder()
+        .setCustomId(`ai_character_tutorial_${guildId}_public_start`)
+        .setLabel('Tutorial')
+        .setStyle(ButtonStyle.Secondary)
+    );
+
+    await channel.send({ embeds: [embed], components: [buttonRow] }).catch(() => null);
   } catch (error) {
     console.error('Failed to send AI Character enabled guide:', error);
   }

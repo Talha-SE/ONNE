@@ -19,6 +19,10 @@ type CharacterSettings = {
   channels: string[];
   allowInThreads: boolean;
   maxResponseLength: number;
+  memoryEnabled: boolean;
+  memoryScope: 'channel' | 'thread';
+  memoryRetentionHours: number;
+  memoryMaxMessages: number;
 };
 
 const defaults: CharacterSettings = {
@@ -33,6 +37,10 @@ const defaults: CharacterSettings = {
   channels: [],
   allowInThreads: true,
   maxResponseLength: 700,
+  memoryEnabled: false,
+  memoryScope: 'channel',
+  memoryRetentionHours: 24,
+  memoryMaxMessages: 16,
 };
 
 function InfoHint({
@@ -92,6 +100,10 @@ export default function AICharacterPage() {
     personality: 'Core behavior instructions. Be specific about voice, boundaries, and preferred response style.',
     channelScope: 'Choose whether AI can respond in every text channel or only selected channels.',
     maxResponse: 'Upper cap for each AI reply. Discord supports 2000 chars, so 1900 is the recommended safe max.',
+    memoryEnabled: 'Stores short-term conversation memory in your database so replies stay context-aware within channel or thread scope.',
+    memoryScope: 'Channel keeps one shared memory per channel. Thread keeps isolated memory per thread conversation.',
+    memoryRetention: 'Automatic cleanup window. Memory older than this time is deleted.',
+    memoryLimit: 'Maximum recent memory messages kept per scope to control token usage and speed.',
   };
 
   useEffect(() => {
@@ -388,6 +400,75 @@ export default function AICharacterPage() {
               >
                 <span className={`absolute top-1 left-1 w-5 h-5 rounded-full bg-white transition-transform ${settings.allowInThreads ? 'translate-x-5' : ''}`} />
               </button>
+            </div>
+
+            <div className="rounded-2xl border border-gray-200 dark:border-white/10 p-4 space-y-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <div className="font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                    Conversation Memory
+                    <InfoHint id="memoryEnabled" text={infoText.memoryEnabled} openInfo={openInfo} setOpenInfo={setOpenInfo} />
+                  </div>
+                  <div className="text-xs text-gray-500 mt-1">Optional short-term memory with automatic cleanup policy.</div>
+                </div>
+                <button
+                  onClick={() => setSettings((s) => ({ ...s, memoryEnabled: !s.memoryEnabled }))}
+                  className={`relative w-12 h-7 rounded-full transition-colors ${settings.memoryEnabled ? 'bg-cyan-500' : 'bg-gray-300 dark:bg-white/20'}`}
+                >
+                  <span className={`absolute top-1 left-1 w-5 h-5 rounded-full bg-white transition-transform ${settings.memoryEnabled ? 'translate-x-5' : ''}`} />
+                </button>
+              </div>
+
+              {settings.memoryEnabled && (
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div>
+                    <div className="flex items-center gap-2 mb-2">
+                      <label className="block text-sm font-bold text-gray-700 dark:text-gray-300">Memory Scope</label>
+                      <InfoHint id="memoryScope" text={infoText.memoryScope} openInfo={openInfo} setOpenInfo={setOpenInfo} />
+                    </div>
+                    <select
+                      value={settings.memoryScope}
+                      onChange={(e) => setSettings((s) => ({ ...s, memoryScope: e.target.value as CharacterSettings['memoryScope'] }))}
+                      className="w-full px-3 py-2.5 rounded-xl bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 outline-none text-gray-900 dark:text-white"
+                      style={{ colorScheme: 'dark' }}
+                    >
+                      <option className="text-gray-900 bg-white dark:text-white dark:bg-slate-900" value="channel">Channel</option>
+                      <option className="text-gray-900 bg-white dark:text-white dark:bg-slate-900" value="thread">Thread</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <div className="flex items-center gap-2 mb-2">
+                      <label className="block text-sm font-bold text-gray-700 dark:text-gray-300">Retention (Hours)</label>
+                      <InfoHint id="memoryRetention" text={infoText.memoryRetention} openInfo={openInfo} setOpenInfo={setOpenInfo} />
+                    </div>
+                    <input
+                      type="number"
+                      min={1}
+                      max={168}
+                      value={settings.memoryRetentionHours}
+                      onChange={(e) => setSettings((s) => ({ ...s, memoryRetentionHours: Number(e.target.value || 24) }))}
+                      className="w-full px-3 py-2.5 rounded-xl bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 outline-none text-gray-900 dark:text-white"
+                    />
+                  </div>
+
+                  <div>
+                    <div className="flex items-center gap-2 mb-2">
+                      <label className="block text-sm font-bold text-gray-700 dark:text-gray-300">Memory Size</label>
+                      <InfoHint id="memoryLimit" text={infoText.memoryLimit} openInfo={openInfo} setOpenInfo={setOpenInfo} />
+                    </div>
+                    <input
+                      type="number"
+                      min={4}
+                      max={50}
+                      value={settings.memoryMaxMessages}
+                      onChange={(e) => setSettings((s) => ({ ...s, memoryMaxMessages: Number(e.target.value || 16) }))}
+                      className="w-full px-3 py-2.5 rounded-xl bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 outline-none text-gray-900 dark:text-white"
+                    />
+                    <div className="text-[11px] text-gray-500 mt-1">Range: 4 to 50 messages saved.</div>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 

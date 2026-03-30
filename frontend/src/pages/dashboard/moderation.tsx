@@ -113,6 +113,127 @@ const aggressivenessToThreshold = (aggressiveness: number) => {
   return TOXICITY_THRESHOLD_MAX - (clampedAggressiveness / 100) * (TOXICITY_THRESHOLD_MAX - TOXICITY_THRESHOLD_MIN);
 };
 
+type SensitivityMode = 'toxicity' | 'image';
+
+const getSensitivityMeta = (mode: SensitivityMode, value: number) => {
+  const clamped = Math.min(Math.max(value, 0), 100);
+
+  if (clamped < 20) {
+    return {
+      label: 'Relaxed',
+      toneClass: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 border-emerald-500/20',
+      description: mode === 'toxicity'
+        ? 'Flags only clear abuse. Casual chat is mostly allowed.'
+        : 'Flags only clearly unsafe images. Fewer false positives.',
+    };
+  }
+  if (clamped < 40) {
+    return {
+      label: 'Balanced',
+      toneClass: 'bg-cyan-500/10 text-cyan-600 dark:text-cyan-300 border-cyan-500/20',
+      description: mode === 'toxicity'
+        ? 'Good baseline for most servers.'
+        : 'Good default for mixed community media.',
+    };
+  }
+  if (clamped < 60) {
+    return {
+      label: 'Guarded',
+      toneClass: 'bg-blue-500/10 text-blue-600 dark:text-blue-300 border-blue-500/20',
+      description: mode === 'toxicity'
+        ? 'Catches more borderline insults and harassment.'
+        : 'Catches more questionable image content.',
+    };
+  }
+  if (clamped < 80) {
+    return {
+      label: 'Strict',
+      toneClass: 'bg-amber-500/10 text-amber-600 dark:text-amber-300 border-amber-500/20',
+      description: mode === 'toxicity'
+        ? 'Strong protection. More sensitive to risky language.'
+        : 'Strong protection. More sensitive to visual risk.',
+    };
+  }
+  return {
+    label: 'Ultra Strict',
+    toneClass: 'bg-rose-500/10 text-rose-600 dark:text-rose-300 border-rose-500/20',
+    description: mode === 'toxicity'
+      ? 'Maximum strictness. Best for high-risk servers.'
+      : 'Maximum strictness. Best for strict content control.',
+  };
+};
+
+interface SensitivityControlProps {
+  mode: SensitivityMode;
+  value: number;
+  onChange: (value: number) => void;
+}
+
+const SensitivityControl = ({ mode, value, onChange }: SensitivityControlProps) => {
+  const clamped = Math.min(Math.max(value, 0), 100);
+  const meta = getSensitivityMeta(mode, clamped);
+  const triggerThreshold = aggressivenessToThreshold(clamped);
+  const presets = [20, 40, 65, 90];
+
+  return (
+    <div className="space-y-4">
+      <div className="flex justify-between items-end gap-3">
+        <label className="text-sm font-bold text-foreground/80 dark:text-gray-300">Sensitivity Threshold</label>
+        <div className="flex items-center gap-2">
+          <span className="px-2 py-0.5 bg-primary/10 dark:bg-primary/20 text-primary dark:text-primary text-xs font-bold rounded-lg border border-primary/10 dark:border-primary/20">
+            {Math.round(clamped)}%
+          </span>
+          <span className={`px-2 py-0.5 text-[11px] font-bold rounded-lg border ${meta.toneClass}`}>
+            {meta.label}
+          </span>
+        </div>
+      </div>
+
+      <div className="p-3 rounded-xl border border-border/50 dark:border-white/10 bg-muted/30 dark:bg-white/[0.03]">
+        <p className="text-xs font-semibold text-foreground dark:text-white">
+          {meta.description}
+        </p>
+        <p className="text-[11px] mt-1 text-muted-foreground dark:text-gray-400">
+          Trigger score: <span className="font-bold text-foreground dark:text-white">{triggerThreshold.toFixed(2)}</span> or higher
+        </p>
+      </div>
+
+      <input
+        type="range"
+        min="0"
+        max="100"
+        step="1"
+        value={Math.round(clamped)}
+        onChange={(e) => onChange(parseFloat(e.target.value))}
+        className="w-full h-2 bg-muted dark:bg-black/40 rounded-lg appearance-none cursor-pointer accent-primary"
+      />
+
+      <div className="flex justify-between text-[10px] font-bold text-muted-foreground/60 uppercase tracking-widest">
+        <span>Relaxed</span>
+        <span>Balanced</span>
+        <span>Strict</span>
+      </div>
+
+      <div className="grid grid-cols-4 gap-2">
+        {presets.map((preset) => (
+          <button
+            key={preset}
+            type="button"
+            onClick={() => onChange(preset)}
+            className={`px-2 py-1.5 rounded-lg border text-xs font-bold transition-colors ${
+              Math.round(clamped) === preset
+                ? 'border-primary/50 bg-primary/10 text-primary'
+                : 'border-border/50 dark:border-white/10 text-muted-foreground hover:text-foreground hover:bg-muted/50 dark:hover:bg-white/5'
+            }`}
+          >
+            {preset}%
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+};
+
 interface CustomSelectProps {
   label?: string;
   value: string;
@@ -712,27 +833,11 @@ export default function Moderation() {
                             onToggle={() => setActiveDropdown(activeDropdown === 'toxicityAction' ? null : 'toxicityAction')}
                           />
                           
-                          <div className="space-y-4">
-                            <div className="flex justify-between items-end">
-                              <label className="text-sm font-bold text-foreground/80 dark:text-gray-300">Sensitivity Threshold</label>
-                              <span className="px-2 py-0.5 bg-primary/10 dark:bg-primary/20 text-primary dark:text-primary text-xs font-bold rounded-lg border border-primary/10 dark:border-primary/20">
-                                {Math.round(thresholdToAggressiveness(settings.moderation.toxicity?.threshold || 0.8))}%
-                              </span>
-                            </div>
-                            <input
-                              type="range"
-                              min="0"
-                              max="100"
-                              step="1"
-                              value={Math.round(thresholdToAggressiveness(settings.moderation.toxicity?.threshold || 0.8))}
-                              onChange={(e) => updateModSetting('toxicity', 'threshold', aggressivenessToThreshold(parseFloat(e.target.value)))}
-                              className="w-full h-2 bg-muted dark:bg-black/40 rounded-lg appearance-none cursor-pointer accent-primary"
-                            />
-                            <div className="flex justify-between text-[10px] font-bold text-muted-foreground/50 uppercase tracking-widest">
-                              <span>Relaxed</span>
-                              <span>Aggressive</span>
-                            </div>
-                          </div>
+                          <SensitivityControl
+                            mode="toxicity"
+                            value={Math.round(thresholdToAggressiveness(settings.moderation.toxicity?.threshold || 0.8))}
+                            onChange={(val) => updateModSetting('toxicity', 'threshold', aggressivenessToThreshold(val))}
+                          />
                         </motion.div>
                       )}
                     </AnimatePresence>
@@ -786,27 +891,11 @@ export default function Moderation() {
                             onToggle={() => setActiveDropdown(activeDropdown === 'imageAnalysisAction' ? null : 'imageAnalysisAction')}
                           />
                           
-                          <div className="space-y-4">
-                            <div className="flex justify-between items-end">
-                              <label className="text-sm font-bold text-foreground/80 dark:text-gray-300">Sensitivity Threshold</label>
-                              <span className="px-2 py-0.5 bg-primary/10 dark:bg-primary/20 text-primary dark:text-primary text-xs font-bold rounded-lg border border-primary/10 dark:border-primary/20">
-                                {Math.round(thresholdToAggressiveness(settings.moderation.imageAnalysis?.threshold || 0.8))}%
-                              </span>
-                            </div>
-                            <input
-                              type="range"
-                              min="0"
-                              max="100"
-                              step="1"
-                              value={Math.round(thresholdToAggressiveness(settings.moderation.imageAnalysis?.threshold || 0.8))}
-                              onChange={(e) => updateModSetting('imageAnalysis', 'threshold', aggressivenessToThreshold(parseFloat(e.target.value)))}
-                              className="w-full h-2 bg-muted dark:bg-black/40 rounded-lg appearance-none cursor-pointer accent-primary"
-                            />
-                            <div className="flex justify-between text-[10px] font-bold text-muted-foreground/50 uppercase tracking-widest">
-                              <span>Relaxed</span>
-                              <span>Aggressive</span>
-                            </div>
-                          </div>
+                          <SensitivityControl
+                            mode="image"
+                            value={Math.round(thresholdToAggressiveness(settings.moderation.imageAnalysis?.threshold || 0.8))}
+                            onChange={(val) => updateModSetting('imageAnalysis', 'threshold', aggressivenessToThreshold(val))}
+                          />
                         </motion.div>
                       )}
                     </AnimatePresence>

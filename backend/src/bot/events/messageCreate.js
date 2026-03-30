@@ -425,11 +425,14 @@ export async function execute(message) {
           message.channel.id
         );
         
-        if (!modResult.allowed && modResult.analysis && modResult.analysis.score >= toxicity.threshold) {
+        if (modResult.analysis && modResult.analysis.score >= toxicity.threshold) {
           const analysis = modResult.analysis;
           const action = toxicity.action || 'delete';
           const reasonPrefix = LocalizationService.get('mod_reason_toxicity', lang);
-          const reason = `${reasonPrefix}: ${analysis.categories.join(', ')}`;
+          const categoryText = (analysis.categories && analysis.categories.length > 0)
+            ? analysis.categories.join(', ')
+            : 'toxicity';
+          const reason = `${reasonPrefix}: ${categoryText}`;
           
           await helper.executeAction(message, action, reason);
           
@@ -441,7 +444,7 @@ export async function execute(message) {
             messageId: message.id,
             content: message.content,
             action: action,
-            reason: `${reasonPrefix} (${analysis.categories.join(', ')})`,
+            reason: `${reasonPrefix} (${categoryText})`,
             analysis: {
               score: analysis.score,
               categories: analysis.categories,
@@ -470,11 +473,14 @@ export async function execute(message) {
             message.channel.id
           );
           
-          if (!modResult.allowed && modResult.analysis && modResult.analysis.score >= imageAnalysis.threshold) {
+          if (modResult.analysis && modResult.analysis.score >= imageAnalysis.threshold) {
             const analysis = modResult.analysis;
             const action = imageAnalysis.action || 'delete';
             const reasonPrefix = LocalizationService.get('mod_reason_image', lang);
-            const reason = `${reasonPrefix}: ${analysis.categories.join(', ')}`;
+            const categoryText = (analysis.categories && analysis.categories.length > 0)
+              ? analysis.categories.join(', ')
+              : 'unsafe_image';
+            const reason = `${reasonPrefix}: ${categoryText}`;
             
             await helper.executeAction(message, action, reason);
             
@@ -485,7 +491,7 @@ export async function execute(message) {
               messageId: message.id,
               content: `[Image] ${image.url}`,
               action: action,
-              reason: `${reasonPrefix} (${analysis.categories.join(', ')})`,
+              reason: `${reasonPrefix} (${categoryText})`,
               analysis: {
                 score: analysis.score,
                 categories: analysis.categories,

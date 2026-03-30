@@ -7,8 +7,208 @@ import { TicketPanel } from '../../models/TicketPanel.js';
 import { Ticket } from '../../models/Ticket.js';
 import { LocalizationService } from '../../services/LocalizationService.js';
 import { getFeatureAccess } from '../../services/planService.js';
+import { AICharacterService } from '../../services/AICharacterService.js';
 
 export const name = Events.InteractionCreate;
+
+function parseAICharacterTutorialId(customId) {
+  const prefix = 'ai_character_tutorial_';
+  if (!customId.startsWith(prefix)) return null;
+  const parts = customId.slice(prefix.length).split('_');
+  if (parts.length < 3) return null;
+
+  const step = parts.pop();
+  const userId = parts.pop();
+  const guildId = parts.join('_');
+
+  return { guildId, userId, step };
+}
+
+function getTutorialMethods(settings, interaction) {
+  const mode = settings?.interactionMode || 'all';
+  const prefix = settings?.prefix || '!ai';
+  const botId = interaction.client.user.id;
+  const mentionExample = `<@${botId}> hi`;
+  const prefixExample = `${prefix} hi`;
+
+  const methodMap = {
+    mention: {
+      key: 'mention',
+      title: 'Mention',
+      instruction: 'Tag the bot in a message.',
+      example: mentionExample,
+    },
+    reply: {
+      key: 'reply',
+      title: 'Reply',
+      instruction: 'Reply directly to any bot message.',
+      example: 'Reply to the bot with "hi"',
+    },
+    prefix: {
+      key: 'prefix',
+      title: 'Prefix',
+      instruction: `Start your message with ${prefix}.`,
+      example: prefixExample,
+    },
+  };
+
+  if (mode === 'mention_only') return [methodMap.mention];
+  if (mode === 'reply_only') return [methodMap.reply];
+  if (mode === 'prefix') return [methodMap.prefix];
+  if (mode === 'mention_or_reply') return [methodMap.mention, methodMap.reply];
+  return [methodMap.mention, methodMap.reply, methodMap.prefix];
+}
+
+async function getTutorialCompletion(interaction, settings, methods) {
+  const result = {};
+  methods.forEach((m) => {
+    result[m.key] = false;
+  });
+
+  const channel = interaction.channel;
+  if (!channel?.isTextBased?.()) return result;
+
+  const fetched = await channel.messages.fetch({ limit: 60 }).catch(() => null);
+  if (!fetched) return result;
+
+  const messages = [...fetched.values()]
+    .filter((m) => m.author.id === interaction.user.id)
+    .slice(0, 30);
+
+  const prefix = (settings?.prefix || '!ai').toLowerCase();
+
+  for (const msg of messages) {
+    if (!result.mention && msg.mentions?.users?.has?.(interaction.client.user.id)) {
+      result.mention = true;
+    }
+
+    if (!result.prefix && (msg.content || '').trim().toLowerCase().startsWith(prefix)) {
+      result.prefix = true;
+    }
+
+    if (!result.reply && msg.reference?.messageId) {
+      const cached = channel.messages?.cache?.get(msg.reference.messageId);
+      if (cached?.author?.id === interaction.client.user.id) {
+        result.reply = true;
+      } else {
+        const referenced = await channel.messages.fetch(msg.reference.messageId).catch(() => null);
+        if (referenced?.author?.id === interaction.client.user.id) {
+          result.reply = true;
+        }
+      }
+    }
+  }
+
+  return result;
+}
+
+function buildPracticeLines(methods, completion) {
+  return methods.map((m, index) => {
+    const mark = completion?.[m.key] ? '[Done]' : '[Pending]';
+    return `${index + 1}. ${m.title}: ${m.instruction}\nExample: ${m.example}\nStatus: ${mark}`;
+  }).join('\n\n');
+}
+
+function buildAICharacterTutorialEmbed(interaction, settings, step, completion = {}) {
+  const botName = interaction.guild?.members?.me?.displayName || interaction.client.user.username;
+  const methods = getTutorialMethods(settings, interaction);
+  const doneCount = methods.filter((m) => completion?.[m.key]).length;
+
+  if (step === 'practice') {
+    return {
+      embed: new EmbedBuilder()
+        .setColor(0x22d3ee)
+        .setTitle('AI Character Tutorial - Practice')
+        .setDescription([
+          `Practice in this channel with **${botName}**.`,
+          '',
+          buildPracticeLines(methods, completion),
+          '',
+          'After trying, press Check Progress.',
+        ].join('\n'))
+        .addFields(
+          { name: 'Progress', value: `${doneCount}/${methods.length} actions completed`, inline: true },
+        ),
+      prompt: 'Perform the actions above, then press Check Progress.',
+    };
+  }
+
+  if (step === 'done') {
+    return {
+      embed: new EmbedBuilder()
+        .setColor(0x22d3ee)
+        .setTitle('AI Character Tutorial - Completed')
+        .setDescription([
+          `Great work. You completed **${doneCount}/${methods.length}** tutorial actions.`,
+          '',
+          'If the bot does not reply:',
+          '1. Check allowed channels in dashboard settings.',
+          '2. Confirm the interaction mode and prefix.',
+          '3. Ensure bot has read/send permissions in this channel.',
+        ].join('\n')),
+      prompt: null,
+    };
+  }
+
+  return {
+    embed: new EmbedBuilder()
+      .setColor(0x22d3ee)
+      .setTitle('AI Character Tutorial')
+      .setDescription([
+        'This guided walkthrough helps you test how to talk to the AI.',
+        '',
+        `We will verify your actions in this channel and show live progress.`,
+      ].join('\n'))
+      .addFields(
+        { name: 'Ready?', value: 'Press Start Practice, send a test message, then press Check Progress.', inline: false }
+      ),
+    prompt: 'Start practice to begin the guided steps.',
+  };
+}
+
+function buildAICharacterTutorialRow(guildId, userId, step) {
+  const row = new ActionRowBuilder();
+
+  if (step === 'start') {
+    row.addComponents(
+      new ButtonBuilder()
+        .setCustomId(`ai_character_tutorial_${guildId}_${userId}_practice`)
+        .setLabel('Start Practice')
+        .setStyle(ButtonStyle.Primary)
+    );
+  } else if (step === 'practice') {
+    row.addComponents(
+      new ButtonBuilder()
+        .setCustomId(`ai_character_tutorial_${guildId}_${userId}_verify`)
+        .setLabel('Check Progress')
+        .setStyle(ButtonStyle.Primary),
+      new ButtonBuilder()
+        .setCustomId(`ai_character_tutorial_${guildId}_${userId}_done`)
+        .setLabel('Finish')
+        .setStyle(ButtonStyle.Success),
+      new ButtonBuilder()
+        .setCustomId(`ai_character_tutorial_${guildId}_${userId}_start`)
+        .setLabel('Restart')
+        .setStyle(ButtonStyle.Secondary)
+    );
+  } else if (step === 'done') {
+    row.addComponents(
+      new ButtonBuilder()
+        .setCustomId(`ai_character_tutorial_${guildId}_${userId}_start`)
+        .setLabel('Restart')
+        .setStyle(ButtonStyle.Secondary)
+    );
+  }
+
+  row.addComponents(
+    new ButtonBuilder()
+      .setCustomId(`ai_character_tutorial_${guildId}_${userId}_close`)
+      .setLabel('Close')
+      .setStyle(ButtonStyle.Danger)
+  );
+
+  return row;
+}
 
 export async function execute(interaction) {
   // Helper to get language
@@ -22,6 +222,86 @@ export async function execute(interaction) {
 
   // --- Handle Button Interactions ---
   if (interaction.isButton()) {
+    const aiTutorial = parseAICharacterTutorialId(interaction.customId);
+    if (aiTutorial) {
+      const isPublicStart = aiTutorial.userId === 'public' && aiTutorial.step === 'start';
+      const settings = await AICharacterService.getSettings(aiTutorial.guildId).catch(() => ({ interactionMode: 'all', prefix: '!ai' }));
+
+      if (!isPublicStart && interaction.user.id !== aiTutorial.userId) {
+        await interaction.reply({ content: 'This tutorial button is only for the person who opened it.', ephemeral: true });
+        return;
+      }
+
+      if (isPublicStart) {
+        const { embed, prompt } = buildAICharacterTutorialEmbed(interaction, settings, 'start');
+        await interaction.reply({
+          embeds: [embed],
+          content: prompt,
+          components: [buildAICharacterTutorialRow(aiTutorial.guildId, interaction.user.id, 'start')],
+          ephemeral: true,
+        });
+        return;
+      }
+
+      if (aiTutorial.step === 'start') {
+        const { embed, prompt } = buildAICharacterTutorialEmbed(interaction, settings, 'start');
+        await interaction.update({
+          embeds: [embed],
+          content: prompt || undefined,
+          components: [buildAICharacterTutorialRow(aiTutorial.guildId, aiTutorial.userId, 'start')],
+        });
+        return;
+      }
+
+      if (aiTutorial.step === 'practice') {
+        const { embed, prompt } = buildAICharacterTutorialEmbed(interaction, settings, 'practice', {});
+        await interaction.update({
+          embeds: [embed],
+          content: prompt || undefined,
+          components: [buildAICharacterTutorialRow(aiTutorial.guildId, aiTutorial.userId, 'practice')],
+        });
+        return;
+      }
+
+      if (aiTutorial.step === 'verify') {
+        const methods = getTutorialMethods(settings, interaction);
+        const completion = await getTutorialCompletion(interaction, settings, methods);
+        const doneCount = methods.filter((m) => completion[m.key]).length;
+        const { embed, prompt } = buildAICharacterTutorialEmbed(interaction, settings, 'practice', completion);
+
+        await interaction.update({
+          embeds: [embed],
+          content: doneCount === methods.length
+            ? 'Perfect. All required tutorial actions are completed.'
+            : prompt || undefined,
+          components: [buildAICharacterTutorialRow(aiTutorial.guildId, aiTutorial.userId, 'practice')],
+        });
+        return;
+      }
+
+      if (aiTutorial.step === 'done') {
+        const methods = getTutorialMethods(settings, interaction);
+        const completion = await getTutorialCompletion(interaction, settings, methods);
+        const { embed, prompt } = buildAICharacterTutorialEmbed(interaction, settings, 'done', completion);
+        await interaction.update({
+          embeds: [embed],
+          content: prompt || undefined,
+          components: [buildAICharacterTutorialRow(aiTutorial.guildId, aiTutorial.userId, 'done')],
+        });
+        return;
+      }
+
+      if (aiTutorial.step === 'close') {
+        await interaction.update({
+          content: 'Tutorial closed.',
+          embeds: [],
+          components: [],
+        });
+        return;
+      }
+
+    }
+
     // 0. Birthday Set Button
     if (interaction.customId === 'birthday_set_btn') {
       const birthdaySettings = await GuildSettings.findOne({ guildId: interaction.guildId });
