@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import Head from 'next/head';
 import DashboardLayout from '@/components/DashboardLayout';
 import LoadingScreen from '@/components/LoadingScreen';
+import FeatureGateOverlay from '@/components/FeatureGateOverlay';
 import { 
   Ticket, 
   Plus, 
@@ -18,8 +19,11 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { fetchTicketPanels, createTicketPanel, deleteTicketPanel, fetchGuildChannels, fetchGuildRoles, fetchActiveTickets, closeTicket } from '@/utils/api';
+import { useFeatureGate } from '@/hooks/useFeatureGate';
+import { toast } from 'react-hot-toast';
 
 export default function Tickets() {
+  const [selectedGuildId, setSelectedGuildId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<'panels' | 'tickets'>('panels');
   const [panels, setPanels] = useState<any[]>([]);
@@ -28,6 +32,9 @@ export default function Tickets() {
   const [categories, setCategories] = useState<any[]>([]);
   const [roles, setRoles] = useState<any[]>([]);
   const [showModal, setShowModal] = useState(false);
+  const [trialLoading, setTrialLoading] = useState(false);
+  const { loading: gateLoading, access, startTrial, refresh: refreshGate } = useFeatureGate('tickets', selectedGuildId);
+  const isLocked = !!access && !access.allowed;
   
   const [newPanel, setNewPanel] = useState({
     name: '',
@@ -44,33 +51,66 @@ export default function Tickets() {
     welcomeMessage: 'Hello {user}, a staff member will be with you shortly.'
   });
 
-  const loadData = async () => {
-    const savedGuildId = localStorage.getItem('onne_selected_guild');
-    if (!savedGuildId) return;
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    const syncSelectedGuild = () => {
+      setSelectedGuildId(localStorage.getItem('onne_selected_guild'));
+    };
+
+    syncSelectedGuild();
+    window.addEventListener('guildChanged', syncSelectedGuild);
+    return () => window.removeEventListener('guildChanged', syncSelectedGuild);
+  }, []);
+
+  const loadData = useCallback(async () => {
+    if (!selectedGuildId) return;
+    if (access && !access.allowed) {
+      setLoading(false);
+      return;
+    }
 
     try {
       setLoading(true);
+
       const [panelsData, channelsData, rolesData, ticketsData] = await Promise.all([
-        fetchTicketPanels(savedGuildId),
-        fetchGuildChannels(savedGuildId),
-        fetchGuildRoles(savedGuildId),
-        fetchActiveTickets(savedGuildId)
+        fetchTicketPanels(selectedGuildId),
+        fetchGuildChannels(selectedGuildId),
+        fetchGuildRoles(selectedGuildId),
+        fetchActiveTickets(selectedGuildId)
       ]);
       setPanels(panelsData);
       setActiveTickets(ticketsData);
-      setTextChannels(channelsData.filter((c: any) => c.type === 0)); // Text channels
+      setTextChannels(channelsData.filter((c: any) => c.type === 0 || c.type === 5)); // Text + announcement channels
       setCategories(channelsData.filter((c: any) => c.type === 4)); // Categories
       setRoles(rolesData);
-    } catch (error) {
-      console.error('Error loading data:', error);
+    } catch (error: any) {
+      if (error?.response?.data?.code !== 'FEATURE_LOCKED') {
+        console.error('Error loading data:', error);
+      }
     } finally {
       setLoading(false);
     }
-  };
+  }, [selectedGuildId, access?.allowed]);
 
   useEffect(() => {
     loadData();
-  }, []);
+  }, [loadData]);
+
+  const handleStartTrial = async () => {
+    if (!selectedGuildId) return;
+    setTrialLoading(true);
+    try {
+      await startTrial();
+      await refreshGate();
+      await loadData();
+      toast.success('1-day trial started');
+    } catch (error: any) {
+      toast.error(error?.response?.data?.error || 'Could not start trial');
+    } finally {
+      setTrialLoading(false);
+    }
+  };
 
   const handleCreate = async () => {
     const savedGuildId = localStorage.getItem('onne_selected_guild');
@@ -139,7 +179,13 @@ export default function Tickets() {
     }
   };
 
-  if (loading && !showModal) return <LoadingScreen />;
+  if ((loading && !showModal) || gateLoading) {
+    return (
+      <DashboardLayout>
+        <LoadingScreen />
+      </DashboardLayout>
+    );
+  }
 
   return (
     <DashboardLayout>
@@ -147,7 +193,8 @@ export default function Tickets() {
         <title>Tickets | ONNE Dashboard</title>
       </Head>
 
-      <div className="p-6 max-w-7xl mx-auto space-y-8">
+      <div className="relative max-w-7xl mx-auto">
+      <div className={`p-6 space-y-8 ${isLocked ? 'pointer-events-none select-none opacity-90' : ''}`}>
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
@@ -609,6 +656,18 @@ export default function Tickets() {
             </div>
           )}
         </AnimatePresence>
+      </div>
+      <FeatureGateOverlay
+        open={!!selectedGuildId && !!isLocked}
+        featureTitle="Tickets"
+        requiredPlan={access?.requiredPlan}
+        allowedPlans={access?.allowedPlans}
+        trialStatus={access?.trialStatus}
+        trialExpiresAt={access?.trialExpiresAt}
+        pricingPath={access?.pricingPath || '/pricing'}
+        onStartTrial={handleStartTrial}
+        trialLoading={trialLoading}
+      />
       </div>
     </DashboardLayout>
   );

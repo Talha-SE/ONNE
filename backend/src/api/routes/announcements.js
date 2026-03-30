@@ -107,6 +107,7 @@ router.get('/:guildId/stats', ...gate, async (req, res) => {
                 $group: {
                     _id: null,
                     totalViews: { $sum: '$engagementStats.views' },
+                    totalClicks: { $sum: '$engagementStats.clicks' },
                     totalReactions: { $sum: '$engagementStats.reactions' },
                     totalReplies: { $sum: '$engagementStats.replies' },
                     count: { $sum: 1 }
@@ -114,7 +115,7 @@ router.get('/:guildId/stats', ...gate, async (req, res) => {
             }
         ]);
         
-        res.json(stats[0] || { totalViews: 0, totalReactions: 0, totalReplies: 0, count: 0 });
+        res.json(stats[0] || { totalViews: 0, totalClicks: 0, totalReactions: 0, totalReplies: 0, count: 0 });
     } catch (error) {
         console.error('Error fetching announcement stats:', error);
         res.status(500).json({ error: 'Failed to fetch announcement stats' });

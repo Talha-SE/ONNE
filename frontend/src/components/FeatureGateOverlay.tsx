@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Clock3, Lock, Sparkles } from 'lucide-react';
 
@@ -13,9 +14,9 @@ type Props = {
   trialLoading?: boolean;
 };
 
-function formatRemaining(expiresAt?: string | null) {
+function formatRemaining(expiresAt?: string | null, nowTs = Date.now()) {
   if (!expiresAt) return '';
-  const leftMs = new Date(expiresAt).getTime() - Date.now();
+  const leftMs = new Date(expiresAt).getTime() - nowTs;
   if (leftMs <= 0) return 'Expired';
 
   const hours = Math.floor(leftMs / (1000 * 60 * 60));
@@ -35,10 +36,19 @@ export default function FeatureGateOverlay({
   trialLoading = false,
 }: Props) {
   if (!open) return null;
+  const [nowTs, setNowTs] = useState(Date.now());
+
+  useEffect(() => {
+    if (trialStatus !== 'active') return;
+    const interval = setInterval(() => {
+      setNowTs(Date.now());
+    }, 60000);
+    return () => clearInterval(interval);
+  }, [trialStatus]);
 
   const trialLabel =
     trialStatus === 'active'
-      ? formatRemaining(trialExpiresAt)
+      ? formatRemaining(trialExpiresAt, nowTs)
       : trialStatus === 'used'
         ? 'Already used'
         : 'Start 1-day trial';

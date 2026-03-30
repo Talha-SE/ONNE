@@ -48,6 +48,22 @@ export function useFeatureGate(featureKey: string, guildId?: string | null) {
     refresh();
   }, [refresh]);
 
+  useEffect(() => {
+    if (!guildId || !access || access.trialStatus !== 'active' || !access.trialExpiresAt) return;
+
+    const expiresAtTs = new Date(access.trialExpiresAt).getTime();
+    if (!Number.isFinite(expiresAtTs)) return;
+
+    const msUntilExpiry = expiresAtTs - Date.now();
+    const refreshDelay = Math.max(msUntilExpiry + 1000, 1000);
+
+    const timeout = setTimeout(() => {
+      refresh();
+    }, refreshDelay);
+
+    return () => clearTimeout(timeout);
+  }, [guildId, access?.trialStatus, access?.trialExpiresAt, refresh]);
+
   return {
     loading,
     access,

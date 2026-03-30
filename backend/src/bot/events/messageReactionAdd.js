@@ -2,6 +2,7 @@ import { Events } from 'discord.js';
 import { RoleRule } from '../../models/RoleRule.js';
 import { Poll } from '../../models/Poll.js';
 import { GuildSettings } from '../../models/GuildSettings.js';
+import { AnnouncementEngagementService } from '../../services/AnnouncementEngagementService.js';
 
 export const name = Events.MessageReactionAdd;
 
@@ -25,6 +26,8 @@ export async function execute(reaction, user) {
   if (!message.guild) return;
 
   try {
+    await AnnouncementEngagementService.syncReactionsForMessage(message);
+
     // ---------------------------------------------------------
     // 1. Handle Polls
     // ---------------------------------------------------------

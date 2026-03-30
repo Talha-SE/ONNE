@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import Head from 'next/head';
 import DashboardLayout from '@/components/DashboardLayout';
 import LoadingScreen from '@/components/LoadingScreen';
+import FeatureGateOverlay from '@/components/FeatureGateOverlay';
 import { 
   Megaphone, 
   Calendar, 
@@ -20,6 +21,8 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { fetchAnnouncements, createAnnouncement, deleteAnnouncement, fetchGuildChannels, fetchGuildRoles } from '@/utils/api';
+import { useFeatureGate } from '@/hooks/useFeatureGate';
+import { toast } from 'react-hot-toast';
 
 interface AnnouncementState {
   content: string;
@@ -115,13 +118,17 @@ const CustomSelect = ({ label, value, options, onChange, isOpen, onToggle, place
 };
 
 export default function Announcements() {
+  const [selectedGuildId, setSelectedGuildId] = useState<string | null>(null);
   const [announcements, setAnnouncements] = useState<any[]>([]);
   const [channels, setChannels] = useState<any[]>([]);
   const [roles, setRoles] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [trialLoading, setTrialLoading] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState('content');
+  const { loading: gateLoading, access, startTrial, refresh: refreshGate } = useFeatureGate('announcements', selectedGuildId);
+  const isLocked = !!access && !access.allowed;
 
   const [newAnnouncement, setNewAnnouncement] = useState<AnnouncementState>({
     content: '',
@@ -165,36 +172,62 @@ export default function Announcements() {
   }, []);
 
   const loadData = useCallback(async () => {
-    const savedGuildId = localStorage.getItem('onne_selected_guild');
-    if (!savedGuildId) return;
+    if (!selectedGuildId) return;
+    if (access && !access.allowed) {
+      setLoading(false);
+      return;
+    }
 
     setLoading(true);
     try {
       const [announcementsData, channelsData, rolesData] = await Promise.all([
-        fetchAnnouncements(savedGuildId),
-        fetchGuildChannels(savedGuildId),
-        fetchGuildRoles(savedGuildId)
+        fetchAnnouncements(selectedGuildId),
+        fetchGuildChannels(selectedGuildId),
+        fetchGuildRoles(selectedGuildId)
       ]);
       setAnnouncements(announcementsData);
       setChannels(channelsData);
       setRoles(rolesData);
-    } catch (error) {
-      console.error('Error loading announcements data:', error);
+    } catch (error: any) {
+      if (error?.response?.data?.code !== 'FEATURE_LOCKED') {
+        console.error('Error loading announcements data:', error);
+      }
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [selectedGuildId, access?.allowed]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const syncSelectedGuild = () => {
+      setSelectedGuildId(localStorage.getItem('onne_selected_guild'));
+    };
+    syncSelectedGuild();
+    window.addEventListener('guildChanged', syncSelectedGuild);
+    return () => window.removeEventListener('guildChanged', syncSelectedGuild);
+  }, [loadData]);
 
   useEffect(() => {
     loadData();
-    const handleGuildChange = () => loadData();
-    window.addEventListener('guildChanged', handleGuildChange);
-    return () => window.removeEventListener('guildChanged', handleGuildChange);
   }, [loadData]);
 
+  const handleStartTrial = async () => {
+    if (!selectedGuildId) return;
+    setTrialLoading(true);
+    try {
+      await startTrial();
+      await refreshGate();
+      await loadData();
+      toast.success('1-day trial started');
+    } catch (error: any) {
+      toast.error(error?.response?.data?.error || 'Could not start trial');
+    } finally {
+      setTrialLoading(false);
+    }
+  };
+
   const handleCreate = async () => {
-    const savedGuildId = localStorage.getItem('onne_selected_guild');
-    if (!savedGuildId) return;
+    if (!selectedGuildId) return;
 
     // Validation
     if (newAnnouncement.channelIds.length === 0) {
@@ -216,7 +249,7 @@ export default function Announcements() {
     }
 
     try {
-      await createAnnouncement(savedGuildId, newAnnouncement);
+      await createAnnouncement(selectedGuildId, newAnnouncement);
       setShowModal(false);
       loadData();
       // Reset form
@@ -231,26 +264,29 @@ export default function Announcements() {
         mentions: [],
         embed: { title: '', color: '#ec4899', image: '', footer: '' }
       });
-    } catch (error) {
-      console.error('Error creating announcement:', error);
-      alert('Failed to create announcement. Please try again.');
+    } catch (error: any) {
+      if (error?.response?.data?.code !== 'FEATURE_LOCKED') {
+        console.error('Error creating announcement:', error);
+      }
+      alert(error?.response?.data?.error || 'Failed to create announcement. Please try again.');
     }
   };
 
   const handleDelete = async (id: string) => {
-    const savedGuildId = localStorage.getItem('onne_selected_guild');
-    if (!savedGuildId) return;
+    if (!selectedGuildId) return;
     if (!confirm('Are you sure you want to delete this announcement?')) return;
 
     try {
-      await deleteAnnouncement(savedGuildId, id);
+      await deleteAnnouncement(selectedGuildId, id);
       loadData();
-    } catch (error) {
-      console.error('Error deleting announcement:', error);
+    } catch (error: any) {
+      if (error?.response?.data?.code !== 'FEATURE_LOCKED') {
+        console.error('Error deleting announcement:', error);
+      }
     }
   };
 
-  if (loading) {
+  if (loading || gateLoading) {
     return (
       <DashboardLayout>
         <LoadingScreen message="Loading announcements..." />
@@ -264,6 +300,8 @@ export default function Announcements() {
         <title>Announcements - ONNE</title>
       </Head>
 
+      <div className="relative">
+      <div className={`${isLocked ? 'pointer-events-none select-none opacity-90' : ''}`}>
       <div className="mb-8 flex justify-between items-center">
         <div>
           <h1 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
@@ -352,23 +390,23 @@ export default function Announcements() {
                 
                 {/* Engagement Stats */}
                 <div className="flex items-center gap-6 text-sm border-t border-gray-100 dark:border-white/5 pt-4 mt-2">
-                  <div className="flex items-center gap-2 group/stat cursor-help" title="Estimated Views">
+                  <div className="flex items-center gap-2 group/stat cursor-help" title="Views (0 when not tracked)">
                     <div className="w-8 h-8 rounded-lg bg-blue-500/10 flex items-center justify-center text-blue-500 group-hover/stat:scale-110 transition-transform">
                       <Eye className="w-4 h-4" />
                     </div>
                     <div>
                       <div className="text-xs text-gray-500 font-medium">Views</div>
-                      <div className="text-sm font-bold dark:text-white">{announcement.stats?.views || Math.floor(Math.random() * 500) + 50}</div>
+                      <div className="text-sm font-bold dark:text-white">{announcement.engagementStats?.views ?? 0}</div>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 group/stat cursor-help" title="Link Clicks">
+                  <div className="flex items-center gap-2 group/stat cursor-help" title="Clicks (0 when not tracked)">
                     <div className="w-8 h-8 rounded-lg bg-green-500/10 flex items-center justify-center text-green-500 group-hover/stat:scale-110 transition-transform">
                       <MousePointer className="w-4 h-4" />
                     </div>
                     <div>
                       <div className="text-xs text-gray-500 font-medium">Clicks</div>
-                      <div className="text-sm font-bold dark:text-white">{announcement.stats?.clicks || Math.floor(Math.random() * 50)}</div>
+                      <div className="text-sm font-bold dark:text-white">{announcement.engagementStats?.clicks ?? 0}</div>
                     </div>
                   </div>
 
@@ -378,7 +416,7 @@ export default function Announcements() {
                     </div>
                     <div>
                       <div className="text-xs text-gray-500 font-medium">Reactions</div>
-                      <div className="text-sm font-bold dark:text-white">{announcement.stats?.reactions || Math.floor(Math.random() * 20)}</div>
+                      <div className="text-sm font-bold dark:text-white">{announcement.engagementStats?.reactions ?? 0}</div>
                     </div>
                   </div>
                 </div>
@@ -728,6 +766,20 @@ export default function Announcements() {
             </motion.div>
           </div>
         )}
-      </AnimatePresence>    </DashboardLayout>
+      </AnimatePresence>
+      </div>
+      <FeatureGateOverlay
+        open={!!selectedGuildId && !!isLocked}
+        featureTitle="Announcements"
+        requiredPlan={access?.requiredPlan}
+        allowedPlans={access?.allowedPlans}
+        trialStatus={access?.trialStatus}
+        trialExpiresAt={access?.trialExpiresAt}
+        pricingPath={access?.pricingPath || '/pricing'}
+        onStartTrial={handleStartTrial}
+        trialLoading={trialLoading}
+      />
+      </div>
+    </DashboardLayout>
   );
 }

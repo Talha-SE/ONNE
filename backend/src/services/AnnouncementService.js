@@ -16,24 +16,42 @@ export const AnnouncementService = {
       }
 
       // Construct payload
-      const payload = { content: announcement.content || '' };
-
-      // Mentions
-      if (announcement.mentions && announcement.mentions.length > 0) {
-        const mentionStrings = announcement.mentions.map(id => `<@&${id}>`);
-        payload.content = `${mentionStrings.join(' ')}\n${payload.content}`;
-      }
+      const payload = {};
+      const baseContent = (announcement.content || '').trim();
+      const mentionPrefix = (announcement.mentions && announcement.mentions.length > 0)
+        ? announcement.mentions.map((id) => `<@&${id}>`).join(' ')
+        : '';
 
       // Embed
-      if (announcement.embed && (announcement.embed.title || announcement.embed.description || announcement.embed.image)) {
+      if (announcement.embed && (announcement.embed.title || announcement.embed.description || announcement.embed.image || announcement.embed.footer || announcement.embed.color)) {
         const embedBuilder = new EmbedBuilder();
         if (announcement.embed.title) embedBuilder.setTitle(announcement.embed.title);
+        const embedDescription = (announcement.embed.description || baseContent || '').trim();
+        if (embedDescription) embedBuilder.setDescription(embedDescription);
         if (announcement.embed.color) embedBuilder.setColor(announcement.embed.color);
         if (announcement.embed.image) embedBuilder.setImage(announcement.embed.image);
         if (announcement.embed.footer) embedBuilder.setFooter({ text: announcement.embed.footer });
         
         payload.embeds = [embedBuilder];
+        if (mentionPrefix) {
+          payload.content = mentionPrefix;
+        }
+      } else {
+        payload.content = mentionPrefix
+          ? `${mentionPrefix}${baseContent ? `\n${baseContent}` : ''}`
+          : baseContent;
       }
+
+      // Ensure stats containers exist
+      if (!announcement.engagementStats) {
+        announcement.engagementStats = {};
+      }
+      if (typeof announcement.engagementStats.views !== 'number') announcement.engagementStats.views = 0;
+      if (typeof announcement.engagementStats.clicks !== 'number') announcement.engagementStats.clicks = 0;
+      if (typeof announcement.engagementStats.reactions !== 'number') announcement.engagementStats.reactions = 0;
+      if (typeof announcement.engagementStats.replies !== 'number') announcement.engagementStats.replies = 0;
+
+      const sentMessages = [];
 
       // Send to all channels
       const sendPromises = announcement.channelIds.map(async (channelId) => {
@@ -41,6 +59,12 @@ export const AnnouncementService = {
         if (channel && channel.isTextBased()) {
           try {
             const msg = await channel.send(payload);
+            sentMessages.push({
+              channelId,
+              messageId: msg.id,
+              reactions: 0,
+              sentAt: new Date(),
+            });
             
             // Auto-Publish (Cross-Post) if it's an announcement channel
             if (announcement.crossPost && channel.type === 5) { // 5 is GuildAnnouncement
@@ -59,8 +83,18 @@ export const AnnouncementService = {
         return false;
       });
 
-      await Promise.all(sendPromises);
-      return true;
+      const sendResults = await Promise.all(sendPromises);
+
+      if (!Array.isArray(announcement.sentMessages)) {
+        announcement.sentMessages = [];
+      }
+      announcement.sentMessages.push(...sentMessages);
+      // Prevent unlimited growth for recurring announcements
+      if (announcement.sentMessages.length > 200) {
+        announcement.sentMessages = announcement.sentMessages.slice(-200);
+      }
+
+      return sendResults.some(Boolean);
 
     } catch (error) {
       console.error(`Error sending announcement ${announcement._id}:`, error);

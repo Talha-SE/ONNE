@@ -39,6 +39,7 @@ const scheduledAnnouncementSchema = new mongoose.Schema({
   }],
   embed: {
     title: String,
+    description: String,
     color: String,
     image: String,
     footer: String,
@@ -55,9 +56,16 @@ const scheduledAnnouncementSchema = new mongoose.Schema({
   },
   engagementStats: {
     views: { type: Number, default: 0 },
+    clicks: { type: Number, default: 0 },
     reactions: { type: Number, default: 0 },
     replies: { type: Number, default: 0 },
   },
+  sentMessages: [{
+    channelId: { type: String, required: true },
+    messageId: { type: String, required: true },
+    reactions: { type: Number, default: 0 },
+    sentAt: { type: Date, default: Date.now },
+  }],
   createdBy: String,
   createdAt: {
     type: Date,
