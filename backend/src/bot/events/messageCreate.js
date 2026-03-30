@@ -124,6 +124,62 @@ const getFlag = (lang) => {
   return '🌐';
 };
 
+function normalizeForSpamChecks(content = '') {
+  return String(content)
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[\u200B-\u200D\uFEFF]/g, '')
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function detectTextFloodSpam(content = '') {
+  const raw = String(content || '');
+  const normalized = normalizeForSpamChecks(raw);
+  if (!normalized) return { isSpam: false, reason: '' };
+
+  const tokens = normalized.split(' ').filter(Boolean);
+  const totalTokens = tokens.length;
+  const uniqueTokens = new Set(tokens).size;
+  const uniqueRatio = totalTokens > 0 ? uniqueTokens / totalTokens : 1;
+
+  if (raw.length > 500 && uniqueRatio < 0.45) {
+    return { isSpam: true, reason: 'repetitive long message flood' };
+  }
+
+  if (totalTokens >= 18) {
+    const trigramCounts = new Map();
+    for (let i = 0; i <= totalTokens - 3; i += 1) {
+      const gram = `${tokens[i]} ${tokens[i + 1]} ${tokens[i + 2]}`;
+      trigramCounts.set(gram, (trigramCounts.get(gram) || 0) + 1);
+    }
+    const maxTrigram = Math.max(0, ...trigramCounts.values());
+    if (maxTrigram >= 5) {
+      return { isSpam: true, reason: 'repeated phrase loop' };
+    }
+  }
+
+  if (totalTokens >= 16) {
+    const tokenCounts = new Map();
+    for (const token of tokens) {
+      tokenCounts.set(token, (tokenCounts.get(token) || 0) + 1);
+    }
+    const topTokenCount = Math.max(0, ...tokenCounts.values());
+    const topRatio = topTokenCount / totalTokens;
+    if (topRatio >= 0.45) {
+      return { isSpam: true, reason: 'repeated token spam' };
+    }
+  }
+
+  if (/(.)\1{8,}/.test(raw) || /(!|\?){8,}/.test(raw)) {
+    return { isSpam: true, reason: 'flood pattern' };
+  }
+
+  return { isSpam: false, reason: '' };
+}
+
 export const name = Events.MessageCreate;
 
 export async function execute(message) {
@@ -395,9 +451,11 @@ export async function execute(message) {
         const mentionCount = message.mentions.users.size + message.mentions.roles.size;
         const urlRegex = /((https?:\/\/[^\s]+)|(www\.[^\s]+)|([a-zA-Z0-9]+\.[a-zA-Z]{2,}))/gi;
         const linkCount = (message.content.match(urlRegex) || []).length;
+        const floodCheck = detectTextFloodSpam(message.content);
 
-        if (mentionCount > antiSpam.maxMentions || linkCount > antiSpam.maxLinks) {
-           const reason = LocalizationService.get('mod_reason_spam', lang);
+        if (mentionCount > antiSpam.maxMentions || linkCount > antiSpam.maxLinks || floodCheck.isSpam) {
+           const reasonBase = LocalizationService.get('mod_reason_spam', lang);
+           const reason = floodCheck.isSpam ? `${reasonBase}: ${floodCheck.reason}` : reasonBase;
            await helper.executeAction(message, antiSpam.action, reason);
            await helper.sendModLog(message, antiSpam.action, reason);
            return;

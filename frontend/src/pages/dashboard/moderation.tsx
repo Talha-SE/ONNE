@@ -234,6 +234,35 @@ const SensitivityControl = ({ mode, value, onChange }: SensitivityControlProps) 
   );
 };
 
+const getAntiSpamProfile = (maxMentions: number, maxLinks: number) => {
+  const safeMentions = Number.isFinite(maxMentions) ? Math.max(1, Math.min(20, maxMentions)) : 5;
+  const safeLinks = Number.isFinite(maxLinks) ? Math.max(0, Math.min(10, maxLinks)) : 3;
+
+  const mentionStrictness = (20 - safeMentions) / 19;
+  const linkStrictness = (10 - safeLinks) / 10;
+  const score = (mentionStrictness * 0.6) + (linkStrictness * 0.4);
+
+  if (score >= 0.75) {
+    return {
+      label: 'Strict Guard',
+      style: 'bg-rose-500/10 text-rose-600 dark:text-rose-300 border-rose-500/20',
+      description: 'Aggressively blocks mention/link bursts. Best for raid-prone servers.',
+    };
+  }
+  if (score >= 0.45) {
+    return {
+      label: 'Balanced Guard',
+      style: 'bg-cyan-500/10 text-cyan-600 dark:text-cyan-300 border-cyan-500/20',
+      description: 'Balanced protection for active communities.',
+    };
+  }
+  return {
+    label: 'Relaxed Guard',
+    style: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 border-emerald-500/20',
+    description: 'Allows more chat freedom, blocks obvious spam.',
+  };
+};
+
 interface CustomSelectProps {
   label?: string;
   value: string;
@@ -424,6 +453,11 @@ export default function Moderation() {
       }
     });
   };
+
+  const antiSpamProfile = getAntiSpamProfile(
+    Number(settings?.moderation?.antiSpam?.maxMentions ?? 5),
+    Number(settings?.moderation?.antiSpam?.maxLinks ?? 3)
+  );
 
   if (loading) {
     return (
@@ -1020,7 +1054,7 @@ export default function Moderation() {
                   </div>
 
                   {/* Max Mentions */}
-                    <div className={`bg-card p-6 rounded-2xl border border-border/50 dark:border-white/5 hover:border-primary/30 transition-all group relative ${activeDropdown === 'mentionsAction' ? 'z-[1000]' : 'z-0'}`}>
+                    <div className={`bg-card p-6 rounded-2xl border border-border/50 dark:border-white/5 hover:border-primary/30 transition-all group relative ${activeDropdown === 'antiSpamAction' ? 'z-[1000]' : 'z-0'}`}>
                     <div className="flex items-start justify-between mb-6">
                       <div className="flex items-center gap-4">
                         <div className="p-3 bg-amber-100 dark:bg-amber-900/30 rounded-2xl group-hover:scale-110 transition-transform">
@@ -1029,9 +1063,9 @@ export default function Moderation() {
                         <div>
                           <div className="flex items-center">
                             <h3 className="font-bold text-foreground dark:text-white text-lg">Anti-Spam</h3>
-                            <InfoPopover title="Anti-Spam" description="Detects users sending messages too quickly or pinging too many people at once. Useful for preventing chat floods and mention spam." />
+                            <InfoPopover title="Anti-Spam" description="Detects mention/link bursts plus modern flood patterns like repeated phrases, repeated tokens, long low-diversity messages, and punctuation floods." />
                           </div>
-                          <p className="text-xs text-muted-foreground dark:text-gray-400">Prevent spam and mass mentions</p>
+                          <p className="text-xs text-muted-foreground dark:text-gray-400">Prevent mention spam, link spam, and text floods</p>
                         </div>
                       </div>
                       <label className="relative inline-flex items-center cursor-pointer">
@@ -1059,7 +1093,7 @@ export default function Moderation() {
                               <input
                                 type="number"
                                 value={settings.moderation.antiSpam?.maxMentions || 5}
-                                onChange={(e) => updateModSetting('antiSpam', 'maxMentions', parseInt(e.target.value))}
+                                onChange={(e) => updateModSetting('antiSpam', 'maxMentions', Math.max(1, Math.min(20, Number(e.target.value || 5))))}
                                 className="w-full px-4 py-2 bg-muted/50 dark:bg-black/20 border border-border/50 dark:border-white/10 rounded-xl text-sm outline-none focus:ring-2 focus:ring-primary/20 text-foreground"
                               />
                             </div>
@@ -1068,9 +1102,35 @@ export default function Moderation() {
                               <input
                                 type="number"
                                 value={settings.moderation.antiSpam?.maxLinks || 3}
-                                onChange={(e) => updateModSetting('antiSpam', 'maxLinks', parseInt(e.target.value))}
+                                onChange={(e) => updateModSetting('antiSpam', 'maxLinks', Math.max(0, Math.min(10, Number(e.target.value || 3))))}
                                 className="w-full px-4 py-2 bg-muted/50 dark:bg-black/20 border border-border/50 dark:border-white/10 rounded-xl text-sm outline-none focus:ring-2 focus:ring-primary/20 text-foreground"
                               />
+                            </div>
+                          </div>
+
+                          <div className="p-4 rounded-xl border border-border/50 dark:border-white/10 bg-muted/30 dark:bg-white/[0.03] space-y-3">
+                            <div className="flex items-center justify-between gap-3">
+                              <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground/70">Current Protection</span>
+                              <span className={`px-2 py-0.5 text-[11px] font-bold rounded-lg border ${antiSpamProfile.style}`}>
+                                {antiSpamProfile.label}
+                              </span>
+                            </div>
+                            <p className="text-xs text-foreground dark:text-gray-200 leading-relaxed">
+                              {antiSpamProfile.description}
+                            </p>
+                            <div className="flex flex-wrap gap-2">
+                              {[
+                                'Mention bursts',
+                                'Link bursts',
+                                'Repeated phrase loops',
+                                'Repeated token flood',
+                                'Punctuation/character flood',
+                                'Long low-diversity spam',
+                              ].map((item) => (
+                                <span key={item} className="px-2 py-1 rounded-lg text-[11px] font-semibold bg-primary/10 dark:bg-primary/15 text-primary border border-primary/15 dark:border-primary/20">
+                                  {item}
+                                </span>
+                              ))}
                             </div>
                           </div>
 
