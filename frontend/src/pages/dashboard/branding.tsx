@@ -35,6 +35,16 @@ const MAX_UPLOAD_FILE_BYTES = 5 * 1024 * 1024;
 const MAX_DIMENSION = 768;
 const TARGET_DATA_URL_CHARS = 550000;
 const MIN_QUALITY = 0.5;
+const MAX_WEBHOOK_AVATAR_URL_CHARS = 2048;
+const DATA_IMAGE_URL_PATTERN = /^data:image\/(png|jpe?g|webp|gif|svg\+xml);base64,[a-z0-9+/=]+$/i;
+const HTTP_IMAGE_URL_PATTERN = /^https?:\/\/\S+$/i;
+const ALLOWED_UPLOAD_MIME_TYPES = new Set(['image/png', 'image/jpeg', 'image/jpg', 'image/webp', 'image/gif']);
+
+type AvatarStatus = {
+  tone: 'neutral' | 'success' | 'warn' | 'danger';
+  title: string;
+  detail: string;
+};
 
 const readFileAsDataUrl = (file: File) =>
   new Promise<string>((resolve, reject) => {
@@ -89,6 +99,47 @@ async function compressBrandImage(file: File): Promise<{ dataUrl: string; before
     dataUrl: output,
     beforeKb: Math.round(file.size / 1024),
     afterKb: Math.round((output.length * 0.75) / 1024),
+  };
+}
+
+function getAvatarStatus(value: string): AvatarStatus {
+  const input = String(value || '').trim();
+  if (!input) {
+    return {
+      tone: 'neutral',
+      title: 'No avatar selected',
+      detail: 'Upload an image or paste a public https URL.',
+    };
+  }
+
+  if (DATA_IMAGE_URL_PATTERN.test(input)) {
+    return {
+      tone: 'warn',
+      title: 'Embedded image uploaded',
+      detail: 'Saved for preview and embed branding. For webhook profile avatar in Discord, use a public https image URL.',
+    };
+  }
+
+  if (HTTP_IMAGE_URL_PATTERN.test(input)) {
+    if (input.length > MAX_WEBHOOK_AVATAR_URL_CHARS) {
+      return {
+        tone: 'danger',
+        title: 'URL too long',
+        detail: 'Avatar URL must be 2048 characters or less for Discord webhooks.',
+      };
+    }
+
+    return {
+      tone: 'success',
+      title: 'Webhook-ready avatar URL',
+      detail: 'This can be used as the bot profile avatar in branded webhook messages.',
+    };
+  }
+
+  return {
+    tone: 'danger',
+    title: 'Invalid avatar format',
+    detail: 'Use a public https image URL or upload a PNG/JPG/WEBP/GIF image.',
   };
 }
 
@@ -155,8 +206,13 @@ export default function BrandingPage() {
     if (!selectedGuildId) return;
     setSaving(true);
     try {
-      await updateBrandingSettings(selectedGuildId, branding);
+      const result = await updateBrandingSettings(selectedGuildId, branding);
       toast.success('Brand profile saved');
+      if (Array.isArray(result?.warnings)) {
+        result.warnings.forEach((message: string) => {
+          if (message) toast(message);
+        });
+      }
     } catch (error: any) {
       toast.error(error?.response?.data?.error || 'Failed to save branding');
     } finally {
@@ -168,6 +224,10 @@ export default function BrandingPage() {
     if (!file) return;
     if (!file.type.startsWith('image/')) {
       toast.error('Please select an image file');
+      return;
+    }
+    if (!ALLOWED_UPLOAD_MIME_TYPES.has(file.type.toLowerCase())) {
+      toast.error('Supported formats: PNG, JPG, WEBP, GIF');
       return;
     }
     if (file.size > MAX_UPLOAD_FILE_BYTES) {
@@ -183,7 +243,7 @@ export default function BrandingPage() {
       }
 
       setBranding((prev) => ({ ...prev, botAvatarUrl: compressed.dataUrl }));
-      toast.success(`Image optimized: ${compressed.beforeKb}KB -> ${compressed.afterKb}KB`);
+      toast.success(`Image optimized: ${compressed.beforeKb}KB -> ${compressed.afterKb}KB. Save to apply.`);
     } catch (error: any) {
       console.error('Image upload/compression failed:', error);
       toast.error(error?.message || 'Failed to process image');
@@ -195,6 +255,7 @@ export default function BrandingPage() {
   const previewName = useMemo(() => branding.botDisplayName || 'ONNE Premium', [branding.botDisplayName]);
   const previewTag = useMemo(() => branding.headerTagline || 'Modern automation, fully branded.', [branding.headerTagline]);
   const previewFooter = useMemo(() => branding.footerText || 'Powered by ONNE Brand Studio', [branding.footerText]);
+  const avatarStatus = useMemo(() => getAvatarStatus(branding.botAvatarUrl), [branding.botAvatarUrl]);
 
   if (loading || gateLoading) {
     return (
@@ -304,6 +365,20 @@ export default function BrandingPage() {
                   <p className="mt-2 text-[11px] text-gray-500 dark:text-gray-400">
                     Images are auto-compressed before save for faster loading and reliable database storage.
                   </p>
+                  <div
+                    className={`mt-2 rounded-lg border px-3 py-2 text-[11px] ${
+                      avatarStatus.tone === 'success'
+                        ? 'border-emerald-400/40 bg-emerald-500/10 text-emerald-300'
+                        : avatarStatus.tone === 'warn'
+                          ? 'border-amber-400/40 bg-amber-500/10 text-amber-300'
+                          : avatarStatus.tone === 'danger'
+                            ? 'border-rose-400/40 bg-rose-500/10 text-rose-300'
+                            : 'border-gray-300 dark:border-white/10 bg-gray-50 dark:bg-white/[0.03] text-gray-600 dark:text-gray-300'
+                    }`}
+                  >
+                    <div className="font-bold">{avatarStatus.title}</div>
+                    <div className="mt-0.5">{avatarStatus.detail}</div>
+                  </div>
                 </div>
 
                 <div>

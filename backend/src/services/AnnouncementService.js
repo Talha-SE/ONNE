@@ -1,5 +1,5 @@
 import { EmbedBuilder } from 'discord.js';
-import { GuildSettings } from '../models/GuildSettings.js';
+import { getGuildBranding, sendBrandedMessage } from './brandingMessenger.js';
 
 export const AnnouncementService = {
   /**
@@ -26,30 +26,13 @@ export const AnnouncementService = {
       // Embed
       if (announcement.embed && (announcement.embed.title || announcement.embed.description || announcement.embed.image || announcement.embed.footer || announcement.embed.color)) {
         const embedBuilder = new EmbedBuilder();
-        const guildSettings = await GuildSettings.findOne({ guildId: announcement.guildId }).lean().catch(() => null);
-        const branding = guildSettings?.branding || null;
 
         if (announcement.embed.title) embedBuilder.setTitle(announcement.embed.title);
         const embedDescription = (announcement.embed.description || baseContent || '').trim();
         if (embedDescription) embedBuilder.setDescription(embedDescription);
-        if (announcement.embed.color) {
-          embedBuilder.setColor(announcement.embed.color);
-        } else if (branding?.enabled && /^#[0-9A-Fa-f]{6}$/.test(branding?.accentColor || '')) {
-          embedBuilder.setColor(branding.accentColor);
-        }
+        if (announcement.embed.color) embedBuilder.setColor(announcement.embed.color);
         if (announcement.embed.image) embedBuilder.setImage(announcement.embed.image);
-        if (announcement.embed.footer) {
-          embedBuilder.setFooter({ text: announcement.embed.footer });
-        } else if (branding?.enabled && branding?.footerText) {
-          embedBuilder.setFooter({ text: branding.footerText });
-        }
-
-        if (branding?.enabled && (branding.botDisplayName || branding.botAvatarUrl)) {
-          embedBuilder.setAuthor({
-            name: branding.botDisplayName || 'ONNE',
-            iconURL: branding.botAvatarUrl || undefined,
-          });
-        }
+        if (announcement.embed.footer) embedBuilder.setFooter({ text: announcement.embed.footer });
         
         payload.embeds = [embedBuilder];
         if (mentionPrefix) {
@@ -70,6 +53,7 @@ export const AnnouncementService = {
       if (typeof announcement.engagementStats.reactions !== 'number') announcement.engagementStats.reactions = 0;
       if (typeof announcement.engagementStats.replies !== 'number') announcement.engagementStats.replies = 0;
 
+      const branding = await getGuildBranding(announcement.guildId);
       const sentMessages = [];
 
       // Send to all channels
@@ -77,7 +61,15 @@ export const AnnouncementService = {
         const channel = guild.channels.cache.get(channelId);
         if (channel && channel.isTextBased()) {
           try {
-            const msg = await channel.send(payload);
+            const msg = await sendBrandedMessage(
+              channel,
+              payload,
+              {
+                guildId: announcement.guildId,
+                settings: { branding },
+                useWebhook: true,
+              }
+            );
             sentMessages.push({
               channelId,
               messageId: msg.id,

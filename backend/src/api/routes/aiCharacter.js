@@ -4,6 +4,7 @@ import { authenticateToken } from '../middleware/auth.js';
 import { ensureGuildManagerAccess } from '../middleware/guildAccess.js';
 import { AICharacterService } from '../../services/AICharacterService.js';
 import { getClient } from '../../bot/index.js';
+import { sendBrandedMessage } from '../../services/brandingMessenger.js';
 
 const router = Router();
 const gate = [authenticateToken, ensureGuildManagerAccess({ source: 'params', key: 'guildId' })];
@@ -151,7 +152,14 @@ async function sendEnabledGuide(guildId, settings) {
         .setStyle(ButtonStyle.Secondary)
     );
 
-    await channel.send({ embeds: [embed], components: [buttonRow] }).catch(() => null);
+    await sendBrandedMessage(
+      channel,
+      { embeds: [embed], components: [buttonRow] },
+      {
+        guildId,
+        useWebhook: false,
+      }
+    ).catch(() => null);
   } catch (error) {
     console.error('Failed to send AI Character enabled guide:', error);
   }

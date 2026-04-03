@@ -1,6 +1,7 @@
 import { SlashCommandBuilder } from 'discord.js';
 import { ModerationAppeal } from '../../models/ModerationAppeal.js';
 import { ModerationLog } from '../../models/ModerationLog.js';
+import { sendBrandedMessage } from '../../services/brandingMessenger.js';
 
 export const data = new SlashCommandBuilder()
   .setName('appeal')
@@ -30,7 +31,7 @@ export async function execute(interaction) {
 
     if (!recentLog) {
       return await interaction.editReply({
-        content: '❌ No recent moderation actions found. Appeals must be submitted within a reasonable time after the action.',
+        content: 'No recent moderation actions found. Appeals must be submitted within a reasonable time after the action.',
       });
     }
 
@@ -46,8 +47,8 @@ export async function execute(interaction) {
         embeds: [{
           title: 'Appeal Already Submitted',
           description: `Your appeal for this action is **${existingAppeal.status}**.`,
-          color: existingAppeal.status === 'pending' ? 0xffa500 : 
-                 existingAppeal.status === 'approved' ? 0x00ff00 : 0xff0000,
+          color: existingAppeal.status === 'pending' ? 0xffa500
+            : existingAppeal.status === 'approved' ? 0x00ff00 : 0xff0000,
           fields: [
             { name: 'Status', value: existingAppeal.status.toUpperCase(), inline: true },
             { name: 'Submitted', value: `<t:${Math.floor(existingAppeal.createdAt.getTime() / 1000)}:R>`, inline: true },
@@ -74,7 +75,7 @@ export async function execute(interaction) {
 
     await interaction.editReply({
       embeds: [{
-        title: '✅ Appeal Submitted',
+        title: 'Appeal Submitted',
         description: 'Your appeal has been submitted to the moderation team.',
         color: 0x00ff00,
         fields: [
@@ -91,39 +92,46 @@ export async function execute(interaction) {
     });
 
     // Notify moderators
-    const settings = await import('../../models/GuildSettings.js').then(m => m.GuildSettings);
+    const settings = await import('../../models/GuildSettings.js').then((m) => m.GuildSettings);
     const guildSettings = await settings.findOne({ guildId });
 
     if (guildSettings?.modLogChannelId) {
       const modChannel = interaction.guild.channels.cache.get(guildSettings.modLogChannelId);
       if (modChannel) {
-        await modChannel.send({
-          embeds: [{
-            title: '📝 New Appeal Submitted',
-            color: 0xffa500,
-            fields: [
-              { name: 'User', value: `${interaction.user.tag} (${userId})`, inline: true },
-              { name: 'Appeal ID', value: appeal._id.toString(), inline: true },
-              { name: 'Original Score', value: `${(recentLog.analysis?.score * 100 || 0).toFixed(1)}%`, inline: true },
-              { name: 'Categories', value: recentLog.analysis?.categories?.join(', ') || 'N/A' },
-              { name: 'Original Content', value: `\`\`\`${recentLog.content.substring(0, 500)}\`\`\`` },
-              { name: 'Flag Reason', value: recentLog.analysis?.explanation || 'N/A' },
-              { name: 'User\'s Appeal', value: reason },
-              {
-                name: 'Actions',
-                value: 'Use `/reviewappeal ${appeal._id}` to review this appeal',
-              },
-            ],
-            timestamp: new Date(),
-          }],
-        });
+        await sendBrandedMessage(
+          modChannel,
+          {
+            embeds: [{
+              title: 'New Appeal Submitted',
+              color: 0xffa500,
+              fields: [
+                { name: 'User', value: `${interaction.user.tag} (${userId})`, inline: true },
+                { name: 'Appeal ID', value: appeal._id.toString(), inline: true },
+                { name: 'Original Score', value: `${(recentLog.analysis?.score * 100 || 0).toFixed(1)}%`, inline: true },
+                { name: 'Categories', value: recentLog.analysis?.categories?.join(', ') || 'N/A' },
+                { name: 'Original Content', value: `\`\`\`${recentLog.content.substring(0, 500)}\`\`\`` },
+                { name: 'Flag Reason', value: recentLog.analysis?.explanation || 'N/A' },
+                { name: "User's Appeal", value: reason },
+                {
+                  name: 'Actions',
+                  value: `Use /reviewappeal ${appeal._id} to review this appeal`,
+                },
+              ],
+              timestamp: new Date(),
+            }],
+          },
+          {
+            guildId,
+            settings: guildSettings,
+            useWebhook: true,
+          }
+        );
       }
     }
-
   } catch (error) {
     console.error('Error in appeal command:', error);
     await interaction.editReply({
-      content: '❌ An error occurred while submitting your appeal. Please try again later.',
+      content: 'An error occurred while submitting your appeal. Please try again later.',
       ephemeral: true,
     });
   }

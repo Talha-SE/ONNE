@@ -12,6 +12,7 @@ import { generateRankCard } from '../utils/rankCardGenerator.js';
 import { config as botConfig } from '../../config/config.js';
 import { consumeTranslation, getFeatureAccess, shouldSendTranslationLimitNotice } from '../../services/planService.js';
 import { AICharacterService } from '../../services/AICharacterService.js';
+import { sendBrandedMessage } from '../../services/brandingMessenger.js';
 
 const LANGUAGE_FLAGS = {
   'english': '🇺🇸',
@@ -383,19 +384,27 @@ export async function execute(message) {
           if (settings.modLogChannelId) {
             const modChannel = message.guild.channels.cache.get(settings.modLogChannelId);
             if (modChannel && modChannel.isTextBased()) {
-              await modChannel.send({
-                embeds: [{
-                  title: LocalizationService.get('mod_log_title', lang),
-                  color: 0xff0000,
-                  fields: [
-                    { name: LocalizationService.get('mod_log_field_user', lang), value: `<@${message.author.id}>`, inline: true },
-                    { name: LocalizationService.get('mod_log_field_action', lang), value: action.toUpperCase(), inline: true },
-                    { name: LocalizationService.get('mod_log_field_reason', lang), value: reason, inline: true },
-                    { name: LocalizationService.get('mod_log_field_content', lang), value: message.content.substring(0, 1024) }
-                  ],
-                  timestamp: new Date()
-                }]
-              }).catch(() => null);
+              await sendBrandedMessage(
+                modChannel,
+                {
+                  embeds: [{
+                    title: LocalizationService.get('mod_log_title', lang),
+                    color: 0xff0000,
+                    fields: [
+                      { name: LocalizationService.get('mod_log_field_user', lang), value: `<@${message.author.id}>`, inline: true },
+                      { name: LocalizationService.get('mod_log_field_action', lang), value: action.toUpperCase(), inline: true },
+                      { name: LocalizationService.get('mod_log_field_reason', lang), value: reason, inline: true },
+                      { name: LocalizationService.get('mod_log_field_content', lang), value: message.content.substring(0, 1024) }
+                    ],
+                    timestamp: new Date()
+                  }]
+                },
+                {
+                  guildId: message.guild.id,
+                  settings,
+                  useWebhook: true,
+                }
+              ).catch(() => null);
             }
           }
         },

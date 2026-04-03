@@ -2,6 +2,7 @@ import { ActionRowBuilder, ButtonBuilder, ButtonStyle } from 'discord.js';
 import { ModerationLog } from '../models/ModerationLog.js';
 import { LocalizationService } from './LocalizationService.js';
 import { generateCode } from './verification.js';
+import { sendBrandedMessage } from './brandingMessenger.js';
 
 // In-memory store for join timestamps
 // GuildID -> Array<{ id, time, usernameBase, accountAgeDays }>
@@ -196,17 +197,25 @@ async function notifyAdmins(guild, settings, risk, triggerThreshold) {
     { name: 'Name Pattern', value: String(risk.breakdown.similarNameCount), inline: true },
   ];
 
-  await channel.send({
-    embeds: [
-      {
-        title: 'Anti-Raid Triggered',
-        description: 'High-risk join pattern detected and defense mode activated.',
-        fields,
-        color: 0xff0000,
-        timestamp: new Date(),
-      },
-    ],
-  }).catch(() => null);
+  await sendBrandedMessage(
+    channel,
+    {
+      embeds: [
+        {
+          title: 'Anti-Raid Triggered',
+          description: 'High-risk join pattern detected and defense mode activated.',
+          fields,
+          color: 0xff0000,
+          timestamp: new Date(),
+        },
+      ],
+    },
+    {
+      guildId: guild.id,
+      settings,
+      useWebhook: true,
+    }
+  ).catch(() => null);
 }
 
 async function logRaidAction(guild, member, action, reason, risk = null) {
@@ -225,16 +234,23 @@ async function disableIsolationMode(guild) {
   const systemChannel = guild.systemChannel || guild.channels.cache.find((c) => c.isTextBased());
   if (!systemChannel) return;
 
-  await systemChannel.send({
-    embeds: [
-      {
-        title: 'Isolation Mode Lifted',
-        description: 'Raid threat has subsided. New members can now join normally.',
-        color: 0x00ff00,
-        timestamp: new Date(),
-      },
-    ],
-  }).catch(() => null);
+  await sendBrandedMessage(
+    systemChannel,
+    {
+      embeds: [
+        {
+          title: 'Isolation Mode Lifted',
+          description: 'Raid threat has subsided. New members can now join normally.',
+          color: 0x00ff00,
+          timestamp: new Date(),
+        },
+      ],
+    },
+    {
+      guildId: guild.id,
+      useWebhook: true,
+    }
+  ).catch(() => null);
 }
 
 export async function checkRaid(member, settings) {

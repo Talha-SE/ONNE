@@ -1,6 +1,7 @@
 import pg from 'pg';
 import Mistral from '@mistralai/mistralai';
 import { config } from '../config/config.js';
+import { sendBrandedMessage } from './brandingMessenger.js';
 
 const { Pool } = pg;
 
@@ -473,10 +474,21 @@ export const AICharacterService = {
       const safeText = normalizeForCodeBlock(text);
       const formatted = `\`\`\`\n${safeText}\n\`\`\``;
 
-      await message.reply({
-        content: formatted,
-        allowedMentions: { repliedUser: false },
-      });
+      await sendBrandedMessage(
+        message.channel,
+        {
+          content: formatted,
+          allowedMentions: { repliedUser: false },
+          reply: {
+            messageReference: message.id,
+            failIfNotExists: false,
+          },
+        },
+        {
+          guildId: message.guild.id,
+          useWebhook: true,
+        }
+      );
 
       if (settings.memoryEnabled && scope) {
         await appendMemoryTurn(

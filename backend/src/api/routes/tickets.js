@@ -6,6 +6,7 @@ import { ActionRowBuilder, ButtonBuilder, EmbedBuilder, ButtonStyle, ChannelType
 import { authenticateToken } from '../middleware/auth.js';
 import { ensureGuildManagerAccess } from '../middleware/guildAccess.js';
 import { requireFeature } from '../middleware/featureAccess.js';
+import { sendBrandedMessage } from '../../services/brandingMessenger.js';
 
 const router = Router();
 const gate = [authenticateToken, ensureGuildManagerAccess({ source: 'params', key: 'guildId' }), requireFeature('tickets')];
@@ -150,8 +151,7 @@ router.post('/:guildId', ...gate, async (req, res) => {
     const embed = new EmbedBuilder()
       .setTitle(embedTitle || 'Open a Ticket')
       .setDescription(embedDescription || 'Click the button below to open a support ticket.')
-      .setColor(embedColor || '#5865F2')
-      .setFooter({ text: 'Powered by ONNE', iconURL: client.user.displayAvatarURL() });
+      .setColor(embedColor || '#5865F2');
 
     // Create Button
     // We'll generate a temporary ID, but we will save the panel first to get the _id
@@ -196,10 +196,17 @@ router.post('/:guildId', ...gate, async (req, res) => {
     const row = new ActionRowBuilder().addComponents(button);
 
     // Send Message
-    const message = await channel.send({
-      embeds: [embed],
-      components: [row]
-    });
+    const message = await sendBrandedMessage(
+      channel,
+      {
+        embeds: [embed],
+        components: [row]
+      },
+      {
+        guildId,
+        useWebhook: false,
+      }
+    );
 
     // Update panel with messageId
     savedPanel.messageId = message.id;

@@ -8,6 +8,7 @@ import { Ticket } from '../../models/Ticket.js';
 import { LocalizationService } from '../../services/LocalizationService.js';
 import { getFeatureAccess } from '../../services/planService.js';
 import { AICharacterService } from '../../services/AICharacterService.js';
+import { sendBrandedMessage } from '../../services/brandingMessenger.js';
 
 export const name = Events.InteractionCreate;
 
@@ -494,11 +495,18 @@ export async function execute(interaction) {
 
         const row = new ActionRowBuilder().addComponents(closeButton);
 
-        await ticketChannel.send({ 
+        await sendBrandedMessage(
+          ticketChannel,
+          {
             content: `${panel.supportRoleId ? `<@&${panel.supportRoleId}>` : ''} <@${interaction.user.id}>`,
-            embeds: [welcomeEmbed], 
-            components: [row] 
-        });
+            embeds: [welcomeEmbed],
+            components: [row],
+          },
+          {
+            guildId: interaction.guild.id,
+            useWebhook: false,
+          }
+        );
 
         await interaction.editReply({ content: LocalizationService.get('ticket_created', lang, { channel: ticketChannel.toString() }) });
 

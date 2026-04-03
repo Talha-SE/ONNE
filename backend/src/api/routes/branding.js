@@ -7,6 +7,9 @@ import { requireFeature } from '../middleware/featureAccess.js';
 const router = Router();
 const gate = [authenticateToken, ensureGuildManagerAccess({ source: 'params', key: 'guildId' }), requireFeature('branding')];
 const MAX_AVATAR_DATA_URL_CHARS = 750000;
+const MAX_WEBHOOK_AVATAR_URL_CHARS = 2048;
+const DATA_IMAGE_URL_PATTERN = /^data:image\/(png|jpe?g|webp|gif|svg\+xml);base64,[a-z0-9+/=]+$/i;
+const HTTP_URL_PATTERN = /^https?:\/\/\S+$/i;
 
 function getDefaultBranding() {
   return {
@@ -45,8 +48,9 @@ function sanitizeBrandingInput(input = {}) {
   if (!allowedPanel.has(clean.panelStyle)) clean.panelStyle = safe.panelStyle;
 
   if (clean.botAvatarUrl) {
-    const isHttpUrl = /^https?:\/\/\S+$/i.test(clean.botAvatarUrl);
-    const isDataImage = /^data:image\/(png|jpe?g|webp|gif|svg\+xml);base64,[a-z0-9+/=]+$/i.test(clean.botAvatarUrl);
+    const isHttpUrl = HTTP_URL_PATTERN.test(clean.botAvatarUrl)
+      && clean.botAvatarUrl.length <= MAX_WEBHOOK_AVATAR_URL_CHARS;
+    const isDataImage = DATA_IMAGE_URL_PATTERN.test(clean.botAvatarUrl);
     if (!isHttpUrl && !isDataImage) {
       clean.botAvatarUrl = '';
     }
@@ -80,13 +84,29 @@ router.post('/:guildId', ...gate, async (req, res) => {
   try {
     const { guildId } = req.params;
     const rawAvatar = String(req.body?.botAvatarUrl || '').trim();
+    const warnings = [];
+
     if (rawAvatar.startsWith('data:image/') && rawAvatar.length > MAX_AVATAR_DATA_URL_CHARS) {
       return res.status(400).json({
         error: 'Uploaded image is too large. Please upload a smaller image.',
       });
     }
+    if (HTTP_URL_PATTERN.test(rawAvatar) && rawAvatar.length > MAX_WEBHOOK_AVATAR_URL_CHARS) {
+      return res.status(400).json({
+        error: 'Avatar URL is too long. Use a public https image URL with 2048 characters or fewer.',
+      });
+    }
 
     const updates = sanitizeBrandingInput(req.body || {});
+    if (rawAvatar && !updates.botAvatarUrl) {
+      return res.status(400).json({
+        error: 'Invalid avatar format. Use a public https image URL or upload a PNG/JPG/WEBP/GIF image.',
+      });
+    }
+
+    if (updates.botAvatarUrl && updates.botAvatarUrl.startsWith('data:image/')) {
+      warnings.push('Uploaded avatar is embedded for dashboard preview and embed branding. Use a public https URL if you want webhook profile avatar in Discord.');
+    }
 
     let settings = await GuildSettings.findOne({ guildId });
     if (!settings) {
@@ -99,6 +119,7 @@ router.post('/:guildId', ...gate, async (req, res) => {
     res.json({
       success: true,
       branding: settings.branding,
+      warnings,
     });
   } catch (error) {
     console.error('Error updating branding settings:', error);
