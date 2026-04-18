@@ -25,6 +25,9 @@ import entitlementRoutes from './routes/entitlements.js';
 import paymentRoutes from './routes/payments.js';
 import brandingRoutes from './routes/branding.js';
 import aiCharacterRoutes from './routes/aiCharacter.js';
+import votingRoutes from './routes/voting.js';
+import businessRoutes from './routes/business.js';
+import publicLinkRoutes from './routes/publicLinks.js';
 
 const app = express();
 
@@ -90,6 +93,9 @@ app.use('/api/entitlements', entitlementRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/branding', brandingRoutes);
 app.use('/api/ai-character', aiCharacterRoutes);
+app.use('/api/voting', votingRoutes);
+app.use('/api/business', businessRoutes);
+app.use('/go', publicLinkRoutes);
 
 // 404 handler
 app.use((req, res) => {

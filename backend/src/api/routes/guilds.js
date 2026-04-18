@@ -5,6 +5,7 @@ import { MessageLog } from '../../models/MessageLog.js';
 import { ModerationAppeal } from '../../models/ModerationAppeal.js';
 import { ChannelType, PermissionFlagsBits, AuditLogEvent } from 'discord.js';
 import { authenticateToken } from '../middleware/auth.js';
+import GrowthEngineService from '../../services/GrowthEngineService.js';
 
 const router = Router();
 
@@ -34,9 +35,10 @@ const checkGuildPermission = async (req, res, next) => {
     res.status(500).json({ error: 'Internal server error' });
   }
 };
+const gate = [authenticateToken, checkGuildPermission];
 
 // Get guild information
-router.get('/:guildId', authenticateToken, checkGuildPermission, async (req, res) => {
+router.get('/:guildId', ...gate, async (req, res) => {
   try {
     const guild = req.guild; // Set by middleware
 
@@ -55,7 +57,7 @@ router.get('/:guildId', authenticateToken, checkGuildPermission, async (req, res
 });
 
 // Get guild settings
-router.get('/:guildId/settings', authenticateToken, checkGuildPermission, async (req, res) => {
+router.get('/:guildId/settings', ...gate, async (req, res) => {
   try {
     const { guildId } = req.params;
     let settings = await GuildSettings.findOne({ guildId });
@@ -73,7 +75,7 @@ router.get('/:guildId/settings', authenticateToken, checkGuildPermission, async 
 });
 
 // Update guild settings
-router.post('/:guildId/settings', authenticateToken, checkGuildPermission, async (req, res) => {
+router.post('/:guildId/settings', ...gate, async (req, res) => {
   try {
     const { guildId } = req.params;
     const updates = req.body;
@@ -123,7 +125,7 @@ router.post('/:guildId/settings', authenticateToken, checkGuildPermission, async
 });
 
 // Get guild stats
-router.get('/:guildId/stats', async (req, res) => {
+router.get('/:guildId/stats', ...gate, async (req, res) => {
   try {
     const { guildId } = req.params;
     const { days = 7 } = req.query;
@@ -307,8 +309,69 @@ router.get('/:guildId/stats', async (req, res) => {
   }
 });
 
+// Get weekly retention + growth health report
+router.get('/:guildId/health-report', ...gate, async (req, res) => {
+  try {
+    const { guildId } = req.params;
+    const days = Number(req.query?.days) || 7;
+    const report = await GrowthEngineService.generateGuildHealthReport(req.guild, { days });
+    const { growth } = await GrowthEngineService.getSettingsForGuild(guildId);
+
+    res.json({
+      guildId,
+      report,
+      settings: {
+        weeklyHealthReportEnabled: growth.weeklyHealthReportEnabled,
+        weeklyReportDmUserId: growth.weeklyReportDmUserId,
+        weeklyReportDayOfWeek: growth.weeklyReportDayOfWeek,
+        weeklyReportHourUtc: growth.weeklyReportHourUtc,
+        lastWeeklyReportSentAt: growth.lastWeeklyReportSentAt,
+      },
+    });
+  } catch (error) {
+    console.error('Error fetching health report:', error);
+    res.status(500).json({ error: 'Failed to fetch health report' });
+  }
+});
+
+// Update health report automation settings
+router.post('/:guildId/health-report/settings', ...gate, async (req, res) => {
+  try {
+    const { guildId } = req.params;
+    const updates = req.body || {};
+    const nextSettings = await GrowthEngineService.updateHealthReportSettings(guildId, updates);
+    res.json(nextSettings);
+  } catch (error) {
+    console.error('Error updating health report settings:', error);
+    res.status(400).json({ error: error?.message || 'Failed to update health report settings' });
+  }
+});
+
+// Send report DM immediately
+router.post('/:guildId/health-report/send', ...gate, async (req, res) => {
+  try {
+    const { guildId } = req.params;
+    const client = getClient();
+    const result = await GrowthEngineService.sendHealthReportDM(client, guildId, {
+      requestedByUserId: req.user.id,
+      days: Number(req.body?.days) || 7,
+      force: true,
+    });
+
+    res.json({
+      success: true,
+      deliveredUserId: result.deliveredUserId,
+      settings: result.settings,
+      report: result.report,
+    });
+  } catch (error) {
+    console.error('Error sending health report:', error);
+    res.status(500).json({ error: error?.message || 'Failed to send health report' });
+  }
+});
+
 // Get guild channels
-router.get('/:guildId/channels', async (req, res) => {
+router.get('/:guildId/channels', ...gate, async (req, res) => {
   try {
     const { guildId } = req.params;
     const client = getClient();
@@ -336,7 +399,7 @@ router.get('/:guildId/channels', async (req, res) => {
 });
 
 // Get guild roles
-router.get('/:guildId/roles', async (req, res) => {
+router.get('/:guildId/roles', ...gate, async (req, res) => {
   try {
     const { guildId } = req.params;
     const client = getClient();
@@ -365,7 +428,7 @@ router.get('/:guildId/roles', async (req, res) => {
 });
 
 // Create guild role
-router.post('/:guildId/roles', async (req, res) => {
+router.post('/:guildId/roles', ...gate, async (req, res) => {
   try {
     const { guildId } = req.params;
     const { name, color, permissions, position } = req.body;
@@ -405,7 +468,7 @@ router.post('/:guildId/roles', async (req, res) => {
 });
 
 // Delete guild role
-router.delete('/:guildId/roles/:roleId', async (req, res) => {
+router.delete('/:guildId/roles/:roleId', ...gate, async (req, res) => {
   try {
     const { guildId, roleId } = req.params;
     const client = getClient();
@@ -429,7 +492,7 @@ router.delete('/:guildId/roles/:roleId', async (req, res) => {
 });
 
 // Get guild members (with search & pagination)
-router.get('/:guildId/members', async (req, res) => {
+router.get('/:guildId/members', ...gate, async (req, res) => {
   try {
     const { guildId } = req.params;
     const { page = 1, limit = 50, search = '', type = 'all' } = req.query;
@@ -584,7 +647,7 @@ router.get('/:guildId/members', async (req, res) => {
 });
 
 // Kick member
-router.post('/:guildId/members/:memberId/kick', async (req, res) => {
+router.post('/:guildId/members/:memberId/kick', ...gate, async (req, res) => {
   try {
     const { guildId, memberId } = req.params;
     const { reason } = req.body;
@@ -609,7 +672,7 @@ router.post('/:guildId/members/:memberId/kick', async (req, res) => {
 });
 
 // Ban member
-router.post('/:guildId/members/:memberId/ban', async (req, res) => {
+router.post('/:guildId/members/:memberId/ban', ...gate, async (req, res) => {
   try {
     const { guildId, memberId } = req.params;
     const { reason } = req.body;
@@ -633,7 +696,7 @@ router.post('/:guildId/members/:memberId/ban', async (req, res) => {
 });
 
 // Unban member
-router.post('/:guildId/members/:memberId/unban', async (req, res) => {
+router.post('/:guildId/members/:memberId/unban', ...gate, async (req, res) => {
   try {
     const { guildId, memberId } = req.params;
     const client = getClient();

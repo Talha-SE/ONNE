@@ -2,11 +2,14 @@ import { Router } from 'express';
 import { RoleRule } from '../../models/RoleRule.js';
 import { getClient } from '../../bot/index.js';
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle } from 'discord.js';
+import { authenticateToken } from '../middleware/auth.js';
+import { ensureGuildManagerAccess } from '../middleware/guildAccess.js';
 
 const router = Router();
+const gate = [authenticateToken, ensureGuildManagerAccess({ source: 'params', key: 'guildId' })];
 
 // Get role rules
-router.get('/:guildId', async (req, res) => {
+router.get('/:guildId', ...gate, async (req, res) => {
   try {
     const { guildId } = req.params;
     const rules = await RoleRule.find({ guildId }).sort({ priority: -1 });
@@ -18,7 +21,7 @@ router.get('/:guildId', async (req, res) => {
 });
 
 // Create role rule
-router.post('/:guildId', async (req, res) => {
+router.post('/:guildId', ...gate, async (req, res) => {
   try {
     const { guildId } = req.params;
     const rule = new RoleRule({
@@ -85,7 +88,7 @@ router.post('/:guildId', async (req, res) => {
 });
 
 // Update role rule
-router.put('/:guildId/:id', async (req, res) => {
+router.put('/:guildId/:id', ...gate, async (req, res) => {
   try {
     const { guildId, id } = req.params;
     const rule = await RoleRule.findOneAndUpdate(
@@ -106,7 +109,7 @@ router.put('/:guildId/:id', async (req, res) => {
 });
 
 // Delete role rule
-router.delete('/:guildId/:id', async (req, res) => {
+router.delete('/:guildId/:id', ...gate, async (req, res) => {
   try {
     const { guildId, id } = req.params;
     const result = await RoleRule.deleteOne({ _id: id, guildId });

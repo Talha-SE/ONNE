@@ -5,15 +5,14 @@ import { BackupService } from '../../services/BackupService.js';
 import { BackupSchedulerService } from '../../services/BackupSchedulerService.js';
 import { getClient } from '../../bot/index.js';
 import { canConsumeBackup, consumeBackup, getPlanMeta } from '../../services/planService.js';
+import { authenticateToken } from '../middleware/auth.js';
+import { ensureGuildManagerAccess } from '../middleware/guildAccess.js';
 
 const router = Router();
-
-// Middleware to check if user is admin of the guild (Mock or Import)
-// Assuming parent router checks auth, but we need to check guild perms.
-// For MVP, we skip complex middleware and assume the dashboard sends valid requests.
+const gate = [authenticateToken, ensureGuildManagerAccess({ source: 'params', key: 'guildId' })];
 
 // Get all backups for a guild
-router.get('/:guildId', async (req, res) => {
+router.get('/:guildId', ...gate, async (req, res) => {
   try {
     const { guildId } = req.params;
     // Use service method which handles Supabase/MongoDB switch
@@ -26,7 +25,7 @@ router.get('/:guildId', async (req, res) => {
 });
 
 // Get backup usage/plan limits for a guild
-router.get('/:guildId/limits', async (req, res) => {
+router.get('/:guildId/limits', ...gate, async (req, res) => {
   try {
     const { guildId } = req.params;
     let settings = await GuildSettings.findOne({ guildId });
@@ -51,7 +50,7 @@ router.get('/:guildId/limits', async (req, res) => {
 });
 
 // Create a new backup
-router.post('/:guildId', async (req, res) => {
+router.post('/:guildId', ...gate, async (req, res) => {
   try {
     const { guildId } = req.params;
     const { name, userId } = req.body; // userId passed from frontend (or decoded from token)
@@ -91,7 +90,7 @@ router.post('/:guildId', async (req, res) => {
 });
 
 // Get specific backup details (with data)
-router.get('/:guildId/:backupId', async (req, res) => {
+router.get('/:guildId/:backupId', ...gate, async (req, res) => {
   try {
     const { backupId } = req.params;
     const backup = await Backup.findById(backupId).select('+data');
@@ -103,7 +102,7 @@ router.get('/:guildId/:backupId', async (req, res) => {
 });
 
 // Delete a backup
-router.delete('/:guildId/:backupId', async (req, res) => {
+router.delete('/:guildId/:backupId', ...gate, async (req, res) => {
   try {
     const { backupId } = req.params;
     await BackupService.deleteBackup(backupId);
@@ -114,7 +113,7 @@ router.delete('/:guildId/:backupId', async (req, res) => {
 });
 
 // Restore
-router.post('/:guildId/restore/:backupId', async (req, res) => {
+router.post('/:guildId/restore/:backupId', ...gate, async (req, res) => {
     try {
         const { guildId, backupId } = req.params;
         const options = req.body; // { mode: 'full', clear: false, ... }
@@ -135,7 +134,7 @@ router.post('/:guildId/restore/:backupId', async (req, res) => {
 });
 
 // Schedule Routes
-router.get('/:guildId/schedule', async (req, res) => {
+router.get('/:guildId/schedule', ...gate, async (req, res) => {
     try {
         const { guildId } = req.params;
         const schedule = await BackupSchedulerService.getSchedule(guildId);
@@ -145,7 +144,7 @@ router.get('/:guildId/schedule', async (req, res) => {
     }
 });
 
-router.post('/:guildId/schedule', async (req, res) => {
+router.post('/:guildId/schedule', ...gate, async (req, res) => {
     try {
         const { guildId } = req.params;
         const settings = req.body; // { enabled, frequency, autoOnBotUpdate }

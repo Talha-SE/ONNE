@@ -207,6 +207,117 @@ const guildSettingsSchema = new mongoose.Schema({
     }
   },
   modLogChannelId: String,
+  voting: {
+    enabled: {
+      type: Boolean,
+      default: false,
+    },
+    channelId: {
+      type: String,
+      default: null,
+    },
+    reminderIntervalHours: {
+      type: Number,
+      enum: [12, 24, 48],
+      default: 24,
+    },
+    nextReminderAt: {
+      type: Date,
+      default: null,
+    },
+    lastReminderAt: {
+      type: Date,
+      default: null,
+    },
+    lastCardMessageId: {
+      type: String,
+      default: null,
+    },
+    pointBalance: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    lifetimePoints: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    pointsRedeemed: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    lifetimeVotes: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    lastVoteAt: {
+      type: Date,
+      default: null,
+    },
+    redemptions: [{
+      optionId: { type: String, required: true },
+      pointsSpent: { type: Number, required: true },
+      durationDays: { type: Number, required: true },
+      redeemedBy: { type: String, default: null },
+      redeemedAt: { type: Date, default: Date.now },
+      grantedUntil: { type: Date, default: null },
+    }],
+  },
+  growthEngine: {
+    weeklyHealthReportEnabled: {
+      type: Boolean,
+      default: true,
+    },
+    weeklyReportDmUserId: {
+      type: String,
+      default: null,
+    },
+    weeklyReportDayOfWeek: {
+      type: Number,
+      min: 0,
+      max: 6,
+      default: 1,
+    },
+    weeklyReportHourUtc: {
+      type: Number,
+      min: 0,
+      max: 23,
+      default: 15,
+    },
+    lastWeeklyReportSentAt: {
+      type: Date,
+      default: null,
+    },
+  },
+  businessEngine: {
+    weeklyReportEnabled: {
+      type: Boolean,
+      default: true,
+    },
+    weeklyReportDmUserId: {
+      type: String,
+      default: null,
+    },
+    weeklyReportDayOfWeek: {
+      type: Number,
+      min: 0,
+      max: 6,
+      default: 1,
+    },
+    weeklyReportHourUtc: {
+      type: Number,
+      min: 0,
+      max: 23,
+      default: 15,
+    },
+    lastWeeklyReportSentAt: {
+      type: Date,
+      default: null,
+    },
+  },
   // Premium features
   premium: {
     type: Boolean,
@@ -255,6 +366,12 @@ const guildSettingsSchema = new mongoose.Schema({
         { _id: false }
       ),
       default: {}
+    },
+    voteBoost: {
+      startedAt: { type: Date, default: null },
+      expiresAt: { type: Date, default: null },
+      lastRedeemedAt: { type: Date, default: null },
+      totalDaysGranted: { type: Number, default: 0 },
     }
   },
   usage: {

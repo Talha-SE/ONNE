@@ -32,7 +32,9 @@ import {
   Globe,
   Trash2,
   Crown,
-  Gem
+  Gem,
+  Vote,
+  Briefcase
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import LanguageBanner from './LanguageBanner';
@@ -86,6 +88,7 @@ const navigationGroups = [
       { name: 'Message Cleanup', href: '/dashboard/cleanup', icon: Trash2 },
       { name: 'Announcements', href: '/dashboard/announcements', icon: Megaphone, premium: true },
       { name: 'Polls', href: '/dashboard/polls', icon: BarChart2, premium: true },
+      { name: 'Vote Rewards', href: '/dashboard/voting', icon: Vote },
     ]
   },
   {
@@ -99,6 +102,12 @@ const navigationGroups = [
     title: 'Network',
     items: [
       { name: 'Cross-Server Bridge', href: '/dashboard/bridge', icon: Globe, premium: true },
+    ]
+  },
+  {
+    title: 'Business',
+    items: [
+      { name: 'Creator Business', href: '/dashboard/business', icon: Briefcase, premium: true },
     ]
   },
   {
@@ -126,9 +135,11 @@ const navAccentByHref: Record<string, string> = {
   '/dashboard/cleanup': 'from-rose-500 to-orange-500',
   '/dashboard/announcements': 'from-purple-500 to-fuchsia-500',
   '/dashboard/polls': 'from-lime-500 to-emerald-500',
+  '/dashboard/voting': 'from-emerald-500 to-teal-600',
   '/dashboard/levels': 'from-yellow-500 to-orange-500',
   '/dashboard/birthdays': 'from-pink-500 to-rose-500',
   '/dashboard/bridge': 'from-cyan-500 to-indigo-500',
+  '/dashboard/business': 'from-emerald-500 to-cyan-600',
   '/dashboard/branding': 'from-amber-400 to-pink-500',
   '/dashboard/feedback': 'from-blue-500 to-violet-500',
   '/dashboard/settings': 'from-slate-500 to-gray-700',

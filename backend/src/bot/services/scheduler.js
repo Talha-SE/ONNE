@@ -2,6 +2,9 @@ import { RoleManager } from '../../services/roleManager.js';
 import { AnnouncementService } from '../../services/AnnouncementService.js';
 import { PollService } from '../../services/PollService.js';
 import { ScheduledAnnouncement } from '../../models/ScheduledAnnouncement.js';
+import { VoteRewardsService } from '../../services/VoteRewardsService.js';
+import GrowthEngineService from '../../services/GrowthEngineService.js';
+import BusinessReportService from '../../services/BusinessReportService.js';
 
 export const Scheduler = {
   start(client) {
@@ -12,6 +15,9 @@ export const Scheduler = {
         this.checkScheduledAnnouncements(client);
         PollService.checkEndedPolls(client);
         PollService.checkRecurringPolls(client);
+        VoteRewardsService.processDueReminders(client).catch((error) => {
+            console.error('Error processing vote reminders:', error);
+        });
     }, 60 * 1000);
 
     // Hourly tasks
@@ -24,6 +30,9 @@ export const Scheduler = {
     setTimeout(() => {
         this.runHourlyTasks(client);
         this.checkScheduledAnnouncements(client);
+        VoteRewardsService.processDueReminders(client).catch((error) => {
+            console.error('Error processing initial vote reminders:', error);
+        });
     }, 10000);
   },
 
@@ -72,6 +81,8 @@ export const Scheduler = {
   async runHourlyTasks(client) {
     console.log('⏰ Running hourly tasks...');
     await RoleManager.checkExpiredRoles(client);
+    await GrowthEngineService.processDueWeeklyReports(client);
+    await BusinessReportService.processDueReports(client);
   },
 
   async runDailyTasks(client) {

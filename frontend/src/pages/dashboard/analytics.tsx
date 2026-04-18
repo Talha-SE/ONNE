@@ -13,14 +13,24 @@ import {
   Hash,
   BarChart3,
   TrendingUp,
-  UserMinus
+  UserMinus,
+  Send,
+  ShieldAlert,
+  ShieldCheck
 } from 'lucide-react';
+import toast from 'react-hot-toast';
+import { fetchHealthReport, sendHealthReportNow, updateHealthReportSettings } from '@/utils/api';
 
 export default function Analytics() {
   const [selectedGuildId, setSelectedGuildId] = useState<string | null>(null);
   const [timeRange, setTimeRange] = useState('7d');
   const [stats, setStats] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [healthReport, setHealthReport] = useState<any>(null);
+  const [healthSettings, setHealthSettings] = useState<any>(null);
+  const [healthLoading, setHealthLoading] = useState(true);
+  const [sendingReport, setSendingReport] = useState(false);
+  const [savingHealthSettings, setSavingHealthSettings] = useState(false);
 
   const loadAnalytics = useCallback(async (guildId: string) => {
     setLoading(true);
@@ -38,6 +48,19 @@ export default function Analytics() {
 
       if (response.ok) {
         const data = await response.json();
+        let channelMap = new Map<string, string>();
+
+        try {
+          const channelsRes = await fetch(`${API_URL}/api/guilds/${guildId}/channels`, {
+            headers: { 'Authorization': `Bearer ${token}` }
+          });
+          if (channelsRes.ok) {
+            const channels = await channelsRes.json();
+            channelMap = new Map((channels || []).map((c: any) => [c.id, c.name]));
+          }
+        } catch {
+          // Keep fallback channel names
+        }
         
         // Transform data for charts
         const transformedData = {
@@ -48,24 +71,11 @@ export default function Analytics() {
             messageCount: u.messageCount,
             avatar: u.avatar
           })) || [],
-          channelActivity: await Promise.all((data.channelActivity || []).map(async (ch: any) => {
-            let name = `channel-${ch._id?.slice(0, 6)}`;
-            try {
-              const response = await fetch(`${API_URL}/api/guilds/${guildId}/channels`, {
-                headers: { 'Authorization': `Bearer ${token}` }
-              });
-              if (response.ok) {
-                const channels = await response.json();
-                const channel = channels.find((c: any) => c.id === ch._id);
-                if (channel) name = channel.name;
-              }
-            } catch (e) {}
-            return {
-              id: ch._id,
-              name,
-              messageCount: ch.messageCount,
-              lastActivity: 'Active',
-            };
+          channelActivity: (data.channelActivity || []).map((ch: any) => ({
+            id: ch.id || ch._id,
+            name: channelMap.get(ch.id || ch._id) || ch.name || `channel-${(ch.id || ch._id || '').slice(0, 6)}`,
+            messageCount: ch.messageCount || 0,
+            lastActivity: 'Active',
           })),
           messagesPerDay: data.messagesPerDay || [],
           peakHours: data.peakHours || [],
@@ -88,13 +98,62 @@ export default function Analytics() {
     }
   }, [timeRange]);
 
+  const loadHealthReport = useCallback(async (guildId: string) => {
+    setHealthLoading(true);
+    try {
+      const data = await fetchHealthReport(guildId, 7);
+      setHealthReport(data?.report || null);
+      setHealthSettings(data?.settings || null);
+    } catch (error) {
+      console.error('Failed to load health report:', error);
+      setHealthReport(null);
+    } finally {
+      setHealthLoading(false);
+    }
+  }, []);
+
+  const handleSendHealthReport = async () => {
+    if (!selectedGuildId) return;
+    setSendingReport(true);
+    try {
+      await sendHealthReportNow(selectedGuildId, { days: 7 });
+      toast.success('Weekly health report sent via DM');
+      await loadHealthReport(selectedGuildId);
+    } catch (error: any) {
+      toast.error(error?.response?.data?.error || 'Failed to send health report');
+    } finally {
+      setSendingReport(false);
+    }
+  };
+
+  const handleSaveHealthSettings = async () => {
+    if (!selectedGuildId || !healthSettings) return;
+    setSavingHealthSettings(true);
+    try {
+      const updated = await updateHealthReportSettings(selectedGuildId, {
+        weeklyHealthReportEnabled: !!healthSettings.weeklyHealthReportEnabled,
+        weeklyReportDmUserId: healthSettings.weeklyReportDmUserId || null,
+        weeklyReportDayOfWeek: Number(healthSettings.weeklyReportDayOfWeek),
+        weeklyReportHourUtc: Number(healthSettings.weeklyReportHourUtc),
+      });
+      setHealthSettings(updated);
+      toast.success('Health report schedule updated');
+    } catch (error: any) {
+      toast.error(error?.response?.data?.error || 'Could not update health report settings');
+    } finally {
+      setSavingHealthSettings(false);
+    }
+  };
+
   useEffect(() => {
     const savedGuildId = localStorage.getItem('onne_selected_guild');
     if (savedGuildId) {
       setSelectedGuildId(savedGuildId);
       loadAnalytics(savedGuildId);
+      loadHealthReport(savedGuildId);
     } else {
       setLoading(false);
+      setHealthLoading(false);
     }
     
     // Listen for guild changes
@@ -103,12 +162,13 @@ export default function Analytics() {
       if (guildId) {
         setSelectedGuildId(guildId);
         loadAnalytics(guildId);
+        loadHealthReport(guildId);
       }
     };
     
     window.addEventListener('guildChanged', handleGuildChange);
     return () => window.removeEventListener('guildChanged', handleGuildChange);
-  }, [loadAnalytics]);
+  }, [loadAnalytics, loadHealthReport]);
 
   useEffect(() => {
     if (selectedGuildId) {
@@ -138,6 +198,14 @@ export default function Analytics() {
     );
   }
 
+  const churnRisk = healthReport?.churnRisk;
+  const churnRiskTone =
+    churnRisk?.level === 'high'
+      ? 'text-red-300 border-red-500/30 bg-red-500/10'
+      : churnRisk?.level === 'medium'
+        ? 'text-amber-300 border-amber-500/30 bg-amber-500/10'
+        : 'text-emerald-300 border-emerald-500/30 bg-emerald-500/10';
+
   return (
     <DashboardLayout>
       <Head>
@@ -166,6 +234,157 @@ export default function Analytics() {
                 {range}
               </button>
             ))}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 sm:gap-6">
+          <div className="xl:col-span-2 bg-white dark:bg-gray-800 p-4 sm:p-6 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm">
+            <div className="flex items-center justify-between gap-3 flex-wrap">
+              <div>
+                <h2 className="text-lg sm:text-xl font-bold dark:text-white">Weekly Server Health Report</h2>
+                <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                  Churn risk, dead channels, top contributors, and action recommendations.
+                </p>
+              </div>
+              {healthLoading ? (
+                <div className="text-xs text-gray-500 dark:text-gray-400">Loading report...</div>
+              ) : (
+                <span className={`inline-flex items-center px-3 py-1 rounded-full border text-xs font-bold uppercase ${churnRiskTone}`}>
+                  {churnRisk?.level || 'low'} risk • {churnRisk?.score ?? 0}/100
+                </span>
+              )}
+            </div>
+
+            {!healthLoading && healthReport && (
+              <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="rounded-lg border border-gray-200 dark:border-gray-700 p-4">
+                  <div className="text-xs uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2">Risk Drivers</div>
+                  <div className="space-y-2">
+                    {(healthReport?.churnRisk?.drivers || []).length > 0 ? (
+                      (healthReport?.churnRisk?.drivers || []).map((driver: string, idx: number) => (
+                        <div key={idx} className="text-sm text-gray-700 dark:text-gray-200 flex items-start gap-2">
+                          <ShieldAlert className="w-4 h-4 text-amber-500 mt-0.5 shrink-0" />
+                          <span>{driver}</span>
+                        </div>
+                      ))
+                    ) : (
+                      <div className="text-sm text-emerald-600 dark:text-emerald-400 flex items-start gap-2">
+                        <ShieldCheck className="w-4 h-4 mt-0.5 shrink-0" />
+                        <span>No major risk drivers detected.</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="rounded-lg border border-gray-200 dark:border-gray-700 p-4">
+                  <div className="text-xs uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2">Suggested Actions</div>
+                  <div className="space-y-2">
+                    {(healthReport?.suggestions || []).slice(0, 4).map((action: string, idx: number) => (
+                      <div key={idx} className="text-sm text-gray-700 dark:text-gray-200 flex items-start gap-2">
+                        <TrendingUp className="w-4 h-4 text-indigo-500 mt-0.5 shrink-0" />
+                        <span>{action}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="mt-4 pt-3 border-t border-gray-200 dark:border-gray-700">
+                    <div className="text-xs uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2">Top Contributors (Weekly)</div>
+                    <div className="space-y-1.5">
+                      {(healthReport?.topContributors || []).slice(0, 3).map((user: any) => (
+                        <div key={user.userId} className="text-sm text-gray-700 dark:text-gray-200 flex items-center justify-between gap-3">
+                          <span>{user.username}</span>
+                          <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-gray-100 dark:bg-gray-700">
+                            {user.messages} msgs
+                          </span>
+                        </div>
+                      ))}
+                      {(!healthReport?.topContributors || healthReport.topContributors.length === 0) && (
+                        <div className="text-sm text-gray-500 dark:text-gray-400">No contributor data for this week.</div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="bg-white dark:bg-gray-800 p-4 sm:p-6 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm space-y-4">
+            <div>
+              <h3 className="text-base font-bold dark:text-white">Report Delivery</h3>
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                Schedule weekly DMs and trigger an instant report.
+              </p>
+            </div>
+
+            <label className="flex items-center justify-between rounded-lg border border-gray-200 dark:border-gray-700 px-3 py-2 text-sm">
+              <span className="text-gray-700 dark:text-gray-200">Weekly Auto DM</span>
+              <input
+                type="checkbox"
+                checked={!!healthSettings?.weeklyHealthReportEnabled}
+                onChange={(e) => setHealthSettings((prev: any) => ({ ...(prev || {}), weeklyHealthReportEnabled: e.target.checked }))}
+              />
+            </label>
+
+            <div>
+              <label className="text-xs uppercase tracking-wider text-gray-500 dark:text-gray-400">DM User ID (optional)</label>
+              <input
+                value={healthSettings?.weeklyReportDmUserId || ''}
+                onChange={(e) => setHealthSettings((prev: any) => ({ ...(prev || {}), weeklyReportDmUserId: e.target.value }))}
+                placeholder="Default: server owner"
+                className="mt-1 w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm dark:text-white"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-xs uppercase tracking-wider text-gray-500 dark:text-gray-400">Day (UTC)</label>
+                <select
+                  value={healthSettings?.weeklyReportDayOfWeek ?? 1}
+                  onChange={(e) => setHealthSettings((prev: any) => ({ ...(prev || {}), weeklyReportDayOfWeek: Number(e.target.value) }))}
+                  className="mt-1 w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm dark:text-white"
+                >
+                  <option value={0}>Sunday</option>
+                  <option value={1}>Monday</option>
+                  <option value={2}>Tuesday</option>
+                  <option value={3}>Wednesday</option>
+                  <option value={4}>Thursday</option>
+                  <option value={5}>Friday</option>
+                  <option value={6}>Saturday</option>
+                </select>
+              </div>
+              <div>
+                <label className="text-xs uppercase tracking-wider text-gray-500 dark:text-gray-400">Hour (UTC)</label>
+                <input
+                  type="number"
+                  min={0}
+                  max={23}
+                  value={healthSettings?.weeklyReportHourUtc ?? 15}
+                  onChange={(e) => setHealthSettings((prev: any) => ({ ...(prev || {}), weeklyReportHourUtc: Number(e.target.value || 0) }))}
+                  className="mt-1 w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm dark:text-white"
+                />
+              </div>
+            </div>
+
+            <div className="text-xs text-gray-500 dark:text-gray-400">
+              Last sent: {healthSettings?.lastWeeklyReportSentAt ? new Date(healthSettings.lastWeeklyReportSentAt).toLocaleString() : 'Never'}
+            </div>
+
+            <div className="flex gap-2">
+              <button
+                onClick={handleSaveHealthSettings}
+                disabled={savingHealthSettings}
+                className="flex-1 px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold disabled:opacity-50"
+              >
+                {savingHealthSettings ? 'Saving...' : 'Save Schedule'}
+              </button>
+              <button
+                onClick={handleSendHealthReport}
+                disabled={sendingReport}
+                className="px-3 py-2 rounded-lg border border-indigo-300 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300 text-sm font-semibold inline-flex items-center gap-1 disabled:opacity-50"
+              >
+                <Send className="w-4 h-4" />
+                {sendingReport ? 'Sending...' : 'Send Now'}
+              </button>
+            </div>
           </div>
         </div>
 

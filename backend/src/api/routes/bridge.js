@@ -115,6 +115,18 @@ router.get('/state/:guildId', authenticateToken, async (req, res) => {
   }
 });
 
+router.get('/reputation/:guildId', authenticateToken, async (req, res) => {
+  try {
+    const { guildId } = req.params;
+    await ensureGuildManagerAccess(req, guildId);
+    await ensureBridgeFeatureAccess(guildId);
+    const reputation = await bridgeService.getReputationReport(guildId);
+    res.json(reputation);
+  } catch (error) {
+    handleBridgeError(res, error);
+  }
+});
+
 router.post('/opt-in', authenticateToken, async (req, res) => {
   try {
     const { guildId, category, audienceSize, safetySettings, timezone, tags } = req.body || {};

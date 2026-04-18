@@ -2,6 +2,7 @@ import express from 'express';
 import { Webhook } from '@top-gg/sdk';
 import { config } from '../../config/config.js';
 import { getClient } from '../../bot/index.js';
+import { VoteRewardsService } from '../../services/VoteRewardsService.js';
 
 const router = express.Router();
 
@@ -10,23 +11,23 @@ let webhookListener;
 if (config.topgg.webhookAuth) {
   const webhook = new Webhook(config.topgg.webhookAuth);
   webhookListener = webhook.listener(async (vote) => {
-    console.log(`🎉 Top.gg Vote received from user ${vote.user}`);
-    
+    const rawUser = vote?.user || vote?.data?.user?.platform_id || vote?.data?.user?.id || 'unknown';
+    console.log(`[Top.gg] Vote payload received for user ${rawUser}`);
+
     try {
       const client = getClient();
-      if (client) {
-        // Fetch user to confirm existence and maybe DM
-        const user = await client.users.fetch(vote.user).catch(() => null);
-        
-        if (user) {
-          console.log(`User ${user.tag} voted!`);
-          
-          // Example: DM the user
-          // await user.send("Thanks for voting for Onne! 💖").catch(() => {});
-          
-          // Here you would typically add currency or give a role
-          // e.g. await addVoteReward(vote.user);
-        }
+      if (!client) {
+        console.warn('[Top.gg] Discord client unavailable while processing vote payload.');
+        return;
+      }
+
+      const result = await VoteRewardsService.handleTopggWebhookVote(vote, client);
+      if (result.awarded) {
+        console.log(
+          `[Top.gg] Vote confirmed | guild=${result.guildId} user=${result.userId} points=${result.points} type=${result.voteType}`
+        );
+      } else {
+        console.log(`[Top.gg] Vote not awarded | reason=${result.reason} guild=${result.guildId || 'n/a'}`);
       }
     } catch (error) {
       console.error('Error handling Top.gg vote:', error);

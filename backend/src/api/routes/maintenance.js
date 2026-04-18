@@ -1,11 +1,14 @@
 import { Router } from 'express';
 import { getClient } from '../../bot/index.js';
 import { GuildSettings } from '../../models/GuildSettings.js';
+import { authenticateToken } from '../middleware/auth.js';
+import { ensureGuildManagerAccess } from '../middleware/guildAccess.js';
 
 const router = Router();
+const gate = [authenticateToken, ensureGuildManagerAccess({ source: 'params', key: 'guildId' })];
 
 // Get maintenance settings
-router.get('/:guildId', async (req, res) => {
+router.get('/:guildId', ...gate, async (req, res) => {
   try {
     const { guildId } = req.params;
     let settings = await GuildSettings.findOne({ guildId });
@@ -28,7 +31,7 @@ router.get('/:guildId', async (req, res) => {
 });
 
 // Update maintenance settings
-router.post('/:guildId', async (req, res) => {
+router.post('/:guildId', ...gate, async (req, res) => {
   try {
     const { guildId } = req.params;
     const updates = req.body;
@@ -52,7 +55,7 @@ router.post('/:guildId', async (req, res) => {
 });
 
 // Get maintenance scan results
-router.get('/:guildId/scan', async (req, res) => {
+router.get('/:guildId/scan', ...gate, async (req, res) => {
   try {
     const { guildId } = req.params;
     const client = getClient();
@@ -126,7 +129,7 @@ router.get('/:guildId/scan', async (req, res) => {
 });
 
 // Execute maintenance action
-router.post('/:guildId/execute', async (req, res) => {
+router.post('/:guildId/execute', ...gate, async (req, res) => {
   try {
     const { guildId } = req.params;
     const { action, targets } = req.body; // targets = array of IDs

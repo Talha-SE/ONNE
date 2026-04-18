@@ -52,6 +52,31 @@ export const fetchGuildStats = async (guildId: string, days: number = 30) => {
   return response.data;
 };
 
+export const fetchHealthReport = async (guildId: string, days: number = 7) => {
+  const response = await api.get(`/api/guilds/${guildId}/health-report`, {
+    params: { days },
+  });
+  return response.data;
+};
+
+export const updateHealthReportSettings = async (
+  guildId: string,
+  payload: {
+    weeklyHealthReportEnabled?: boolean;
+    weeklyReportDmUserId?: string | null;
+    weeklyReportDayOfWeek?: number;
+    weeklyReportHourUtc?: number;
+  }
+) => {
+  const response = await api.post(`/api/guilds/${guildId}/health-report/settings`, payload);
+  return response.data;
+};
+
+export const sendHealthReportNow = async (guildId: string, payload: { days?: number } = {}) => {
+  const response = await api.post(`/api/guilds/${guildId}/health-report/send`, payload);
+  return response.data;
+};
+
 export const fetchGuildChannels = async (guildId: string) => {
   const response = await api.get(`/api/guilds/${guildId}/channels`);
   return response.data;
@@ -443,6 +468,11 @@ export const fetchBridgeState = async (guildId: string) => {
   return response.data;
 };
 
+export const fetchBridgeReputation = async (guildId: string) => {
+  const response = await api.get(`/api/bridge/reputation/${guildId}`);
+  return response.data;
+};
+
 export const bridgeOptIn = async (
   guildId: string,
   data: {
@@ -488,6 +518,35 @@ export const joinBridgeEvent = async (guildId: string, eventId: string) => {
   return response.data;
 };
 
+// Voting
+export const fetchVotingDashboard = async (guildId: string) => {
+  const response = await api.get(`/api/voting/${guildId}`);
+  return response.data;
+};
+
+export const saveVotingCampaign = async (
+  guildId: string,
+  payload: {
+    channelId?: string;
+    reminderIntervalHours?: number;
+    enabled?: boolean;
+    sendNow?: boolean;
+  }
+) => {
+  const response = await api.post(`/api/voting/${guildId}/campaign`, payload);
+  return response.data;
+};
+
+export const sendVotingCardNow = async (guildId: string) => {
+  const response = await api.post(`/api/voting/${guildId}/campaign/send`);
+  return response.data;
+};
+
+export const redeemVotingPoints = async (guildId: string, optionId: string) => {
+  const response = await api.post(`/api/voting/${guildId}/redeem`, { optionId });
+  return response.data;
+};
+
 // Entitlements
 export const fetchEntitlements = async (guildId: string, featureKey?: string) => {
   const response = await api.get(`/api/entitlements/${guildId}`, {
@@ -520,6 +579,120 @@ export const fetchAICharacterSettings = async (guildId: string) => {
 
 export const updateAICharacterSettings = async (guildId: string, settings: any) => {
   const response = await api.post(`/api/ai-character/${guildId}`, settings);
+  return response.data;
+};
+
+// Creator Business
+export const fetchBusinessOverview = async (guildId: string) => {
+  const response = await api.get(`/api/business/${guildId}/overview`);
+  return response.data;
+};
+
+export const fetchBusinessLeads = async (guildId: string, params: { stage?: string; search?: string } = {}) => {
+  const response = await api.get(`/api/business/${guildId}/leads`, { params });
+  return response.data;
+};
+
+export const createBusinessLead = async (guildId: string, payload: any) => {
+  const response = await api.post(`/api/business/${guildId}/leads`, payload);
+  return response.data;
+};
+
+export const updateBusinessLead = async (guildId: string, leadId: string, payload: any) => {
+  const response = await api.patch(`/api/business/${guildId}/leads/${leadId}`, payload);
+  return response.data;
+};
+
+export const updateBusinessLeadStage = async (guildId: string, leadId: string, stage: string) => {
+  const response = await api.patch(`/api/business/${guildId}/leads/${leadId}/stage`, { stage });
+  return response.data;
+};
+
+export const fetchBusinessCampaigns = async (guildId: string, params: { status?: string } = {}) => {
+  const response = await api.get(`/api/business/${guildId}/campaigns`, { params });
+  return response.data;
+};
+
+export const createBusinessCampaign = async (guildId: string, payload: any) => {
+  const response = await api.post(`/api/business/${guildId}/campaigns`, payload);
+  return response.data;
+};
+
+export const updateBusinessCampaign = async (guildId: string, campaignId: string, payload: any) => {
+  const response = await api.patch(`/api/business/${guildId}/campaigns/${campaignId}`, payload);
+  return response.data;
+};
+
+export const fetchCampaignDeliverables = async (guildId: string, campaignId: string) => {
+  const response = await api.get(`/api/business/${guildId}/campaigns/${campaignId}/deliverables`);
+  return response.data;
+};
+
+export const createCampaignDeliverable = async (guildId: string, campaignId: string, payload: any) => {
+  const response = await api.post(`/api/business/${guildId}/campaigns/${campaignId}/deliverables`, payload);
+  return response.data;
+};
+
+export const updateCampaignDeliverable = async (guildId: string, deliverableId: string, payload: any) => {
+  const response = await api.patch(`/api/business/${guildId}/deliverables/${deliverableId}`, payload);
+  return response.data;
+};
+
+export const fetchBusinessLinks = async (guildId: string, params: { activeOnly?: boolean } = {}) => {
+  const response = await api.get(`/api/business/${guildId}/links`, { params });
+  return response.data;
+};
+
+export const createBusinessLink = async (guildId: string, payload: any) => {
+  const response = await api.post(`/api/business/${guildId}/links`, payload);
+  return response.data;
+};
+
+export const updateBusinessLink = async (guildId: string, linkId: string, payload: any) => {
+  const response = await api.patch(`/api/business/${guildId}/links/${linkId}`, payload);
+  return response.data;
+};
+
+export const addBusinessLinkManualConversion = async (guildId: string, linkId: string, payload: any) => {
+  const response = await api.post(`/api/business/${guildId}/links/${linkId}/conversions/manual`, payload);
+  return response.data;
+};
+
+export const fetchBusinessPayouts = async (guildId: string, params: { periodMonth?: string; status?: string } = {}) => {
+  const response = await api.get(`/api/business/${guildId}/payouts`, { params });
+  return response.data;
+};
+
+export const createBusinessPayout = async (guildId: string, payload: any) => {
+  const response = await api.post(`/api/business/${guildId}/payouts`, payload);
+  return response.data;
+};
+
+export const updateBusinessPayout = async (guildId: string, entryId: string, payload: any) => {
+  const response = await api.patch(`/api/business/${guildId}/payouts/${entryId}`, payload);
+  return response.data;
+};
+
+export const fetchBusinessReports = async (guildId: string) => {
+  const response = await api.get(`/api/business/${guildId}/reports`);
+  return response.data;
+};
+
+export const updateBusinessReportSettings = async (
+  guildId: string,
+  payload: {
+    weeklyReportEnabled?: boolean;
+    weeklyReportDmUserId?: string | null;
+    weeklyReportDayOfWeek?: number;
+    weeklyReportHourUtc?: number;
+  }
+) => {
+  const response = await api.post(`/api/business/${guildId}/reports/settings`, payload);
+  return response.data;
+};
+
+export const sendBusinessReportNow = async (guildId: string) => {
+  const response = await api.post(`/api/business/${guildId}/reports/send`);
   return response.data;
 };
 

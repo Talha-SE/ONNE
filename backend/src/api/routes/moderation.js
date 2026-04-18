@@ -2,11 +2,14 @@ import { Router } from 'express';
 import { ModerationLog } from '../../models/ModerationLog.js';
 import { ModerationAppeal } from '../../models/ModerationAppeal.js';
 import { ChannelModeration } from '../../models/ChannelModeration.js';
+import { authenticateToken } from '../middleware/auth.js';
+import { ensureGuildManagerAccess } from '../middleware/guildAccess.js';
 
 const router = Router();
+const gate = [authenticateToken, ensureGuildManagerAccess({ source: 'params', key: 'guildId' })];
 
 // Get moderation statistics
-router.get('/:guildId/stats', async (req, res) => {
+router.get('/:guildId/stats', ...gate, async (req, res) => {
   try {
     const { guildId } = req.params;
     const { days = 30 } = req.query;
@@ -128,17 +131,17 @@ router.get('/:guildId/stats', async (req, res) => {
 
 
 // Review appeal
-router.post('/:guildId/appeals/:appealId/review', async (req, res) => {
+router.post('/:guildId/appeals/:appealId/review', ...gate, async (req, res) => {
   try {
     const { guildId, appealId } = req.params;
-    const { status, reviewNotes, reviewedBy } = req.body; // reviewedBy should come from auth
+    const { status, reviewNotes } = req.body;
 
     const appeal = await ModerationAppeal.findOneAndUpdate(
       { _id: appealId, guildId },
       {
         status,
         reviewNotes,
-        reviewedBy,
+        reviewedBy: req.user.id,
         reviewedAt: new Date(),
       },
       { new: true }
@@ -160,7 +163,7 @@ router.post('/:guildId/appeals/:appealId/review', async (req, res) => {
 
 
 // Get moderation logs
-router.get('/:guildId/logs', async (req, res) => {
+router.get('/:guildId/logs', ...gate, async (req, res) => {
   try {
     const { guildId } = req.params;
     const { page = 1, limit = 50, action, userId } = req.query;
@@ -192,7 +195,7 @@ router.get('/:guildId/logs', async (req, res) => {
 });
 
 // Get appeals
-router.get('/:guildId/appeals', async (req, res) => {
+router.get('/:guildId/appeals', ...gate, async (req, res) => {
   try {
     const { guildId } = req.params;
     const { status, page = 1, limit = 20 } = req.query;
@@ -223,7 +226,7 @@ router.get('/:guildId/appeals', async (req, res) => {
 });
 
 // Get channel moderation settings
-router.get('/:guildId/channels', async (req, res) => {
+router.get('/:guildId/channels', ...gate, async (req, res) => {
   try {
     const { guildId } = req.params;
 
@@ -237,7 +240,7 @@ router.get('/:guildId/channels', async (req, res) => {
 });
 
 // Update channel moderation settings
-router.post('/:guildId/channels/:channelId', async (req, res) => {
+router.post('/:guildId/channels/:channelId', ...gate, async (req, res) => {
   try {
     const { guildId, channelId } = req.params;
     const updates = req.body;

@@ -12,24 +12,36 @@ export const PLAN_CONFIG = {
     name: 'Free',
     translationMonthlyLimit: 50,
     backupMonthlyLimit: 2,
+    businessLeadsPerMonth: 1,
+    businessActiveCampaignLimit: 0,
+    businessActiveLinkLimit: 1,
   },
   starter: {
     id: 'starter',
     name: 'Starter',
     translationMonthlyLimit: 2000,
     backupMonthlyLimit: 10,
+    businessLeadsPerMonth: 10,
+    businessActiveCampaignLimit: 3,
+    businessActiveLinkLimit: 20,
   },
   growth: {
     id: 'growth',
     name: 'Growth',
     translationMonthlyLimit: null,
     backupMonthlyLimit: null,
+    businessLeadsPerMonth: 100,
+    businessActiveCampaignLimit: 20,
+    businessActiveLinkLimit: 200,
   },
   pro: {
     id: 'pro',
     name: 'Pro',
     translationMonthlyLimit: null,
     backupMonthlyLimit: null,
+    businessLeadsPerMonth: null,
+    businessActiveCampaignLimit: null,
+    businessActiveLinkLimit: null,
   },
 };
 
@@ -44,6 +56,7 @@ export const FEATURE_ACCESS = {
   moderation_ai: 'growth',
   roles_advanced: 'growth',
   cleanup: 'free',
+  creator_business: 'starter',
 };
 
 export function normalizePlan(plan) {

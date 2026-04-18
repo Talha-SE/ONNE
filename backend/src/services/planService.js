@@ -18,6 +18,7 @@ function ensureBillingShape(settings) {
   if (!settings.billing) settings.billing = {};
   if (!settings.billing.plan) settings.billing.plan = getPlanFromSettings(settings);
   if (!settings.billing.trials) settings.billing.trials = {};
+  if (!settings.billing.voteBoost) settings.billing.voteBoost = {};
 }
 
 function isMapLike(value) {
@@ -49,11 +50,50 @@ function resetMonthlyCounter(counter, monthKey) {
   }
 }
 
+function getVoteBoostState(settings, now = new Date()) {
+  ensureBillingShape(settings);
+
+  const expiresAtRaw = settings?.billing?.voteBoost?.expiresAt;
+  const expiresAt = expiresAtRaw ? new Date(expiresAtRaw) : null;
+  const validDate = expiresAt && Number.isFinite(expiresAt.getTime()) ? expiresAt : null;
+  const active = !!validDate && validDate.getTime() > now.getTime();
+
+  return {
+    active,
+    expiresAt: validDate,
+    totalDaysGranted: Number(settings?.billing?.voteBoost?.totalDaysGranted || 0),
+  };
+}
+
+function getEffectivePlan(settings, now = new Date()) {
+  ensureBillingShape(settings);
+
+  const basePlan = normalizePlan(settings.billing.plan);
+  const voteBoost = getVoteBoostState(settings, now);
+
+  if (voteBoost.active && !planSatisfies('starter', basePlan)) {
+    return {
+      basePlan,
+      plan: 'starter',
+      boostedByVotes: true,
+      voteBoost,
+    };
+  }
+
+  return {
+    basePlan,
+    plan: basePlan,
+    boostedByVotes: false,
+    voteBoost,
+  };
+}
+
 export function getPlanMeta(settings) {
   ensureBillingShape(settings);
   ensureUsageShape(settings);
 
-  const plan = normalizePlan(settings.billing.plan);
+  const effective = getEffectivePlan(settings);
+  const plan = effective.plan;
   const limits = getPlanLimits(plan);
   const monthKey = getCurrentMonthKey();
 
@@ -65,6 +105,13 @@ export function getPlanMeta(settings) {
 
   return {
     plan,
+    basePlan: effective.basePlan,
+    boostedByVotes: effective.boostedByVotes,
+    voteBoost: {
+      active: effective.voteBoost.active,
+      expiresAt: effective.voteBoost.expiresAt,
+      totalDaysGranted: effective.voteBoost.totalDaysGranted,
+    },
     planName: limits.name,
     limits: {
       translationMonthlyLimit: limits.translationMonthlyLimit,
@@ -190,7 +237,8 @@ function ensureTrialFeatureEntry(settings, featureKey) {
 export function getFeatureAccess(settings, featureKey, now = new Date()) {
   ensureBillingShape(settings);
 
-  const plan = normalizePlan(settings.billing.plan);
+  const effective = getEffectivePlan(settings, now);
+  const plan = effective.plan;
   const requiredPlan = getRequiredPlanForFeature(featureKey);
   const allowedPlans = getAllowedPlans(requiredPlan);
   const includesByPlan = planSatisfies(requiredPlan, plan);
@@ -206,6 +254,9 @@ export function getFeatureAccess(settings, featureKey, now = new Date()) {
       trialStatus: 'not_required',
       trialExpiresAt: trial.expiresAt || null,
       pricingPath: '/pricing',
+      basePlan: effective.basePlan,
+      boostedByVotes: effective.boostedByVotes,
+      voteBoostExpiresAt: effective.voteBoost.expiresAt || null,
     };
   }
 
@@ -223,6 +274,9 @@ export function getFeatureAccess(settings, featureKey, now = new Date()) {
       trialStatus: 'active',
       trialExpiresAt: trial.expiresAt,
       pricingPath: '/pricing',
+      basePlan: effective.basePlan,
+      boostedByVotes: effective.boostedByVotes,
+      voteBoostExpiresAt: effective.voteBoost.expiresAt || null,
     };
   }
 
@@ -235,6 +289,9 @@ export function getFeatureAccess(settings, featureKey, now = new Date()) {
     trialStatus: hasUsed ? 'used' : 'available',
     trialExpiresAt: trial.expiresAt || null,
     pricingPath: '/pricing',
+    basePlan: effective.basePlan,
+    boostedByVotes: effective.boostedByVotes,
+    voteBoostExpiresAt: effective.voteBoost.expiresAt || null,
   };
 }
 
@@ -294,6 +351,7 @@ export function getEntitlementsSnapshot(settings, featureKeys = []) {
     'moderation_ai',
     'roles_advanced',
     'cleanup',
+    'creator_business',
   ];
 
   const features = {};

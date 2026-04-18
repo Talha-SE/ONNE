@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+﻿import { useEffect, useMemo, useState } from 'react';
 import Head from 'next/head';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -7,9 +7,12 @@ import {
   Clock,
   Globe,
   HelpCircle,
+  Medal,
   Plus,
   Rocket,
   Shield,
+  ShieldCheck,
+  Star,
   Users,
   X,
 } from 'lucide-react';
@@ -24,6 +27,7 @@ import {
   fetchBridgeMatches,
   fetchBridgeOptions,
   fetchBridgeProfile,
+  fetchBridgeReputation,
   fetchBridgeState,
   joinBridgeEvent,
 } from '@/utils/api';
@@ -76,6 +80,7 @@ export default function BridgePage() {
   const [bridgeState, setBridgeState] = useState<any>(null);
   const [events, setEvents] = useState<any[]>([]);
   const [matches, setMatches] = useState<any[]>([]);
+  const [reputation, setReputation] = useState<any>(null);
 
   const [optInForm, setOptInForm] = useState({
     category: 'Gaming',
@@ -110,23 +115,26 @@ export default function BridgePage() {
     setLoading(true);
     setError('');
     try {
-      const [bridgeOptions, profile, state, eventList] = await Promise.all([
+      const [bridgeOptions, profile, state, eventList, reputationSnapshot] = await Promise.all([
         fetchBridgeOptions(),
         fetchBridgeProfile(id),
         fetchBridgeState(id),
         fetchBridgeEvents(id),
+        fetchBridgeReputation(id).catch(() => null),
       ]);
 
       setOptions(bridgeOptions);
       setProfilePayload(profile);
       setBridgeState(state);
       setEvents(eventList || []);
+      setReputation(reputationSnapshot || null);
 
       if (profile?.optedIn) {
         const smartMatches = await fetchBridgeMatches(id).catch(() => []);
         setMatches(Array.isArray(smartMatches) ? smartMatches : []);
       } else {
         setMatches([]);
+        setReputation(null);
       }
 
       setOptInForm((prev) => ({
@@ -314,7 +322,7 @@ export default function BridgePage() {
               </div>
               <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
                 <div className="text-xs uppercase tracking-widest text-gray-500 mb-2">Trust Score</div>
-                <div className="text-2xl font-black text-white">{profilePayload?.profile?.trustScore ?? '--'}%</div>
+                <div className="text-2xl font-black text-white">{reputation?.trustScore ?? profilePayload?.profile?.trustScore ?? '--'}%</div>
                 <p className="text-gray-400 text-sm mt-1">Higher score helps with smarter match visibility.</p>
               </div>
               <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
@@ -329,6 +337,39 @@ export default function BridgePage() {
                 </p>
               </div>
             </div>
+
+            {profilePayload?.optedIn && (
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+                <div className="rounded-2xl border border-white/10 bg-[#0f152a]/80 p-4">
+                  <div className="text-xs uppercase tracking-widest text-gray-500 mb-2 flex items-center gap-2">
+                    <Star className="w-3.5 h-3.5 text-blue-300" />
+                    Overall Reputation
+                  </div>
+                  <div className="text-2xl font-black text-white">{reputation?.overallScore ?? '--'}%</div>
+                </div>
+                <div className="rounded-2xl border border-white/10 bg-[#0f152a]/80 p-4">
+                  <div className="text-xs uppercase tracking-widest text-gray-500 mb-2 flex items-center gap-2">
+                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-300" />
+                    Safety Score
+                  </div>
+                  <div className="text-2xl font-black text-white">{reputation?.safetyScore ?? '--'}%</div>
+                </div>
+                <div className="rounded-2xl border border-white/10 bg-[#0f152a]/80 p-4">
+                  <div className="text-xs uppercase tracking-widest text-gray-500 mb-2 flex items-center gap-2">
+                    <Medal className="w-3.5 h-3.5 text-amber-300" />
+                    Partner Quality
+                  </div>
+                  <div className="text-2xl font-black text-white">{reputation?.partnerQualityScore ?? '--'}%</div>
+                </div>
+                <div className="rounded-2xl border border-white/10 bg-[#0f152a]/80 p-4">
+                  <div className="text-xs uppercase tracking-widest text-gray-500 mb-2 flex items-center gap-2">
+                    <Rocket className="w-3.5 h-3.5 text-violet-300" />
+                    Reliability
+                  </div>
+                  <div className="text-2xl font-black text-white">{reputation?.reliabilityScore ?? '--'}%</div>
+                </div>
+              </div>
+            )}
 
             {!profilePayload?.optedIn && (
               <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-5 md:p-7">
@@ -458,21 +499,73 @@ export default function BridgePage() {
                   </div>
                 </div>
 
+
                 <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-5 md:p-6">
                   <h2 className="text-xl font-black text-white">Smart Matches</h2>
-                  <p className="text-gray-400 text-sm mt-1">Servers with similar category/audience and high trust compatibility.</p>
+                  <p className="text-gray-400 text-sm mt-1">Safer matchmaking powered by trust, partner quality, reliability, and policy compatibility.</p>
 
                   <div className="mt-4 grid md:grid-cols-2 xl:grid-cols-3 gap-4">
                     {matches.map((match) => (
                       <div key={match.guildId} className="rounded-2xl border border-white/10 bg-[#0f152a]/80 p-4">
-                        <div className="text-white font-semibold">{match.guildName}</div>
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="text-white font-semibold">{match.guildName}</div>
+                          <span className={`text-[10px] font-bold uppercase px-2 py-1 rounded-full border ${
+                            match.riskLevel === 'high'
+                              ? 'text-red-300 border-red-500/40 bg-red-500/10'
+                              : match.riskLevel === 'medium'
+                                ? 'text-amber-300 border-amber-500/40 bg-amber-500/10'
+                                : 'text-emerald-300 border-emerald-500/40 bg-emerald-500/10'
+                          }`}>
+                            {match.riskLevel || 'low'} risk
+                          </span>
+                        </div>
                         <div className="text-xs text-gray-400 mt-1">{match.category} • {match.audienceSize}</div>
-                        <div className="mt-2 text-sm text-emerald-300 font-bold">Trust: {match.trustScore}%</div>
+                        <div className="mt-2 text-sm text-blue-300 font-bold">Match: {match.matchScore ?? '--'}%</div>
+                        <div className="text-xs text-gray-300 mt-1">
+                          Trust {match.trustScore}% | Partner {match.partnerQualityScore ?? '--'}% | Reliability {match.reliabilityScore ?? '--'}%
+                        </div>
+                        {Array.isArray(match.reasons) && match.reasons.length > 0 && (
+                          <div className="mt-2 text-xs text-emerald-300">
+                            {match.reasons.slice(0, 2).join(' • ')}
+                          </div>
+                        )}
+                        {Array.isArray(match.riskFlags) && match.riskFlags.length > 0 && (
+                          <div className="mt-1 text-xs text-amber-300">
+                            {match.riskFlags.slice(0, 2).join(' • ')}
+                          </div>
+                        )}
                       </div>
                     ))}
                     {matches.length === 0 && (
                       <div className="col-span-full rounded-2xl border border-white/10 bg-[#0f152a]/80 p-5 text-gray-400 text-sm">
                         No smart matches yet. More matches appear as other servers opt in.
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-5 md:p-6">
+                  <h2 className="text-xl font-black text-white">Partner Reputation</h2>
+                  <p className="text-gray-400 text-sm mt-1">Historical partner quality from completed bridge events.</p>
+
+                  <div className="mt-4 space-y-3">
+                    {(reputation?.topPartners || []).map((partner: any) => (
+                      <div key={partner.guildId} className="rounded-xl border border-white/10 bg-[#0f152a]/80 p-3 flex items-center justify-between gap-3">
+                        <div>
+                          <div className="text-white font-semibold text-sm">{partner.guildName || partner.guildId}</div>
+                          <div className="text-xs text-gray-400 mt-0.5">
+                            {partner.successfulEvents}/{partner.eventsTogether} successful events
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <div className="text-emerald-300 font-bold text-sm">{partner.avgQualityScore}% quality</div>
+                          <div className="text-xs text-gray-400">{partner.successRatePct}% success</div>
+                        </div>
+                      </div>
+                    ))}
+                    {(!reputation?.topPartners || reputation.topPartners.length === 0) && (
+                      <div className="rounded-xl border border-white/10 bg-[#0f152a]/80 p-4 text-sm text-gray-400">
+                        No partner history yet. Complete bridge events to build reputation depth.
                       </div>
                     )}
                   </div>
@@ -718,3 +811,4 @@ function CreateEventModal({
     </motion.div>
   );
 }
+

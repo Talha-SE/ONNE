@@ -1,5 +1,6 @@
 import { ChannelType, EmbedBuilder, PermissionFlagsBits } from 'discord.js';
 import BridgeEvent from '../models/BridgeEvent.js';
+import bridgeService from './BridgeService.js';
 
 class SchedulerService {
   constructor() {
@@ -209,6 +210,12 @@ class SchedulerService {
       } catch (err) {
         console.error(`Bridge cleanup failed for guild ${guildData.guildId}:`, err);
       }
+    }
+
+    try {
+      await bridgeService.finalizeEventReputation(event);
+    } catch (error) {
+      console.error('Bridge reputation finalize failed:', error);
     }
 
     await event.save();
