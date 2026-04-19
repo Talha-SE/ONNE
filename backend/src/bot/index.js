@@ -10,6 +10,7 @@ import CleanupService from '../services/CleanupService.js';
 let client;
 const TOPGG_BASE_SERVER_COUNT = config.topgg.baseServerCount;
 const TOPGG_POST_INTERVAL_MS = config.topgg.postIntervalMs;
+let topggUnauthorizedHandled = false;
 
 function getDisplayedServerCount(botClient) {
   return TOPGG_BASE_SERVER_COUNT + botClient.guilds.cache.size;
@@ -58,8 +59,15 @@ export async function startBot() {
       });
 
       ap.on('error', (err) => {
-        if (err.statusCode === 401 || err.message?.includes('401')) {
-          console.warn('Top.gg AutoPoster: Unauthorized (Invalid Token). Please check your TOPGG_TOKEN in .env');
+        const isUnauthorized = err?.statusCode === 401 || /401|unauthorized/i.test(String(err?.message || ''));
+
+        if (isUnauthorized) {
+          if (!topggUnauthorizedHandled) {
+            topggUnauthorizedHandled = true;
+            console.warn('Top.gg AutoPoster: Unauthorized (Invalid Token). Disabling AutoPoster until TOPGG_TOKEN is fixed.');
+            ap.stop();
+          }
+          return;
         } else {
           console.error('Top.gg AutoPoster Error:', err);
         }

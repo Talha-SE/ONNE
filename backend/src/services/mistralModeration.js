@@ -384,30 +384,73 @@ export async function analyzeImage(imageUrl, context = {}) {
   }
 
   try {
-    const response = await mistral.chat({
-      model: 'pixtral-12b-2409',
-      messages: [
-        {
-          role: 'user',
-          content: [
-            { type: 'text', text: 'Analyze this image for toxicity, NSFW content, gore, hate symbols, or other harmful material. Respond with JSON: { "isToxic": boolean, "score": number (0-1), "categories": ["nsfw", "gore", "hate_symbol", "safe"], "explanation": "string" }' },
-            { type: 'image_url', imageUrl: imageUrl }
-          ]
-        }
-      ],
-      temperature: 0.1,
-      max_tokens: 500,
-    });
+    const promptText = 'Analyze this image for toxicity, NSFW content, gore, hate symbols, or other harmful material. Respond with JSON: { "isToxic": boolean, "score": number (0-1), "categories": ["nsfw", "gore", "hate_symbol", "safe"], "explanation": "string" }';
 
-    const aiResponse = response.choices[0].message.content;
+    // Different Mistral API/client versions expect slightly different image payload shapes.
+    const imageChunkVariants = [
+      { type: 'image_url', image_url: { image_url: imageUrl } },
+      { type: 'image_url', image_url: imageUrl },
+      { type: 'image_url', imageUrl: imageUrl },
+    ];
+
+    let response = null;
+    let lastError = null;
+
+    for (const imageChunk of imageChunkVariants) {
+      try {
+        response = await mistral.chat({
+          model: 'pixtral-12b-2409',
+          messages: [
+            {
+              role: 'user',
+              content: [
+                { type: 'text', text: promptText },
+                imageChunk,
+              ],
+            },
+          ],
+          temperature: 0.1,
+          max_tokens: 500,
+        });
+        break;
+      } catch (error) {
+        lastError = error;
+        const statusCode = error?.statusCode || error?.status;
+        const message = String(error?.message || '');
+        const isPayloadValidationError = statusCode === 422 || /status:\s*422|validation|field required|extra inputs/i.test(message);
+
+        if (!isPayloadValidationError) {
+          throw error;
+        }
+      }
+    }
+
+    if (!response && lastError) {
+      throw lastError;
+    }
+
+    const content = response?.choices?.[0]?.message?.content;
+    const aiResponse = Array.isArray(content)
+      ? content
+          .map((chunk) => {
+            if (typeof chunk === 'string') return chunk;
+            if (typeof chunk?.text === 'string') return chunk.text;
+            if (typeof chunk?.content === 'string') return chunk.content;
+            return '';
+          })
+          .filter(Boolean)
+          .join('\n')
+      : String(content || '');
+
     const jsonMatch = aiResponse.match(/\{[\s\S]*\}/);
     const analysis = JSON.parse(jsonMatch ? jsonMatch[0] : aiResponse);
+    const score = Number(analysis?.score || 0);
 
     return {
-      isToxic: analysis.score >= (config.bot.toxicityThreshold || 0.8),
-      score: analysis.score,
-      categories: analysis.categories || [],
-      explanation: analysis.explanation || 'Image flagged for review',
+      isToxic: score >= (config.bot.toxicityThreshold || 0.8),
+      score: Number.isFinite(score) ? score : 0,
+      categories: Array.isArray(analysis?.categories) ? analysis.categories : [],
+      explanation: typeof analysis?.explanation === 'string' ? analysis.explanation : 'Image flagged for review',
       aiPowered: true,
     };
   } catch (error) {
