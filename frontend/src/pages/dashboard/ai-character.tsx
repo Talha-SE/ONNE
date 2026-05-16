@@ -3,7 +3,7 @@ import Head from 'next/head';
 import DashboardLayout from '@/components/DashboardLayout';
 import LoadingScreen from '@/components/LoadingScreen';
 import { fetchAICharacterSettings, updateAICharacterSettings, fetchGuildChannels } from '@/utils/api';
-import { Bot, Brain, Hash, Info, MessageCircle, Save, ShieldCheck, Sparkles, Wand2 } from 'lucide-react';
+import { Bot, Brain, Hash, Info, MessageCircle, Save, ShieldCheck, Sparkles, Wand2, BarChart3, AlertTriangle, ExternalLink } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { toast } from 'react-hot-toast';
 
@@ -23,6 +23,10 @@ type CharacterSettings = {
   memoryScope: 'channel' | 'thread';
   memoryRetentionHours: number;
   memoryMaxMessages: number;
+  webSearchEnabled: boolean;
+  webSearchContext: string;
+  planMeta?: any;
+  quota?: any;
 };
 
 const defaults: CharacterSettings = {
@@ -41,6 +45,8 @@ const defaults: CharacterSettings = {
   memoryScope: 'channel',
   memoryRetentionHours: 24,
   memoryMaxMessages: 16,
+  webSearchEnabled: false,
+  webSearchContext: '',
 };
 
 function InfoHint({
@@ -104,6 +110,8 @@ export default function AICharacterPage() {
     memoryScope: 'Channel keeps one shared memory per channel. Thread keeps isolated memory per thread conversation.',
     memoryRetention: 'Automatic cleanup window. Memory older than this time is deleted.',
     memoryLimit: 'Maximum recent memory messages kept per scope to control token usage and speed.',
+    webSearchEnabled: 'When enabled, the AI can fetch relevant live web results from Google Search to answer questions about current events, documentation, or external resources.',
+    webSearchContext: 'Optional instructions that refine what the AI searches for. Example: "Focus on Python 3.12 docs" or "Search for the latest Discord API changes."',
   };
 
   useEffect(() => {
@@ -204,6 +212,59 @@ export default function AICharacterPage() {
             {saving ? 'Saving...' : 'Save Character'}
           </button>
         </div>
+
+        {/* AI Message Quota Bar */}
+        {settings.planMeta && (
+          <div className="rounded-3xl border border-gray-200 dark:border-white/10 bg-white/70 dark:bg-[#0b1225]/60 p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <BarChart3 className="w-5 h-5 text-cyan-400" />
+                <span className="font-bold text-gray-900 dark:text-white text-sm">AI Chat Quota</span>
+                <span className="text-xs px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-400 font-bold uppercase tracking-wider">
+                  {settings.planMeta.plan}
+                </span>
+              </div>
+              <div className="text-sm text-gray-600 dark:text-gray-300">
+                {settings.quota?.limit == null ? (
+                  <span className="text-emerald-400 font-bold">Unlimited</span>
+                ) : (
+                  <span>
+                    <span className="font-bold text-gray-900 dark:text-white">{settings.quota.used}</span>
+                    {' / '}
+                    <span className="font-bold text-gray-900 dark:text-white">{settings.quota.limit}</span>
+                    {' '}messages this month
+                  </span>
+                )}
+              </div>
+            </div>
+            {settings.quota?.limit != null && (
+              <div className="mt-3">
+                <div className="w-full h-2.5 rounded-full bg-gray-200 dark:bg-white/10 overflow-hidden">
+                  <div
+                    className={`h-full rounded-full transition-all duration-500 ${
+                      settings.quota.remaining / settings.quota.limit <= 0.1
+                        ? 'bg-red-500'
+                        : settings.quota.remaining / settings.quota.limit <= 0.25
+                          ? 'bg-amber-500'
+                          : 'bg-cyan-500'
+                    }`}
+                    style={{ width: `${Math.min((settings.quota.used / settings.quota.limit) * 100, 100)}%` }}
+                  />
+                </div>
+                <div className="flex justify-between mt-1.5 text-[11px] text-gray-500">
+                  <span>{settings.quota.remaining} remaining</span>
+                  {settings.quota.remaining <= 5 && settings.quota.limit != null && (
+                    <a href="/pricing" className="text-cyan-400 hover:text-cyan-300 font-bold flex items-center gap-1">
+                      <AlertTriangle className="w-3 h-3" />
+                      Upgrade
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
 
         <div className="grid grid-cols-1 xl:grid-cols-[1.1fr_0.9fr] gap-6">
           <div className="rounded-3xl border border-gray-200 dark:border-white/10 bg-white/70 dark:bg-[#0b1225]/60 p-6 space-y-6">
@@ -467,6 +528,41 @@ export default function AICharacterPage() {
                     />
                     <div className="text-[11px] text-gray-500 mt-1">Range: 4 to 50 messages saved.</div>
                   </div>
+                </div>
+              )}
+            </div>
+
+            <div className="rounded-2xl border border-gray-200 dark:border-white/10 p-4 space-y-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <div className="font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                    Web Search
+                    <InfoHint id="webSearchEnabled" text={infoText.webSearchEnabled} openInfo={openInfo} setOpenInfo={setOpenInfo} />
+                  </div>
+                  <div className="text-xs text-gray-500 mt-1">Let the AI fetch live web results to answer questions about current events and external resources.</div>
+                </div>
+                <button
+                  onClick={() => setSettings((s) => ({ ...s, webSearchEnabled: !s.webSearchEnabled }))}
+                  className={`relative w-12 h-7 rounded-full transition-colors ${settings.webSearchEnabled ? 'bg-cyan-500' : 'bg-gray-300 dark:bg-white/20'}`}
+                >
+                  <span className={`absolute top-1 left-1 w-5 h-5 rounded-full bg-white transition-transform ${settings.webSearchEnabled ? 'translate-x-5' : ''}`} />
+                </button>
+              </div>
+
+              {settings.webSearchEnabled && (
+                <div>
+                  <div className="flex items-center gap-2 mb-2">
+                    <label className="block text-sm font-bold text-gray-700 dark:text-gray-300">Search Context (optional)</label>
+                    <InfoHint id="webSearchContext" text={infoText.webSearchContext} openInfo={openInfo} setOpenInfo={setOpenInfo} />
+                  </div>
+                  <input
+                    value={settings.webSearchContext}
+                    onChange={(e) => setSettings((s) => ({ ...s, webSearchContext: e.target.value }))}
+                    maxLength={500}
+                    className="w-full px-3 py-2.5 rounded-xl bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 outline-none focus:ring-4 focus:ring-cyan-500/10 text-gray-900 dark:text-white placeholder:text-gray-400"
+                    placeholder='e.g. "Focus on Discord.js v14 docs"'
+                  />
+                  <div className="text-[11px] text-gray-500 mt-1">Hint: refine what the AI searches for. Max 500 characters.</div>
                 </div>
               )}
             </div>

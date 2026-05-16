@@ -5,6 +5,8 @@ import { ensureGuildManagerAccess } from '../middleware/guildAccess.js';
 import { AICharacterService } from '../../services/AICharacterService.js';
 import { getClient } from '../../bot/index.js';
 import { sendBrandedMessage } from '../../services/brandingMessenger.js';
+import { GuildSettings } from '../../models/GuildSettings.js';
+import { getPlanMeta, canConsumeAIMessage } from '../../services/planService.js';
 
 const router = Router();
 const gate = [authenticateToken, ensureGuildManagerAccess({ source: 'params', key: 'guildId' })];
@@ -169,7 +171,24 @@ router.get('/:guildId', ...gate, async (req, res) => {
   try {
     const { guildId } = req.params;
     const settings = await AICharacterService.getSettings(guildId);
-    res.json(settings);
+
+    let planMeta = null;
+    let quota = null;
+    try {
+      const guildSettings = await GuildSettings.findOne({ guildId });
+      if (guildSettings) {
+        planMeta = getPlanMeta(guildSettings);
+        quota = canConsumeAIMessage(guildSettings, 0);
+      }
+    } catch (e) {
+      console.error('Failed to load plan meta for AI character:', e);
+    }
+
+    res.json({
+      ...settings,
+      planMeta,
+      quota,
+    });
   } catch (error) {
     console.error('Error fetching AI character settings:', error);
     res.status(500).json({ error: 'Failed to fetch AI character settings' });

@@ -1,7 +1,10 @@
 import pg from 'pg';
 import Mistral from '@mistralai/mistralai';
 import { config } from '../config/config.js';
+import { EmbedBuilder } from 'discord.js';
 import { sendBrandedMessage } from './brandingMessenger.js';
+import { GuildSettings } from '../models/GuildSettings.js';
+import { canConsumeAIMessage, consumeAIMessage, shouldSendAIMessageLimitNotice, getPlanMeta } from './planService.js';
 
 const { Pool } = pg;
 
@@ -14,20 +17,14 @@ const mistral = config.mistral.apiKey ? new Mistral(config.mistral.apiKey) : nul
 
 const DEFAULTS = {
   enabled: false,
-  characterName: 'ONNE Assistant',
-  personality: 'Helpful, concise, friendly, and practical. Prioritize clear guidance and actionable steps.',
-  tone: 'friendly',
-  useCase: 'hybrid', // community | support | hybrid | onboarding | moderation_assistant | sales | study_coach
-  interactionMode: 'all', // all | mention_or_reply | mention_only | reply_only | prefix
-  prefix: '!ai',
-  channelScope: 'all', // all | selected
-  channels: [],
-  allowInThreads: true,
-  maxResponseLength: 700,
-  memoryEnabled: false,
-  memoryScope: 'channel', // channel | thread
-  memoryRetentionHours: 24,
-  memoryMaxMessages: 16,
+  systemPrompt: `You are an AI with a personality. Keep responses concise, engaging, and in character.`,
+  model: 'mistral-small-latest',
+  temperature: 0.7,
+  maxTokens: 500,
+  cooldownSeconds: 30,
+  messageCost: 1,
+  webSearchEnabled: false,
+  webSearchContext: '',
 };
 
 function getSupabasePool() {
@@ -73,7 +70,9 @@ async function ensureTables() {
       ADD COLUMN IF NOT EXISTS memory_enabled BOOLEAN NOT NULL DEFAULT FALSE,
       ADD COLUMN IF NOT EXISTS memory_scope TEXT NOT NULL DEFAULT 'channel',
       ADD COLUMN IF NOT EXISTS memory_retention_hours INTEGER NOT NULL DEFAULT 24,
-      ADD COLUMN IF NOT EXISTS memory_max_messages INTEGER NOT NULL DEFAULT 16;
+      ADD COLUMN IF NOT EXISTS memory_max_messages INTEGER NOT NULL DEFAULT 16,
+      ADD COLUMN IF NOT EXISTS web_search_enabled BOOLEAN NOT NULL DEFAULT FALSE,
+      ADD COLUMN IF NOT EXISTS web_search_context TEXT NOT NULL DEFAULT '';
   `);
 
   await pool.query(`
@@ -116,6 +115,8 @@ function normalizeSettings(row = {}) {
     memoryScope: String(row.memory_scope ?? row.memoryScope ?? DEFAULTS.memoryScope),
     memoryRetentionHours: Number(row.memory_retention_hours ?? row.memoryRetentionHours ?? DEFAULTS.memoryRetentionHours),
     memoryMaxMessages: Number(row.memory_max_messages ?? row.memoryMaxMessages ?? DEFAULTS.memoryMaxMessages),
+    webSearchEnabled: String(row.web_search_enabled ?? row.webSearchEnabled ?? DEFAULTS.webSearchEnabled) === 'true',
+    webSearchContext: String(row.web_search_context ?? row.webSearchContext ?? DEFAULTS.webSearchContext).trim(),
   };
 
   const allowedTones = new Set(['friendly', 'professional', 'energetic', 'calm', 'witty', 'empathetic', 'assertive', 'minimal']);
@@ -347,6 +348,28 @@ async function appendMemoryTurn(guildId, scope, userId, role, content, retention
   );
 }
 
+async function performWebSearch(query, context) {
+  if (!config.search?.serperApiKey) return null;
+  try {
+    const fullQuery = [context, query].filter(Boolean).join(' ').slice(0, 500);
+    const response = await fetch('https://google.serper.dev/search', {
+      method: 'POST',
+      headers: {
+        'X-API-KEY': config.search.serperApiKey,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ q: fullQuery, num: 5 }),
+    });
+    if (!response.ok) return null;
+    const data = await response.json();
+    if (!data.organic?.length) return null;
+    return data.organic.slice(0, 5).map((r) => `- ${r.title}: ${r.snippet}`).join('\n');
+  } catch (err) {
+    console.error('[AI Character] Web search failed:', err);
+    return null;
+  }
+}
+
 export const AICharacterService = {
   async getSettings(guildId) {
     const key = String(guildId || '');
@@ -375,9 +398,9 @@ export const AICharacterService = {
       `INSERT INTO ai_character_settings (
          guild_id, enabled, character_name, personality, tone, use_case, interaction_mode, prefix,
          channel_scope, channels, allow_in_threads, max_response_length, memory_enabled, memory_scope,
-         memory_retention_hours, memory_max_messages, updated_at
+         memory_retention_hours, memory_max_messages, web_search_enabled, web_search_context, updated_at
        )
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::jsonb,$11,$12,$13,$14,$15,$16,NOW())
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::jsonb,$11,$12,$13,$14,$15,$16,$17,$18,NOW())
        ON CONFLICT (guild_id) DO UPDATE SET
          enabled = EXCLUDED.enabled,
          character_name = EXCLUDED.character_name,
@@ -394,6 +417,8 @@ export const AICharacterService = {
          memory_scope = EXCLUDED.memory_scope,
          memory_retention_hours = EXCLUDED.memory_retention_hours,
          memory_max_messages = EXCLUDED.memory_max_messages,
+         web_search_enabled = EXCLUDED.web_search_enabled,
+         web_search_context = EXCLUDED.web_search_context,
          updated_at = NOW()
       `,
       [
@@ -413,6 +438,8 @@ export const AICharacterService = {
         settings.memoryScope,
         settings.memoryRetentionHours,
         settings.memoryMaxMessages,
+        settings.webSearchEnabled,
+        settings.webSearchContext,
       ]
     );
 
@@ -432,6 +459,32 @@ export const AICharacterService = {
       const userPrompt = cleanUserMessage(message, settings);
       if (!userPrompt || userPrompt.length < 1) return;
 
+      // Check plan quota before responding
+      const guildSettings = await GuildSettings.findOne({ guildId: message.guild.id });
+      if (!guildSettings) return;
+
+      const planMeta = getPlanMeta(guildSettings);
+      const quota = canConsumeAIMessage(guildSettings, 1);
+
+      if (!quota.allowed) {
+        if (shouldSendAIMessageLimitNotice(guildSettings)) {
+          const frontendUrl = (config.api.frontendUrl || '').split(',')[0]?.trim() || 'https://onne.app';
+          const limitText = quota.limit == null ? 'unlimited' : String(quota.limit);
+
+          await message.reply({
+            content: [
+              `> **AI Message Limit Reached**`,
+              `> Your server has used all **${quota.used}** out of **${limitText}** AI messages this month on the **${quota.plan}** plan.`,
+              `> Upgrade your plan at ${frontendUrl}/pricing for higher limits or unlimited AI chat.`,
+            ].join('\n'),
+            allowedMentions: { repliedUser: false },
+          }).catch(() => null);
+
+          await guildSettings.save().catch(() => null);
+        }
+        return;
+      }
+
       const recentContext = settings.memoryEnabled ? '' : await gatherRecentContext(message);
       const systemPrompt = buildSystemPrompt(settings, message.guild.name);
       const scope = settings.memoryEnabled ? getMemoryLocation(message, settings) : null;
@@ -444,6 +497,26 @@ export const AICharacterService = {
         )
         : [];
 
+      let webSearchResults = null;
+      if (settings.webSearchEnabled && userPrompt.trim().length >= 3) {
+        webSearchResults = await performWebSearch(userPrompt, settings.webSearchContext);
+      }
+
+      const messages = [
+        { role: 'system', content: systemPrompt },
+        ...memoryMessages,
+        ...(recentContext ? [{ role: 'system', content: `Recent context:\n${recentContext}` }] : []),
+      ];
+
+      if (webSearchResults) {
+        messages.push({
+          role: 'system',
+          content: `Web search results for the user's query:\n${webSearchResults}\n\nUse these to inform your response when relevant. Cite sources naturally.`,
+        });
+      }
+
+      messages.push({ role: 'user', content: userPrompt });
+
       const response = await mistral.chat({
         model: 'mistral-small-latest',
         temperature:
@@ -455,12 +528,7 @@ export const AICharacterService = {
           settings.tone === 'witty' ? 0.8 :
           settings.tone === 'energetic' ? 0.75 :
           0.7,
-        messages: [
-          { role: 'system', content: systemPrompt },
-          ...memoryMessages,
-          ...(recentContext ? [{ role: 'system', content: `Recent context:\n${recentContext}` }] : []),
-          { role: 'user', content: userPrompt },
-        ],
+        messages,
       });
 
       let text = extractTextContent(response?.choices?.[0]?.message?.content).trim();
@@ -469,15 +537,17 @@ export const AICharacterService = {
         text = `${text.slice(0, settings.maxResponseLength - 3).trim()}...`;
       }
 
-      // AI Character responses only: render in a plain code block (no language tag),
-      // and normalize markdown symbols so the output remains readable.
-      const safeText = normalizeForCodeBlock(text);
-      const formatted = `\`\`\`\n${safeText}\n\`\`\``;
+      const embed = new EmbedBuilder()
+        .setColor(0x22d3ee)
+        .setAuthor({ name: settings.characterName })
+        .setDescription(text)
+        .setTimestamp(new Date())
+        .setFooter({ text: 'Reply to continue the conversation' });
 
       await sendBrandedMessage(
         message.channel,
         {
-          content: formatted,
+          embeds: [embed],
           allowedMentions: { repliedUser: false },
           reply: {
             messageReference: message.id,
@@ -489,6 +559,10 @@ export const AICharacterService = {
           useWebhook: true,
         }
       );
+
+      // Consume AI message quota
+      consumeAIMessage(guildSettings, 1);
+      await guildSettings.save().catch(() => null);
 
       if (settings.memoryEnabled && scope) {
         await appendMemoryTurn(

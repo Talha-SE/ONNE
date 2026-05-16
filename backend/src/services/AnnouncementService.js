@@ -1,147 +1,392 @@
-import { EmbedBuilder } from 'discord.js';
+import { EmbedBuilder, time, TimestampStyles } from 'discord.js';
 import { getGuildBranding, sendBrandedMessage } from './brandingMessenger.js';
+import { ScheduledAnnouncement } from '../models/ScheduledAnnouncement.js';
+import { formatInTimeZone, toZonedTime, fromZonedTime } from 'date-fns-tz';
+import { addDays, addWeeks, addMonths, parseISO } from 'date-fns';
+import cron from 'node-cron';
+// Mistral AI import - commented out since file doesn't exist
+// import MistralAI from './mistralService.js';
+
+const MAX_SENT_MESSAGES = 500;
+const RETRY_BACKOFF_MS = [60000, 300000, 900000]; // 1min, 5min, 15min
 
 export const AnnouncementService = {
+
   /**
-   * Send an announcement or reminder to the specified channels
-   * @param {Object} client - Discord Client instance
-   * @param {Object} announcement - Announcement document/object
+   * Replace template variables in content string
    */
-  async sendAnnouncement(client, announcement) {
+  processTemplate(content, variables = {}, guild = null) {
+    let processed = content;
+    const now = new Date();
+
+    const defaultVars = {
+      '{{guild.name}}': guild?.name || 'Server',
+      '{{guild.id}}': guild?.id || '',
+      '{{current_date}}': now.toLocaleDateString(),
+      '{{current_time}}': now.toLocaleTimeString(),
+      '{{timestamp}}': Math.floor(now.getTime() / 1000),
+      '{{discord_timestamp}}': time(now, TimestampStyles.ShortDateTime),
+    };
+
+    const allVars = { ...defaultVars, ...variables };
+    for (const [key, value] of Object.entries(allVars)) {
+      processed = processed.replace(new RegExp(key.replace(/[{}]/g, '\\$&'), 'g'), value);
+    }
+    return processed;
+  },
+
+  /**
+   * Calculate next run using proper timezone handling
+   */
+  calculateNextRun(currentScheduledFor, interval, timezone = 'UTC', cronExpression = null) {
+    if (interval === 'custom' && cronExpression) {
+      return this.calculateNextCronRun(cronExpression, timezone, currentScheduledFor);
+    }
+
+    const zonedDate = toZonedTime(currentScheduledFor, timezone);
+    let nextZoned;
+
+    switch (interval) {
+      case 'daily':
+        nextZoned = addDays(zonedDate, 1);
+        break;
+      case 'weekly':
+        nextZoned = addWeeks(zonedDate, 1);
+        break;
+      case 'monthly': {
+        nextZoned = addMonths(zonedDate, 1);
+        break;
+      }
+      default:
+        return null;
+    }
+
+    return fromZonedTime(nextZoned, timezone);
+  },
+
+  /**
+   * Calculate next run from cron expression
+   */
+  calculateNextCronRun(cronExpression, timezone = 'UTC', fromDate = new Date()) {
+    if (!cron.validate(cronExpression)) return null;
+
+    const zonedFrom = toZonedTime(fromDate, timezone);
+    let nextRun = null;
+    let attempts = 0;
+
+    cron.schedule(cronExpression, () => {}, {
+      timezone,
+      scheduled: false,
+    });
+
+    const task = cron.schedule(cronExpression, (date) => {
+      if (!nextRun && date > fromDate) {
+        nextRun = date;
+        task.stop();
+      }
+    }, { timezone, scheduled: true });
+
+    const timeout = setTimeout(() => task.stop(), 5000);
+    setTimeout(() => clearTimeout(timeout), 6000);
+
+    return nextRun ? fromZonedTime(nextRun, timezone) : null;
+  },
+
+  /**
+   * Send announcement with retry logic and rate limit handling
+   */
+  async sendAnnouncement(client, announcement, isRetry = false) {
     try {
       const guild = client.guilds.cache.get(announcement.guildId);
       if (!guild) {
-        console.error(`Guild ${announcement.guildId} not found for announcement ${announcement._id}`);
-        // If guild is gone, maybe mark as failed or cancelled?
-        return false;
+        this.logAudit(announcement, 'send_failed', 'Guild not found', 'failed');
+        return this.handleFailure(announcement, 'Guild not found');
       }
 
-      // Construct payload
-      const payload = {};
-      const baseContent = (announcement.content || '').trim();
+      const content = this.processTemplate(
+        announcement.content || '',
+        announcement.variables?.toObject?.() || announcement.variables || {},
+        guild
+      );
+
       const mentionPrefix = (announcement.mentions && announcement.mentions.length > 0)
-        ? announcement.mentions.map((id) => `<@&${id}>`).join(' ')
+        ? announcement.mentions.map((id) => {
+            if (id.startsWith('@')) return id;
+            return `<@&${id}>`;
+          }).join(' ')
         : '';
 
-      // Embed
-      if (announcement.embed && (announcement.embed.title || announcement.embed.description || announcement.embed.image || announcement.embed.footer || announcement.embed.color)) {
-        const embedBuilder = new EmbedBuilder();
+      const embedData = announcement.embed || {};
+      const useEmbed = embedData.title || embedData.description || embedData.image || embedData.footer || embedData.color;
 
-        if (announcement.embed.title) embedBuilder.setTitle(announcement.embed.title);
-        const embedDescription = (announcement.embed.description || baseContent || '').trim();
-        if (embedDescription) embedBuilder.setDescription(embedDescription);
-        if (announcement.embed.color) embedBuilder.setColor(announcement.embed.color);
-        if (announcement.embed.image) embedBuilder.setImage(announcement.embed.image);
-        if (announcement.embed.footer) embedBuilder.setFooter({ text: announcement.embed.footer });
-        
-        payload.embeds = [embedBuilder];
-        if (mentionPrefix) {
-          payload.content = mentionPrefix;
+      const payload = {};
+
+      if (useEmbed) {
+        const embedBuilder = new EmbedBuilder();
+        if (embedData.title) embedBuilder.setTitle(this.processTemplate(embedData.title, announcement.variables?.toObject?.() || {}, guild));
+        const description = this.processTemplate(embedData.description || content, announcement.variables?.toObject?.() || {}, guild);
+        if (description) embedBuilder.setDescription(description);
+        if (embedData.color) embedBuilder.setColor(embedData.color);
+        if (embedData.image) embedBuilder.setImage(embedData.image);
+        if (embedData.thumbnail) embedBuilder.setThumbnail(embedData.thumbnail);
+        if (embedData.footer) embedBuilder.setFooter({ text: this.processTemplate(embedData.footer, announcement.variables?.toObject?.() || {}, guild) });
+        if (embedData.author?.name) {
+          embedBuilder.setAuthor({
+            name: embedData.author.name,
+            iconURL: embedData.author.iconURL,
+            url: embedData.author.url,
+          });
         }
+        if (embedData.fields?.length) {
+          embedBuilder.addFields(embedData.fields.map(f => ({
+            name: this.processTemplate(f.name, announcement.variables?.toObject?.() || {}, guild),
+            value: this.processTemplate(f.value, announcement.variables?.toObject?.() || {}, guild),
+            inline: f.inline,
+          })));
+        }
+        payload.embeds = [embedBuilder];
+        if (mentionPrefix) payload.content = mentionPrefix;
       } else {
         payload.content = mentionPrefix
-          ? `${mentionPrefix}${baseContent ? `\n${baseContent}` : ''}`
-          : baseContent;
+          ? `${mentionPrefix}${content ? `\n${content}` : ''}`
+          : content;
       }
 
-      // Ensure stats containers exist
       if (!announcement.engagementStats) {
-        announcement.engagementStats = {};
+        announcement.engagementStats = { views: 0, clicks: 0, reactions: 0, replies: 0, uniqueViewers: 0 };
       }
-      if (typeof announcement.engagementStats.views !== 'number') announcement.engagementStats.views = 0;
-      if (typeof announcement.engagementStats.clicks !== 'number') announcement.engagementStats.clicks = 0;
-      if (typeof announcement.engagementStats.reactions !== 'number') announcement.engagementStats.reactions = 0;
-      if (typeof announcement.engagementStats.replies !== 'number') announcement.engagementStats.replies = 0;
 
       const branding = await getGuildBranding(announcement.guildId);
       const sentMessages = [];
 
-      // Send to all channels
       const sendPromises = announcement.channelIds.map(async (channelId) => {
         const channel = guild.channels.cache.get(channelId);
-        if (channel && channel.isTextBased()) {
-          try {
-            const msg = await sendBrandedMessage(
-              channel,
-              payload,
-              {
-                guildId: announcement.guildId,
-                settings: { branding },
-                useWebhook: true,
-              }
-            );
-            sentMessages.push({
-              channelId,
-              messageId: msg.id,
-              reactions: 0,
-              sentAt: new Date(),
-            });
-            
-            // Auto-Publish (Cross-Post) if it's an announcement channel
-            if (announcement.crossPost && channel.type === 5) { // 5 is GuildAnnouncement
-              try {
-                await msg.crosspost();
-              } catch (err) {
-                console.warn(`Failed to crosspost message in channel ${channelId}:`, err);
-              }
+        if (!channel || !channel.isTextBased()) return false;
+
+        try {
+          const msg = await sendBrandedMessage(
+            channel,
+            payload,
+            {
+              guildId: announcement.guildId,
+              settings: { branding },
+              useWebhook: true,
             }
-            return true;
-          } catch (err) {
-            console.error(`Failed to send to channel ${channelId}:`, err);
-            return false;
+          );
+
+          sentMessages.push({
+            channelId,
+            messageId: msg.id,
+            reactions: 0,
+            sentAt: new Date(),
+            engagement: { views: 0, clicks: 0, reactions: 0, replies: 0 },
+          });
+
+          if (announcement.crossPost && channel.type === 5) {
+            try {
+              await msg.crosspost();
+            } catch (err) {
+              console.warn(`Failed to crosspost in ${channelId}:`, err.message);
+            }
           }
+          return true;
+        } catch (err) {
+          if (err.code === 429) {
+            console.warn(`Rate limited for channel ${channelId}, will retry`);
+            return 'rate_limited';
+          }
+          console.error(`Failed to send to channel ${channelId}:`, err.message);
+          return false;
         }
-        return false;
       });
 
-      const sendResults = await Promise.all(sendPromises);
+      const results = await Promise.all(sendPromises);
+      const rateLimited = results.includes('rate_limited');
 
       if (!Array.isArray(announcement.sentMessages)) {
         announcement.sentMessages = [];
       }
       announcement.sentMessages.push(...sentMessages);
-      // Prevent unlimited growth for recurring announcements
-      if (announcement.sentMessages.length > 200) {
-        announcement.sentMessages = announcement.sentMessages.slice(-200);
+
+      if (announcement.sentMessages.length > MAX_SENT_MESSAGES) {
+        announcement.sentMessages = announcement.sentMessages.slice(-MAX_SENT_MESSAGES);
       }
 
-      return sendResults.some(Boolean);
+      if (rateLimited && !isRetry) {
+        return this.scheduleRetry(announcement, 'Rate limited');
+      }
+
+      if (results.some(r => r === true)) {
+        announcement.retryConfig.retryCount = 0;
+        this.logAudit(announcement, 'sent', { channels: sentMessages.length }, 'sent');
+        return true;
+      }
+
+      return this.handleFailure(announcement, 'No messages sent successfully');
 
     } catch (error) {
       console.error(`Error sending announcement ${announcement._id}:`, error);
-      return false;
+      return this.handleFailure(announcement, error.message);
     }
   },
 
   /**
-   * Calculate the next run time for a recurring announcement
-   * @param {Date} currentScheduledFor 
-   * @param {String} interval - 'daily', 'weekly', 'monthly'
-   * @param {String} timezone - Timezone string (e.g. 'UTC', 'America/New_York')
-   * @returns {Date} Next scheduled date
+   * Handle failure with retry logic
    */
-  calculateNextRun(currentScheduledFor, interval, timezone = 'UTC') {
-    // Basic implementation - for full timezone support, consider using date-fns-tz or moment-timezone
-    // For now, we'll use simple Date manipulation which works well for daily/weekly/monthly in UTC
-    // or local server time. If timezone support is critical, we should add a library.
-    
-    // Assuming simple addition for now to keep it dependency-free if possible,
-    // but correct timezone handling usually requires a library.
-    
-    const nextDate = new Date(currentScheduledFor);
-    
-    switch (interval) {
-      case 'daily':
-        nextDate.setDate(nextDate.getDate() + 1);
-        break;
-      case 'weekly':
-        nextDate.setDate(nextDate.getDate() + 7);
-        break;
-      case 'monthly':
-        nextDate.setMonth(nextDate.getMonth() + 1);
-        break;
+  async handleFailure(announcement, errorMsg) {
+    const retryConfig = announcement.retryConfig || { maxRetries: 3, retryCount: 0, retryDelayMs: 60000 };
+    announcement.retryConfig.retryCount = (retryConfig.retryCount || 0) + 1;
+    announcement.retryConfig.lastRetryAt = new Date();
+
+    if (announcement.retryConfig.retryCount <= retryConfig.maxRetries) {
+      const delayMs = RETRY_BACKOFF_MS[Math.min(announcement.retryConfig.retryCount - 1, RETRY_BACKOFF_MS.length - 1)];
+      announcement.scheduledFor = new Date(Date.now() + delayMs);
+      this.logAudit(announcement, 'retry_scheduled', { error: errorMsg, attempt: announcement.retryConfig.retryCount, delayMs }, 'pending');
+      await announcement.save();
+      return false;
     }
-    
-    return nextDate;
+
+    announcement.status = 'failed';
+    this.logAudit(announcement, 'failed_permanently', { error: errorMsg, attempts: announcement.retryConfig.retryCount }, 'failed');
+    await announcement.save();
+    return false;
+  },
+
+  /**
+   * Schedule retry with exponential backoff
+   */
+  async scheduleRetry(announcement, reason) {
+    const retryConfig = announcement.retryConfig || { maxRetries: 3, retryCount: 0, retryDelayMs: 60000 };
+    announcement.retryConfig.retryCount = (retryConfig.retryCount || 0) + 1;
+    announcement.retryConfig.lastRetryAt = new Date();
+
+    if (announcement.retryConfig.retryCount <= retryConfig.maxRetries) {
+      const delayMs = RETRY_BACKOFF_MS[Math.min(announcement.retryConfig.retryCount - 1, RETRY_BACKOFF_MS.length - 1)];
+      announcement.scheduledFor = new Date(Date.now() + delayMs);
+      this.logAudit(announcement, 'retry_scheduled', { reason, attempt: announcement.retryConfig.retryCount }, 'pending');
+      await announcement.save();
+      return false;
+    }
+
+    announcement.status = 'failed';
+    this.logAudit(announcement, 'failed_permanently', { reason, attempts: announcement.retryConfig.retryCount }, 'failed');
+    await announcement.save();
+    return false;
+  },
+
+  /**
+   * Log audit entry
+   */
+  logAudit(announcement, action, details, status) {
+    if (!Array.isArray(announcement.auditLog)) {
+      announcement.auditLog = [];
+    }
+    announcement.auditLog.push({
+      action,
+      timestamp: new Date(),
+      details,
+      status,
+    });
+    if (announcement.auditLog.length > 100) {
+      announcement.auditLog = announcement.auditLog.slice(-100);
+    }
+  },
+
+  /**
+   * Process recurring announcement after send
+   */
+  async processRecurring(announcement) {
+    if (announcement.repeatInterval === 'none' && !announcement.cronExpression) {
+      announcement.status = 'sent';
+      await announcement.save();
+      return;
+    }
+
+    if (announcement.recurrence.skipNext) {
+      announcement.recurrence.skipNext = false;
+    }
+
+    if (announcement.recurrence.endAfter && announcement.recurrence.occurrences >= announcement.recurrence.endAfter) {
+      announcement.status = 'sent';
+      this.logAudit(announcement, 'recurrence_ended', { reason: 'max_occurrences_reached' }, 'sent');
+      await announcement.save();
+      return;
+    }
+
+    if (announcement.recurrence.endBy && new Date() >= announcement.recurrence.endBy) {
+      announcement.status = 'sent';
+      this.logAudit(announcement, 'recurrence_ended', { reason: 'end_date_reached' }, 'sent');
+      await announcement.save();
+      return;
+    }
+
+    announcement.recurrence.occurrences = (announcement.recurrence.occurrences || 0) + 1;
+    const nextRun = this.calculateNextRun(
+      announcement.scheduledFor,
+      announcement.repeatInterval,
+      announcement.timezone,
+      announcement.cronExpression
+    );
+
+    if (nextRun) {
+      announcement.scheduledFor = nextRun;
+      await announcement.save();
+    } else {
+      announcement.status = 'sent';
+      await announcement.save();
+    }
+  },
+
+  /**
+   * Generate AI-enhanced announcement content using Mistral
+   */
+  async generateAIContent(prompt, guildContext = {}) {
+    try {
+      // Try to dynamically import Mistral if available
+      let MistralAI = null;
+      try {
+        const mistralModule = await import('./mistralModeration.js');
+        MistralAI = mistralModule.default || mistralModule;
+      } catch (e) {
+        // Mistral not available, return prompt as-is
+        console.warn('Mistral AI not available for content generation');
+        return prompt;
+      }
+
+      if (!MistralAI || !MistralAI.getInstance) {
+        return prompt;
+      }
+
+      const mistral = await MistralAI.getInstance();
+      const systemPrompt = `You are an expert Discord community manager. Generate engaging announcement content based on the user's request. Keep it concise, engaging, and appropriate for a Discord server named "${guildContext.name || 'Server'}". Use Discord markdown formatting.`;
+
+      const response = await mistral.chat({
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: prompt },
+        ],
+        temperature: 0.7,
+        max_tokens: 500,
+      });
+
+      return response.choices[0]?.message?.content || prompt;
+    } catch (error) {
+      console.error('AI content generation failed:', error);
+      return prompt;
+    }
+  },
+
+  /**
+   * Get announcement templates
+   */
+  getTemplates() {
+    return [
+      { id: 'welcome', name: 'Welcome Message', content: 'Welcome to {{guild.name}}! 🎉 We are excited to have you here.' },
+      { id: 'event', name: 'Event Announcement', content: '📅 **Upcoming Event**\n\nJoin us for an exciting event! Details TBA.' },
+      { id: 'maintenance', name: 'Maintenance Notice', content: '🔧 **Scheduled Maintenance**\n\nWe will be performing maintenance on {{current_date}}. Expect brief downtime.' },
+      { id: 'poll', name: 'Poll Reminder', content: '📊 Don\'t forget to vote in our latest poll! Your voice matters.' },
+      { id: 'milestone', name: 'Milestone Celebration', content: '🎊 **Milestone Reached!**\n\nWe\'ve hit a new milestone! Thank you to all our members.' },
+      { id: 'rules', name: 'Rules Reminder', content: '📜 Please make sure to read our server rules to keep our community safe and fun!' },
+    ];
   }
 };

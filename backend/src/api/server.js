@@ -28,6 +28,7 @@ import aiCharacterRoutes from './routes/aiCharacter.js';
 import votingRoutes from './routes/voting.js';
 import businessRoutes from './routes/business.js';
 import publicLinkRoutes from './routes/publicLinks.js';
+import automationRoutes from './routes/automation.js';
 
 const app = express();
 
@@ -96,6 +97,7 @@ app.use('/api/ai-character', aiCharacterRoutes);
 app.use('/api/voting', votingRoutes);
 app.use('/api/business', businessRoutes);
 app.use('/go', publicLinkRoutes);
+app.use('/api/automation', automationRoutes);
 
 // 404 handler
 app.use((req, res) => {

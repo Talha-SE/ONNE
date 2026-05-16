@@ -663,7 +663,7 @@ export async function execute(message) {
       }
     }
 
-    // 7. AI Character (free feature, Supabase-backed settings)
+    // 7. AI Character (plan-gated, quota-tracked via Supabase + MongoDB)
     await AICharacterService.tryRespond(message);
   } catch (error) {
     console.error('❌ Error in messageCreate event:', error);

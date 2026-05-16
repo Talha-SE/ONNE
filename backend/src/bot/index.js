@@ -90,8 +90,18 @@ export async function startBot() {
   // Start Bridge Scheduler
   SchedulerService.start(client);
 
+  // Start Announcement Scheduler + Queue
+  const { Scheduler } = await import('./services/scheduler.js');
+  const { initQueue } = await import('../services/AnnouncementQueue.js');
+  initQueue();
+  Scheduler.start(client);
+
   // Start automated message cleanup scheduler
   CleanupService.start(client);
+
+  // Start Automation Task Scheduler
+  const { startAutomationScheduler } = await import('./services/automationScheduler.js');
+  startAutomationScheduler(client);
 
   // Login to Discord
   await client.login(config.discord.token);

@@ -1,81 +1,138 @@
+import cron from 'node-cron';
 import { RoleManager } from '../../services/roleManager.js';
-import { AnnouncementService } from '../../services/AnnouncementService.js';
 import { PollService } from '../../services/PollService.js';
 import { ScheduledAnnouncement } from '../../models/ScheduledAnnouncement.js';
 import { VoteRewardsService } from '../../services/VoteRewardsService.js';
 import GrowthEngineService from '../../services/GrowthEngineService.js';
 import BusinessReportService from '../../services/BusinessReportService.js';
+import { AnnouncementQueue } from '../../services/AnnouncementQueue.js';
+import { AnnouncementService } from '../../services/AnnouncementService.js';
 
 export const Scheduler = {
-  start(client) {
-    console.log('⏰ Scheduler started');
-    
-    // Check for scheduled announcements and polls every minute
-    setInterval(() => {
-        this.checkScheduledAnnouncements(client);
-        PollService.checkEndedPolls(client);
-        PollService.checkRecurringPolls(client);
-        VoteRewardsService.processDueReminders(client).catch((error) => {
-            console.error('Error processing vote reminders:', error);
-        });
-    }, 60 * 1000);
+  cronTasks: new Map(),
+  client: null,
 
-    // Hourly tasks
-    setInterval(() => this.runHourlyTasks(client), 60 * 60 * 1000);
-    
-    // Daily tasks (approx)
-    setInterval(() => this.runDailyTasks(client), 24 * 60 * 60 * 1000);
-    
-    // Run immediately on startup (with slight delay to let bot login)
+  start(client) {
+    this.client = client;
+    console.log('⏰ Scheduler started with node-cron + Bull queue');
+
+    this.initAnnouncementWorker();
+    this.scheduleMinuteTasks();
+    this.scheduleHourlyTasks();
+    this.scheduleDailyTasks();
+    this.scheduleCronAnnouncements();
+    this.recoverMissedAnnouncements();
+
     setTimeout(() => {
-        this.runHourlyTasks(client);
-        this.checkScheduledAnnouncements(client);
-        VoteRewardsService.processDueReminders(client).catch((error) => {
-            console.error('Error processing initial vote reminders:', error);
-        });
+      this.runHourlyTasks(client);
+      this.checkScheduledAnnouncements(client);
+      VoteRewardsService.processDueReminders(client).catch((error) => {
+        console.error('Error processing initial vote reminders:', error);
+      });
     }, 10000);
+  },
+
+  initAnnouncementWorker() {
+    // Worker is already initialized in AnnouncementQueue
+  },
+
+  async scheduleCronAnnouncements() {
+    const announcements = await ScheduledAnnouncement.find({
+      status: { $in: ['pending', 'paused'] },
+      repeatInterval: 'custom',
+      cronExpression: { $exists: true, $ne: null },
+    });
+
+    for (const ann of announcements) {
+      if (ann.status === 'paused') continue;
+      this.scheduleCronTask(ann);
+    }
+  },
+
+  scheduleCronTask(announcement) {
+    const { _id, cronExpression, timezone } = announcement;
+    if (!cron.validate(cronExpression)) {
+      console.error(`Invalid cron expression for announcement ${_id}`);
+      return;
+    }
+
+    if (this.cronTasks.has(_id.toString())) {
+      this.cronTasks.get(_id.toString()).stop();
+    }
+
+    const task = cron.schedule(cronExpression, async () => {
+      const fresh = await ScheduledAnnouncement.findById(_id);
+      if (!fresh || fresh.status !== 'pending') return;
+
+      if (fresh.recurrence.skipNext) {
+        fresh.recurrence.skipNext = false;
+        await fresh.save();
+        return;
+      }
+
+      const job = await AnnouncementQueue.schedule({
+        ...fresh.toObject(),
+        scheduledFor: new Date(),
+      });
+
+      if (fresh.recurrence.endAfter && fresh.recurrence.occurrences >= fresh.recurrence.endAfter) {
+        fresh.status = 'sent';
+        fresh.auditLog.push({ action: 'recurrence_ended', timestamp: new Date(), details: { reason: 'max_occurrences' }, status: 'sent' });
+        await fresh.save();
+        this.cronTasks.get(_id.toString())?.stop();
+        this.cronTasks.delete(_id.toString());
+      }
+    }, { timezone: timezone || 'UTC', scheduled: true });
+
+    this.cronTasks.set(_id.toString(), task);
   },
 
   async checkScheduledAnnouncements(client) {
     try {
-        const now = new Date();
-        const pendingAnnouncements = await ScheduledAnnouncement.find({
-            status: 'pending',
-            scheduledFor: { $lte: now }
-        });
+      const now = new Date();
+      const pending = await ScheduledAnnouncement.find({
+        status: 'pending',
+        repeatInterval: { $in: ['none', 'daily', 'weekly', 'monthly'] },
+        scheduledFor: { $lte: now },
+      });
 
-        if (pendingAnnouncements.length > 0) {
-            console.log(`Processing ${pendingAnnouncements.length} scheduled announcements...`);
+      if (pending.length > 0) {
+        console.log(`Processing ${pending.length} scheduled announcements...`);
+      }
+
+      for (const ann of pending) {
+        if (ann.retryConfig?.retryCount > 0) {
+          ann.retryConfig.retryCount = 0;
         }
 
-        for (const announcement of pendingAnnouncements) {
-            const success = await AnnouncementService.sendAnnouncement(client, announcement);
-            
-            if (success) {
-                if (announcement.repeatInterval && announcement.repeatInterval !== 'none') {
-                    // Reschedule
-                    const nextRun = AnnouncementService.calculateNextRun(
-                        announcement.scheduledFor, 
-                        announcement.repeatInterval, 
-                        announcement.timezone
-                    );
-                    announcement.scheduledFor = nextRun;
-                    // Keep status as pending for next run
-                    // But we might want to log the "sent" instance?
-                    // For now, just update the schedule.
-                    console.log(`Rescheduled announcement ${announcement._id} to ${nextRun}`);
-                } else {
-                    announcement.status = 'sent';
-                }
-            } else {
-                announcement.status = 'failed';
-            }
-            
-            await announcement.save();
-        }
+        await AnnouncementQueue.schedule(ann);
+      }
     } catch (error) {
-        console.error('Error in checkScheduledAnnouncements:', error);
+      console.error('Error in checkScheduledAnnouncements:', error);
     }
+  },
+
+  scheduleMinuteTasks() {
+    cron.schedule('* * * * *', () => {
+      this.checkScheduledAnnouncements(this.client);
+      PollService.checkEndedPolls(this.client);
+      PollService.checkRecurringPolls(this.client);
+      VoteRewardsService.processDueReminders(this.client).catch((error) => {
+        console.error('Error processing vote reminders:', error);
+      });
+    }, { timezone: 'UTC' });
+  },
+
+  scheduleHourlyTasks() {
+    cron.schedule('0 * * * *', () => {
+      this.runHourlyTasks(this.client);
+    }, { timezone: 'UTC' });
+  },
+
+  scheduleDailyTasks() {
+    cron.schedule('0 0 * * *', () => {
+      this.runDailyTasks(this.client);
+    }, { timezone: 'UTC' });
   },
 
   async runHourlyTasks(client) {
@@ -87,18 +144,40 @@ export const Scheduler = {
 
   async runDailyTasks(client) {
     console.log('⏰ Running daily tasks...');
-    // Iterate all guilds
     for (const guild of client.guilds.cache.values()) {
-        try {
-            // Fetch all members (be careful with large servers, might need sharding logic later)
-            const members = await guild.members.fetch(); 
-            for (const member of members.values()) {
-                if (member.user.bot) continue;
-                await RoleManager.evaluateTimeInServerRules(guild, member);
-            }
-        } catch (err) {
-            console.error(`Failed to process daily tasks for guild ${guild.name}:`, err);
+      try {
+        const members = await guild.members.fetch();
+        for (const member of members.values()) {
+          if (member.user.bot) continue;
+          await RoleManager.evaluateTimeInServerRules(guild, member);
         }
+      } catch (err) {
+        console.error(`Failed daily tasks for guild ${guild.name}:`, err);
+      }
     }
-  }
+  },
+
+  async recoverMissedAnnouncements() {
+    try {
+      const missed = await ScheduledAnnouncement.find({
+        status: 'pending',
+        scheduledFor: { $lte: new Date() },
+      });
+      if (missed.length > 0) {
+        console.log(`Recovering ${missed.length} missed announcements...`);
+        for (const ann of missed) {
+          await AnnouncementQueue.schedule(ann);
+        }
+      }
+    } catch (error) {
+      console.error('Error recovering missed announcements:', error);
+    }
+  },
+
+  stopAll() {
+    for (const [id, task] of this.cronTasks) {
+      task.stop();
+    }
+    this.cronTasks.clear();
+  },
 };

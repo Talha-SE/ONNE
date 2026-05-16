@@ -12,6 +12,7 @@ function ensureUsageShape(settings) {
   if (!settings.usage) settings.usage = {};
   if (!settings.usage.translation) settings.usage.translation = {};
   if (!settings.usage.backups) settings.usage.backups = {};
+  if (!settings.usage.aiMessages) settings.usage.aiMessages = {};
 }
 
 function ensureBillingShape(settings) {
@@ -99,9 +100,11 @@ export function getPlanMeta(settings) {
 
   resetMonthlyCounter(settings.usage.translation, monthKey);
   resetMonthlyCounter(settings.usage.backups, monthKey);
+  resetMonthlyCounter(settings.usage.aiMessages, monthKey);
 
   const translationUsed = settings.usage.translation.monthlyCount || 0;
   const backupUsed = settings.usage.backups.monthlyCount || 0;
+  const aiMessagesUsed = settings.usage.aiMessages.monthlyCount || 0;
 
   return {
     plan,
@@ -116,11 +119,13 @@ export function getPlanMeta(settings) {
     limits: {
       translationMonthlyLimit: limits.translationMonthlyLimit,
       backupMonthlyLimit: limits.backupMonthlyLimit,
+      aiMessageMonthlyLimit: limits.aiMessageMonthlyLimit,
     },
     usage: {
       monthKey,
       translationMonthlyUsed: translationUsed,
       backupMonthlyUsed: backupUsed,
+      aiMessagesMonthlyUsed: aiMessagesUsed,
       translationRemaining:
         limits.translationMonthlyLimit == null
           ? null
@@ -129,6 +134,10 @@ export function getPlanMeta(settings) {
         limits.backupMonthlyLimit == null
           ? null
           : Math.max(limits.backupMonthlyLimit - backupUsed, 0),
+      aiMessagesRemaining:
+        limits.aiMessageMonthlyLimit == null
+          ? null
+          : Math.max(limits.aiMessageMonthlyLimit - aiMessagesUsed, 0),
     },
   };
 }
@@ -215,6 +224,58 @@ export function shouldSendTranslationLimitNotice(settings, cooldownHours = 12) {
 
   if (!lastNoticeAt || now - lastNoticeAt >= threshold) {
     settings.usage.translation.limitNoticeAt = new Date();
+    return true;
+  }
+
+  return false;
+}
+
+export function canConsumeAIMessage(settings, count = 1) {
+  const meta = getPlanMeta(settings);
+  const limit = meta.limits.aiMessageMonthlyLimit;
+  const used = settings.usage.aiMessages.monthlyCount || 0;
+
+  if (limit == null) {
+    return { allowed: true, limit: null, used, remaining: null, plan: meta.plan };
+  }
+
+  const nextUsed = used + count;
+  const allowed = nextUsed <= limit;
+
+  return {
+    allowed,
+    limit,
+    used,
+    remaining: Math.max(limit - used, 0),
+    plan: meta.plan,
+  };
+}
+
+export function consumeAIMessage(settings, count = 1) {
+  const quota = canConsumeAIMessage(settings, count);
+  if (!quota.allowed) return quota;
+
+  settings.usage.aiMessages.monthlyCount = (settings.usage.aiMessages.monthlyCount || 0) + count;
+  const limit = quota.limit;
+  const used = settings.usage.aiMessages.monthlyCount;
+
+  return {
+    ...quota,
+    used,
+    remaining: limit == null ? null : Math.max(limit - used, 0),
+  };
+}
+
+export function shouldSendAIMessageLimitNotice(settings, cooldownHours = 12) {
+  ensureUsageShape(settings);
+  const now = Date.now();
+  const lastNoticeAt = settings.usage.aiMessages.limitNoticeAt
+    ? new Date(settings.usage.aiMessages.limitNoticeAt).getTime()
+    : 0;
+  const threshold = cooldownHours * 60 * 60 * 1000;
+
+  if (!lastNoticeAt || now - lastNoticeAt >= threshold) {
+    settings.usage.aiMessages.limitNoticeAt = new Date();
     return true;
   }
 
@@ -352,6 +413,7 @@ export function getEntitlementsSnapshot(settings, featureKeys = []) {
     'roles_advanced',
     'cleanup',
     'creator_business',
+    'ai_character',
   ];
 
   const features = {};

@@ -140,8 +140,13 @@ export const reviewAppeal = async (guildId: string, appealId: string, data: any)
 };
 
 // Announcements
-export const fetchAnnouncements = async (guildId: string) => {
-  const response = await api.get(`/api/announcements/${guildId}`);
+export const fetchAnnouncements = async (guildId: string, params: { status?: string; type?: string; limit?: number; skip?: number } = {}) => {
+  const response = await api.get(`/api/announcements/${guildId}`, { params });
+  return response.data;
+};
+
+export const fetchAnnouncement = async (guildId: string, id: string) => {
+  const response = await api.get(`/api/announcements/${guildId}/${id}`);
   return response.data;
 };
 
@@ -150,8 +155,48 @@ export const createAnnouncement = async (guildId: string, data: any) => {
   return response.data;
 };
 
+export const updateAnnouncement = async (guildId: string, id: string, data: any) => {
+  const response = await api.put(`/api/announcements/${guildId}/${id}`, data);
+  return response.data;
+};
+
 export const deleteAnnouncement = async (guildId: string, id: string) => {
   const response = await api.delete(`/api/announcements/${guildId}/${id}`);
+  return response.data;
+};
+
+export const togglePauseAnnouncement = async (guildId: string, id: string) => {
+  const response = await api.patch(`/api/announcements/${guildId}/${id}/toggle-pause`);
+  return response.data;
+};
+
+export const skipNextOccurrence = async (guildId: string, id: string) => {
+  const response = await api.patch(`/api/announcements/${guildId}/${id}/skip-next`);
+  return response.data;
+};
+
+export const fetchAnnouncementStats = async (guildId: string, period: string = 'all') => {
+  const response = await api.get(`/api/announcements/${guildId}/stats`, { params: { period } });
+  return response.data;
+};
+
+export const fetchAnnouncementCalendar = async (guildId: string, start: string, end: string) => {
+  const response = await api.get(`/api/announcements/${guildId}/calendar`, { params: { start, end } });
+  return response.data;
+};
+
+export const fetchAnnouncementTemplates = async () => {
+  const response = await api.get(`/api/announcements/templates/list`);
+  return response.data;
+};
+
+export const generateAIContent = async (guildId: string, prompt: string, guildContext: any = {}) => {
+  const response = await api.post(`/api/announcements/${guildId}/ai-generate`, { prompt, guildContext });
+  return response.data;
+};
+
+export const fetchAnnouncementAudit = async (guildId: string, id: string) => {
+  const response = await api.get(`/api/announcements/${guildId}/${id}/audit`);
   return response.data;
 };
 
@@ -693,6 +738,51 @@ export const updateBusinessReportSettings = async (
 
 export const sendBusinessReportNow = async (guildId: string) => {
   const response = await api.post(`/api/business/${guildId}/reports/send`);
+  return response.data;
+};
+
+// Automation Tasks
+export const fetchAutoTasks = async (guildId: string) => {
+  const response = await api.get(`/api/automation/${guildId}`);
+  return response.data;
+};
+
+export const createAutoTask = async (guildId: string, data: {
+  name: string;
+  channelId: string;
+  messageContent: string;
+  cronExpression: string;
+  timezone?: string;
+  enabled?: boolean;
+}) => {
+  const response = await api.post(`/api/automation/${guildId}`, data);
+  return response.data;
+};
+
+export const updateAutoTask = async (guildId: string, taskId: string, data: {
+  name?: string;
+  channelId?: string;
+  messageContent?: string;
+  cronExpression?: string;
+  timezone?: string;
+  enabled?: boolean;
+}) => {
+  const response = await api.put(`/api/automation/${guildId}/${taskId}`, data);
+  return response.data;
+};
+
+export const deleteAutoTask = async (guildId: string, taskId: string) => {
+  const response = await api.delete(`/api/automation/${guildId}/${taskId}`);
+  return response.data;
+};
+
+export const toggleAutoTask = async (guildId: string, taskId: string) => {
+  const response = await api.patch(`/api/automation/${guildId}/${taskId}/toggle`);
+  return response.data;
+};
+
+export const testAutoTask = async (guildId: string, taskId: string) => {
+  const response = await api.post(`/api/automation/${guildId}/${taskId}/test`);
   return response.data;
 };
 

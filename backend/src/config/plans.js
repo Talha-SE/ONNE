@@ -15,6 +15,7 @@ export const PLAN_CONFIG = {
     businessLeadsPerMonth: 1,
     businessActiveCampaignLimit: 0,
     businessActiveLinkLimit: 1,
+    aiMessageMonthlyLimit: 50,
   },
   starter: {
     id: 'starter',
@@ -24,6 +25,7 @@ export const PLAN_CONFIG = {
     businessLeadsPerMonth: 10,
     businessActiveCampaignLimit: 3,
     businessActiveLinkLimit: 20,
+    aiMessageMonthlyLimit: 500,
   },
   growth: {
     id: 'growth',
@@ -33,6 +35,7 @@ export const PLAN_CONFIG = {
     businessLeadsPerMonth: 100,
     businessActiveCampaignLimit: 20,
     businessActiveLinkLimit: 200,
+    aiMessageMonthlyLimit: 2000,
   },
   pro: {
     id: 'pro',
@@ -42,6 +45,7 @@ export const PLAN_CONFIG = {
     businessLeadsPerMonth: null,
     businessActiveCampaignLimit: null,
     businessActiveLinkLimit: null,
+    aiMessageMonthlyLimit: null,
   },
 };
 
@@ -51,12 +55,14 @@ export const FEATURE_ACCESS = {
   tickets: 'starter',
   polls: 'starter',
   announcements: 'starter',
+  automation: 'starter',
   bridge: 'growth',
   branding: 'pro',
   moderation_ai: 'growth',
   roles_advanced: 'growth',
   cleanup: 'free',
   creator_business: 'starter',
+  ai_character: 'free',
 };
 
 export function normalizePlan(plan) {

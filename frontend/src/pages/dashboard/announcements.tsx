@@ -1,120 +1,97 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useMemo } from 'react';
 import Head from 'next/head';
 import DashboardLayout from '@/components/DashboardLayout';
 import LoadingScreen from '@/components/LoadingScreen';
 import FeatureGateOverlay from '@/components/FeatureGateOverlay';
-import { 
-  Megaphone, 
-  Calendar, 
-  Repeat, 
-  Send,
-  RefreshCw,
-  Trash2,
-  Clock,
-  Eye,
-  Sparkles,
-  ChevronDown,
-  Check,
-  X,
-  Hash,
-  Globe
+import {
+  Megaphone, Calendar, Repeat, Send, RefreshCw, Trash2, Clock, Eye,
+  Sparkles, ChevronDown, Check, X, Hash, Globe, Pause, Play,
+  SkipForward, BarChart3, CalendarDays, List, LayoutGrid, Wand2,
+  Image, Type, Palette, AtSign, MessageSquare, Bell, TrendingUp,
+  AlertCircle, CheckCircle2, XCircle, Clock3, Bot, FileText,
+  ChevronRight, ArrowLeft, Plus, MoreHorizontal, Filter,
+  Zap, Target, Activity, ThumbsUp, MessageCircle, Share2
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { fetchAnnouncements, createAnnouncement, deleteAnnouncement, fetchGuildChannels, fetchGuildRoles } from '@/utils/api';
+import {
+  fetchAnnouncements, createAnnouncement, deleteAnnouncement,
+  updateAnnouncement, togglePauseAnnouncement, skipNextOccurrence,
+  fetchAnnouncementStats, fetchAnnouncementCalendar,
+  fetchAnnouncementTemplates, generateAIContent, fetchGuildChannels,
+  fetchGuildRoles, fetchAnnouncementAudit
+} from '@/utils/api';
 import { useFeatureGate } from '@/hooks/useFeatureGate';
 import { toast } from 'react-hot-toast';
+import { format, parseISO } from 'date-fns';
+import { PieChart as RechartsPieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, AreaChart, Area } from 'recharts';
 
-interface AnnouncementState {
+const timezones = [
+  { label: "UTC (Coordinated Universal Time)", value: "UTC" },
+  { label: "EST (Eastern Standard Time)", value: "America/New_York" },
+  { label: "PST (Pacific Standard Time)", value: "America/Los_Angeles" },
+  { label: "GMT (Greenwich Mean Time)", value: "Europe/London" },
+  { label: "CET (Central European Time)", value: "Europe/Paris" },
+  { label: "IST (India Standard Time)", value: "Asia/Kolkata" },
+  { label: "JST (Japan Standard Time)", value: "Asia/Tokyo" },
+  { label: "AEST (Australian Eastern Standard Time)", value: "Australia/Sydney" },
+  { label: "Local Time", value: Intl.DateTimeFormat().resolvedOptions().timeZone }
+];
+
+const repeatOptions = [
+  { label: "One-time", value: "none", icon: Bell },
+  { label: "Daily", value: "daily", icon: Clock },
+  { label: "Weekly", value: "weekly", icon: Calendar },
+  { label: "Monthly", value: "monthly", icon: CalendarDays },
+  { label: "Custom (Cron)", value: "custom", icon: Zap },
+];
+
+const statusColors: Record<string, string> = {
+  pending: 'bg-blue-500/10 text-blue-600 border-blue-500/20',
+  sent: 'bg-green-500/10 text-green-600 border-green-500/20',
+  failed: 'bg-red-500/10 text-red-600 border-red-500/20',
+  paused: 'bg-yellow-500/10 text-yellow-600 border-yellow-500/20',
+  cancelled: 'bg-gray-500/10 text-gray-600 border-gray-500/20',
+};
+
+interface AnnouncementForm {
   content: string;
   channelIds: string[];
   scheduledFor: string;
   repeatInterval: string;
+  cronExpression: string;
   timezone: string;
   crossPost: boolean;
   type: 'announcement' | 'reminder';
   mentions: string[];
   embed: {
     title: string;
+    description: string;
     color: string;
     image: string;
+    thumbnail: string;
     footer: string;
+    author: { name: string; iconURL: string; url: string };
+    fields: { name: string; value: string; inline: boolean }[];
   };
+  templateId: string | null;
+  variables: Record<string, string>;
+  recurrence: { endAfter: string; endBy: string; };
 }
 
-interface CustomSelectProps {
-  label?: string;
-  value: string;
-  options: { label: string; value: string }[];
-  onChange: (value: string) => void;
-  isOpen: boolean;
-  onToggle: () => void;
-  placeholder?: string;
-  icon?: any;
-}
-
-const CustomSelect = ({ label, value, options, onChange, isOpen, onToggle, placeholder = "Select an option", icon: Icon }: CustomSelectProps) => {
-  const selectedOption = options.find(opt => opt.value === value);
-
-  return (
-    <div className="relative">
-      {label && <label className="block text-sm font-medium mb-2 dark:text-gray-300">{label}</label>}
-      <button
-        type="button"
-        onClick={(e) => {
-          e.stopPropagation();
-          onToggle();
-        }}
-        className={`custom-select-trigger w-full flex items-center justify-between px-4 py-2.5 bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-xl transition-all duration-200 hover:bg-gray-50 dark:hover:bg-white/10 ${
-          isOpen ? 'ring-2 ring-pink-500/20 border-pink-500/50' : ''
-        }`}
-      >
-        <div className="flex items-center gap-3 truncate">
-          {Icon && <Icon className="w-4 h-4 text-gray-400" />}
-          <span className={`text-sm truncate ${selectedOption ? 'text-gray-900 dark:text-white font-medium' : 'text-gray-500'}`}>
-            {selectedOption ? selectedOption.label : placeholder}
-          </span>
-        </div>
-        <ChevronDown className={`w-4 h-4 text-gray-400 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} />
-      </button>
-
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div
-              initial={{ opacity: 0, y: 8, scale: 0.95 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 8, scale: 0.95 }}
-              transition={{ duration: 0.2 }}
-              className="custom-select-dropdown absolute z-50 w-full mt-2 p-1.5 bg-card border border-border/50 dark:border-white/10 rounded-xl shadow-2xl shadow-black/50 overflow-hidden"
-            >
-            <div className="max-h-60 overflow-y-auto custom-scrollbar space-y-0.5">
-              {options.length > 0 ? (
-                options.map((opt) => (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    onClick={() => {
-                      onChange(opt.value);
-                      onToggle();
-                    }}
-                    className={`w-full flex items-center justify-between p-2.5 rounded-lg transition-colors ${
-                      value === opt.value 
-                        ? 'bg-pink-50 dark:bg-pink-500/10 text-pink-600 dark:text-pink-400 font-bold' 
-                        : 'hover:bg-gray-50 dark:hover:bg-white/5 text-gray-700 dark:text-gray-300'
-                    }`}
-                  >
-                    <span className="text-sm">{opt.label}</span>
-                    {value === opt.value && <Check className="w-4 h-4" />}
-                  </button>
-                ))
-              ) : (
-                <div className="py-4 text-center text-xs text-gray-500">No options available</div>
-              )}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
-  );
+const emptyForm: AnnouncementForm = {
+  content: '',
+  channelIds: [],
+  scheduledFor: '',
+  repeatInterval: 'none',
+  cronExpression: '',
+  timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+  crossPost: false,
+  type: 'announcement',
+  mentions: [],
+  embed: { title: '', description: '', color: '#ec4899', image: '', thumbnail: '', footer: '', author: { name: '', iconURL: '', url: '' }, fields: [] },
+  templateId: null,
+  variables: {},
+  recurrence: { endAfter: '', endBy: '' },
 };
 
 export default function Announcements() {
@@ -125,680 +102,750 @@ export default function Announcements() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [lastRefreshedAt, setLastRefreshedAt] = useState<Date | null>(null);
-  const [trialLoading, setTrialLoading] = useState(false);
   const [showModal, setShowModal] = useState(false);
-  const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState('content');
+  const [viewMode, setViewMode] = useState<'list' | 'calendar' | 'stats'>('list');
+  const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
+  const [filterStatus, setFilterStatus] = useState('all');
+  const [templates, setTemplates] = useState<any[]>([]);
+  const [stats, setStats] = useState<any>(null);
+  const [calendarEvents, setCalendarEvents] = useState<any[]>([]);
+  const [showPreview, setShowPreview] = useState(false);
+  const [aiPrompt, setAiPrompt] = useState('');
+  const [generating, setGenerating] = useState(false);
+  const [auditLog, setAuditLog] = useState<any[]>([]);
+  const [showAudit, setShowAudit] = useState(false);
+  const [showCalendar, setShowCalendar] = useState(false);
+
+  const [form, setForm] = useState<AnnouncementForm>(emptyForm);
+
   const { loading: gateLoading, access, startTrial, refresh: refreshGate } = useFeatureGate('announcements', selectedGuildId);
   const isLocked = !!access && !access.allowed;
 
-  const [newAnnouncement, setNewAnnouncement] = useState<AnnouncementState>({
-    content: '',
-    channelIds: [] as string[],
-    scheduledFor: '',
-    repeatInterval: 'none',
-    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-    crossPost: false,
-    type: 'announcement',
-    mentions: [],
-    embed: {
-      title: '',
-      color: '#ec4899', // Default pink
-      image: '',
-      footer: ''
-    }
-  });
-
-  const timezones = [
-    { label: "UTC (Coordinated Universal Time)", value: "UTC" },
-    { label: "EST (Eastern Standard Time)", value: "America/New_York" },
-    { label: "PST (Pacific Standard Time)", value: "America/Los_Angeles" },
-    { label: "GMT (Greenwich Mean Time)", value: "Europe/London" },
-    { label: "CET (Central European Time)", value: "Europe/Paris" },
-    { label: "IST (India Standard Time)", value: "Asia/Kolkata" },
-    { label: "JST (Japan Standard Time)", value: "Asia/Tokyo" },
-    { label: "AEST (Australian Eastern Standard Time)", value: "Australia/Sydney" },
-    { label: "Local Time", value: Intl.DateTimeFormat().resolvedOptions().timeZone }
-  ];
-
-  // Close dropdown when clicking outside
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      const target = event.target as HTMLElement;
-      if (!target.closest('.custom-select-dropdown') && !target.closest('.custom-select-trigger')) {
-        setActiveDropdown(null);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
   const loadData = useCallback(async (silent = false) => {
     if (!selectedGuildId) return;
-    if (access && !access.allowed) {
-      setLoading(false);
-      return;
-    }
-
-    if (silent) {
-      setRefreshing(true);
-    } else {
-      setLoading(true);
-    }
+    if (access && !access.allowed) { setLoading(false); return; }
+    silent ? setRefreshing(true) : setLoading(true);
     try {
-      const [announcementsData, channelsData, rolesData] = await Promise.all([
-        fetchAnnouncements(selectedGuildId),
+      const [annData, chData, roleData, tplData] = await Promise.all([
+        fetchAnnouncements(selectedGuildId, { limit: 100 }),
         fetchGuildChannels(selectedGuildId),
-        fetchGuildRoles(selectedGuildId)
+        fetchGuildRoles(selectedGuildId),
+        fetchAnnouncementTemplates(),
       ]);
-      setAnnouncements(announcementsData);
-      setChannels(channelsData);
-      setRoles(rolesData);
+      setAnnouncements(annData.announcements || annData);
+      setChannels(chData);
+      setRoles(roleData);
+      setTemplates(tplData);
       setLastRefreshedAt(new Date());
     } catch (error: any) {
-      if (error?.response?.data?.code !== 'FEATURE_LOCKED') {
-        console.error('Error loading announcements data:', error);
-      }
+      if (error?.response?.data?.code !== 'FEATURE_LOCKED') console.error(error);
     } finally {
-      if (silent) {
-        setRefreshing(false);
-      } else {
-        setLoading(false);
-      }
+      silent ? setRefreshing(false) : setLoading(false);
     }
   }, [selectedGuildId, access?.allowed]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const syncSelectedGuild = () => {
-      setSelectedGuildId(localStorage.getItem('onne_selected_guild'));
-    };
-    syncSelectedGuild();
-    window.addEventListener('guildChanged', syncSelectedGuild);
-    return () => window.removeEventListener('guildChanged', syncSelectedGuild);
+    const sync = () => setSelectedGuildId(localStorage.getItem('onne_selected_guild'));
+    sync();
+    window.addEventListener('guildChanged', sync);
+    return () => window.removeEventListener('guildChanged', sync);
   }, [loadData]);
+
+  useEffect(() => { loadData(); }, [loadData]);
 
   useEffect(() => {
-    loadData();
-  }, [loadData]);
-
-  const handleStartTrial = async () => {
-    if (!selectedGuildId) return;
-    setTrialLoading(true);
-    try {
-      await startTrial();
-      await refreshGate();
-      await loadData();
-      toast.success('1-day trial started');
-    } catch (error: any) {
-      toast.error(error?.response?.data?.error || 'Could not start trial');
-    } finally {
-      setTrialLoading(false);
+    if (viewMode === 'stats' && selectedGuildId && !stats) {
+      fetchAnnouncementStats(selectedGuildId).then(setStats).catch(console.error);
     }
-  };
+  }, [viewMode, selectedGuildId]);
 
-  const handleCreate = async () => {
-    if (!selectedGuildId) return;
-
-    // Validation
-    if (newAnnouncement.channelIds.length === 0) {
-      alert('Please select at least one channel to send the announcement to.');
-      setActiveTab('targeting');
-      return;
+  useEffect(() => {
+    if (viewMode === 'calendar' && selectedGuildId && !showCalendar) {
+      setShowCalendar(true);
+      const start = new Date();
+      start.setMonth(start.getMonth() - 1);
+      const end = new Date();
+      end.setMonth(end.getMonth() + 2);
+      fetchAnnouncementCalendar(selectedGuildId, start.toISOString(), end.toISOString())
+        .then(events => setCalendarEvents(events.map((e: any) => ({
+          ...e,
+          start: new Date(e.start),
+          end: new Date(e.end),
+        }))))
+        .catch(console.error);
     }
+  }, [viewMode, selectedGuildId, showCalendar]);
 
-    if (!newAnnouncement.content && !newAnnouncement.embed.title && !newAnnouncement.embed.image) {
-      alert('Please provide some content or an embed title/image.');
-      setActiveTab('content');
-      return;
-    }
+  const filteredAnnouncements = useMemo(() => {
+    if (filterStatus === 'all') return announcements;
+    return announcements.filter((a: any) => a.status === filterStatus);
+  }, [announcements, filterStatus]);
 
-    if (newAnnouncement.type === 'reminder' && !newAnnouncement.scheduledFor) {
-      alert('Reminders must be scheduled. Please pick a time.');
-      setActiveTab('schedule');
-      return;
-    }
+  const handleCreateOrUpdate = async () => {
+    if (form.channelIds.length === 0) { toast.error('Select at least one channel'); setActiveTab('targeting'); return; }
+    if (!form.content && !form.embed.title && !form.embed.image) { toast.error('Add content or embed details'); setActiveTab('content'); return; }
+    if (form.type === 'reminder' && !form.scheduledFor) { toast.error('Reminders must be scheduled'); setActiveTab('schedule'); return; }
+    if (form.repeatInterval === 'custom' && !form.cronExpression) { toast.error('Enter cron expression for custom repeat'); setActiveTab('schedule'); return; }
 
     try {
-      await createAnnouncement(selectedGuildId, newAnnouncement);
-      setShowModal(false);
-      loadData();
-      // Reset form
-      setNewAnnouncement({
-        content: '',
-        channelIds: [],
-        scheduledFor: '',
-        repeatInterval: 'none',
-        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-        crossPost: false,
-        type: 'announcement',
-        mentions: [],
-        embed: { title: '', color: '#ec4899', image: '', footer: '' }
-      });
-    } catch (error: any) {
-      if (error?.response?.data?.code !== 'FEATURE_LOCKED') {
-        console.error('Error creating announcement:', error);
+      const payload = {
+        ...form,
+        scheduledFor: form.scheduledFor ? new Date(form.scheduledFor).toISOString() : null,
+        recurrence: {
+          endAfter: form.recurrence.endAfter ? Number(form.recurrence.endAfter) : null,
+          endBy: form.recurrence.endBy ? new Date(form.recurrence.endBy).toISOString() : null,
+        },
+      };
+      if (editingId) {
+        await updateAnnouncement(selectedGuildId!, editingId, payload);
+        toast.success('Announcement updated');
+      } else {
+        await createAnnouncement(selectedGuildId!, payload);
+        toast.success('Announcement created');
       }
-      alert(error?.response?.data?.error || 'Failed to create announcement. Please try again.');
+      setShowModal(false);
+      setEditingId(null);
+      setForm(emptyForm);
+      loadData();
+    } catch (error: any) {
+      toast.error(error?.response?.data?.error || 'Failed to save');
     }
   };
 
   const handleDelete = async (id: string) => {
-    if (!selectedGuildId) return;
-    if (!confirm('Are you sure you want to delete this announcement?')) return;
-
+    if (!confirm('Delete this announcement?')) return;
     try {
-      await deleteAnnouncement(selectedGuildId, id);
+      await deleteAnnouncement(selectedGuildId!, id);
+      toast.success('Deleted');
       loadData();
-    } catch (error: any) {
-      if (error?.response?.data?.code !== 'FEATURE_LOCKED') {
-        console.error('Error deleting announcement:', error);
-      }
-    }
+    } catch (error: any) { toast.error('Delete failed'); }
   };
 
-  const handleRefreshStats = async () => {
-    await loadData(true);
+  const handleTogglePause = async (id: string) => {
+    try {
+      await togglePauseAnnouncement(selectedGuildId!, id);
+      toast.success('Status updated');
+      loadData();
+    } catch (error) { toast.error('Update failed'); }
   };
 
-  if (loading || gateLoading) {
-    return (
-      <DashboardLayout>
-        <LoadingScreen message="Loading announcements..." />
-      </DashboardLayout>
-    );
-  }
+  const handleSkipNext = async (id: string) => {
+    try {
+      await skipNextOccurrence(selectedGuildId!, id);
+      toast.success('Next occurrence skipped');
+      loadData();
+    } catch (error) { toast.error('Action failed'); }
+  };
+
+  const handleAIGenerate = async () => {
+    if (!aiPrompt) return;
+    setGenerating(true);
+    try {
+      const result = await generateAIContent(selectedGuildId!, aiPrompt);
+      setForm(f => ({ ...f, content: result.content }));
+      toast.success('AI content generated');
+    } catch (error) { toast.error('AI generation failed'); }
+    finally { setGenerating(false); }
+  };
+
+  const openEdit = (ann: any) => {
+    setForm({
+      content: ann.content || '',
+      channelIds: ann.channelIds || [],
+      scheduledFor: ann.scheduledFor ? ann.scheduledFor.slice(0, 16) : '',
+      repeatInterval: ann.repeatInterval || 'none',
+      cronExpression: ann.cronExpression || '',
+      timezone: ann.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone,
+      crossPost: ann.crossPost || false,
+      type: ann.type || 'announcement',
+      mentions: ann.mentions || [],
+      embed: {
+        title: ann.embed?.title || '',
+        description: ann.embed?.description || '',
+        color: ann.embed?.color || '#ec4899',
+        image: ann.embed?.image || '',
+        thumbnail: ann.embed?.thumbnail || '',
+        footer: ann.embed?.footer || '',
+        author: ann.embed?.author || { name: '', iconURL: '', url: '' },
+        fields: ann.embed?.fields || [],
+      },
+      templateId: ann.templateId || null,
+      variables: ann.variables || {},
+      recurrence: {
+        endAfter: ann.recurrence?.endAfter?.toString() || '',
+        endBy: ann.recurrence?.endBy ? ann.recurrence.endBy.slice(0, 10) : '',
+      },
+    });
+    setEditingId(ann._id);
+    setShowModal(true);
+    setActiveTab('content');
+  };
+
+  const loadAudit = async (id: string) => {
+    try {
+      const log = await fetchAnnouncementAudit(selectedGuildId!, id);
+      setAuditLog(log);
+      setShowAudit(true);
+    } catch (error) { toast.error('Failed to load audit log'); }
+  };
+
+  if (loading || gateLoading) return <DashboardLayout><LoadingScreen message="Loading announcements..." /></DashboardLayout>;
 
   return (
     <DashboardLayout>
-      <Head>
-        <title>Announcements - ONNE</title>
-      </Head>
-
-      <div className="relative">
+      <Head><title>Announcements - ONNE</title></Head>
       <div className={`${isLocked ? 'pointer-events-none select-none opacity-90' : ''}`}>
-      <div className="mb-8 flex justify-between items-center">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
-            <Megaphone className="w-8 h-8 text-pink-500" />
-            Announcements & Scheduling
-          </h1>
-          <p className="text-gray-600 dark:text-gray-400 mt-1">
-            Schedule messages, set up recurring announcements, and manage cross-posting.
-          </p>
-          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-            Reactions are live. Discord does not provide direct view counts for normal bot posts, so views may stay 0 unless custom tracking is added.
-          </p>
+
+        {/* Header */}
+        <div className="mb-8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+          <div>
+            <h1 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
+              <Megaphone className="w-8 h-8 text-pink-500" />
+              Announcements
+            </h1>
+            <p className="text-gray-600 dark:text-gray-400 mt-1">Schedule messages, set up recurring announcements with advanced timing</p>
+          </div>
+          <div className="flex items-center gap-2 flex-wrap">
+            <div className="flex bg-gray-100 dark:bg-white/5 p-1 rounded-xl">
+              {(['list', 'calendar', 'stats'] as const).map(v => (
+                <button key={v} onClick={() => { setViewMode(v); if (v !== 'calendar') setShowCalendar(false); }}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5
+                    ${viewMode === v ? 'bg-white dark:bg-white/10 shadow text-pink-600 dark:text-pink-400' : 'text-gray-500'}`}>
+                  {v === 'list' && <List className="w-3.5 h-3.5" />}
+                  {v === 'calendar' && <CalendarDays className="w-3.5 h-3.5" />}
+                  {v === 'stats' && <BarChart3 className="w-3.5 h-3.5" />}
+                  {v.charAt(0).toUpperCase() + v.slice(1)}
+                </button>
+              ))}
+            </div>
+            <button onClick={() => { setForm(emptyForm); setEditingId(null); setShowModal(true); setActiveTab('content'); }}
+              className="px-4 py-2 bg-pink-600 text-white rounded-xl hover:bg-pink-700 flex items-center gap-2 font-bold shadow-lg shadow-pink-500/20">
+              <Plus className="w-4 h-4" /> New Announcement
+            </button>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <button
-            onClick={handleRefreshStats}
-            disabled={refreshing || loading}
-            className="px-4 py-2 bg-white/70 dark:bg-white/10 text-gray-700 dark:text-gray-200 rounded-lg hover:bg-white dark:hover:bg-white/20 border border-gray-200 dark:border-white/10 flex items-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
-            title={lastRefreshedAt ? `Last refreshed: ${lastRefreshedAt.toLocaleTimeString()}` : 'Refresh stats'}
-          >
-            <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
-            {refreshing ? 'Refreshing...' : 'Refresh Stats'}
-          </button>
-          <button
-            onClick={() => setShowModal(true)}
-            className="px-4 py-2 bg-pink-600 text-white rounded-lg hover:bg-pink-700 flex items-center gap-2"
-          >
-            <Calendar className="w-4 h-4" />
-            Schedule New
-          </button>
-        </div>
-      </div>
 
-      <div className="grid gap-4 sm:gap-6">
-        {announcements.map((announcement, index) => (
-          <motion.div
-            key={announcement._id}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: index * 0.1 }}
-            className="glass dark:bg-white/5 p-4 sm:p-6 rounded-2xl border border-gray-200 dark:border-white/10 shadow-sm hover:shadow-md transition-all duration-300 group"
-          >
-            <div className="flex justify-between items-start">
-              <div className="flex-1">
-                <div className="flex flex-wrap items-center gap-3 mb-4">
-                  <span className={`px-3 py-1 text-[10px] font-bold tracking-wider uppercase rounded-full border ${
-                    announcement.status === 'sent' 
-                      ? 'bg-green-500/10 text-green-600 border-green-500/20' 
-                      : announcement.status === 'pending' 
-                        ? 'bg-blue-500/10 text-blue-600 border-blue-500/20' 
-                        : 'bg-red-500/10 text-red-600 border-red-500/20'
-                  }`}>
-                    {announcement.status}
-                  </span>
-                  
-                  <div className="flex items-center gap-1.5 text-xs font-medium text-pink-600 dark:text-pink-400 bg-pink-500/10 px-2.5 py-1 rounded-full">
-                    <Clock className="w-3.5 h-3.5" />
-                    {new Date(announcement.scheduledFor).toLocaleString(undefined, {
-                      month: 'short',
-                      day: 'numeric',
-                      hour: '2-digit',
-                      minute: '2-digit',
-                      timeZoneName: 'short'
-                    })}
-                  </div>
-
-                  {announcement.repeatInterval !== 'none' && (
-                    <div className="flex items-center gap-1.5 text-xs font-medium text-pink-600 dark:text-pink-400 bg-pink-500/10 px-2.5 py-1 rounded-full">
-                      <Repeat className="w-3.5 h-3.5" />
-                      Repeats {announcement.repeatInterval}
-                    </div>
-                  )}
-
-                  {announcement.crossPost && (
-                    <div className="flex items-center gap-1.5 text-xs font-medium text-indigo-600 dark:text-indigo-400 bg-indigo-500/10 px-2.5 py-1 rounded-full">
-                      <Send className="w-3.5 h-3.5" />
-                      Auto-Publish
-                    </div>
-                  )}
-                </div>
-
-                <div className="relative mb-4">
-                  <p className="text-gray-900 dark:text-white/90 whitespace-pre-wrap leading-relaxed text-sm font-medium">
-                    {announcement.content}
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2 mb-6">
-                  <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mr-1">Channels</span>
-                  {announcement.channelIds.map((id: string) => {
-                    const channel = channels.find(c => c.id === id);
-                    return (
-                      <span key={id} className="flex items-center gap-1 text-xs font-bold text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-white/10 px-2.5 py-1 rounded-lg border border-gray-200 dark:border-white/5">
-                        <Hash className="w-3 h-3 text-gray-400" />
-                        {channel?.name || id}
-                      </span>
-                    );
-                  })}
-                </div>
-                
-                {/* Engagement Stats */}
-                <div className="flex items-center gap-6 text-sm border-t border-gray-100 dark:border-white/5 pt-4 mt-2">
-                  <div className="flex items-center gap-2 group/stat cursor-help" title="Views (0 when not tracked)">
-                    <div className="w-8 h-8 rounded-lg bg-blue-500/10 flex items-center justify-center text-blue-500 group-hover/stat:scale-110 transition-transform">
-                      <Eye className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <div className="text-xs text-gray-500 font-medium">Views</div>
-                      <div className="text-sm font-bold dark:text-white">{announcement.engagementStats?.views ?? 0}</div>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2 group/stat cursor-help" title="Reactions">
-                    <div className="w-8 h-8 rounded-lg bg-yellow-500/10 flex items-center justify-center text-yellow-500 group-hover/stat:scale-110 transition-transform">
-                      <Sparkles className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <div className="text-xs text-gray-500 font-medium">Reactions</div>
-                      <div className="text-sm font-bold dark:text-white">{announcement.engagementStats?.reactions ?? 0}</div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              
-              <button
-                onClick={() => handleDelete(announcement._id)}
-                className="p-2 text-gray-400 hover:text-red-500 hover:bg-red-500/10 rounded-xl transition-all duration-200 opacity-0 group-hover:opacity-100"
-              >
-                <Trash2 className="w-5 h-5" />
+        {/* List View */}
+        {viewMode === 'list' && (
+          <div className="space-y-4">
+            {/* Filters */}
+            <div className="flex items-center gap-2 flex-wrap">
+              <Filter className="w-4 h-4 text-gray-400" />
+              {['all', 'pending', 'sent', 'paused', 'failed'].map(s => (
+                <button key={s} onClick={() => setFilterStatus(s)}
+                  className={`px-3 py-1 rounded-full text-xs font-bold transition-all capitalize
+                    ${filterStatus === s ? 'bg-pink-500 text-white' : 'bg-gray-100 dark:bg-white/5 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-white/10'}`}>
+                  {s}
+                </button>
+              ))}
+              <button onClick={() => loadData(true)} disabled={refreshing}
+                className="ml-auto px-3 py-1 bg-white/70 dark:bg-white/10 rounded-lg text-xs font-bold flex items-center gap-1">
+                <RefreshCw className={`w-3 h-3 ${refreshing ? 'animate-spin' : ''}`} /> Refresh
               </button>
             </div>
-          </motion.div>
-        ))}
 
-        {announcements.length === 0 && !loading && (
-          <motion.div 
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="text-center py-20 glass rounded-3xl border border-dashed border-gray-300 dark:border-white/10"
-          >
-            <div className="w-16 h-16 bg-pink-500/10 rounded-full flex items-center justify-center mx-auto mb-4">
-              <Megaphone className="w-8 h-8 text-pink-500" />
+            {/* Announcement Cards */}
+            <AnimatePresence>
+              {filteredAnnouncements.map((ann: any, i) => (
+                <motion.div key={ann._id} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}
+                  className="glass dark:bg-white/5 p-5 rounded-2xl border border-gray-200 dark:border-white/10 hover:shadow-md transition-all group">
+                  <div className="flex justify-between items-start gap-4">
+                    <div className="flex-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2 mb-3">
+                        <span className={`px-2.5 py-0.5 text-[10px] font-bold uppercase rounded-full border ${statusColors[ann.status] || statusColors.pending}`}>
+                          {ann.status}
+                        </span>
+                        {ann.repeatInterval !== 'none' && (
+                          <span className="px-2.5 py-0.5 text-[10px] font-bold uppercase rounded-full bg-purple-500/10 text-purple-600 border border-purple-500/20 flex items-center gap-1">
+                            <Repeat className="w-3 h-3" /> {ann.repeatInterval}
+                          </span>
+                        )}
+                        {ann.crossPost && (
+                          <span className="px-2.5 py-0.5 text-[10px] font-bold uppercase rounded-full bg-indigo-500/10 text-indigo-600 border border-indigo-500/20 flex items-center gap-1">
+                            <Send className="w-3 h-3" /> Auto-Publish
+                          </span>
+                        )}
+                        <span className="px-2.5 py-0.5 text-[10px] font-bold rounded-full bg-gray-500/10 text-gray-600 border border-gray-500/20 flex items-center gap-1">
+                          <Clock className="w-3 h-3" />
+                          {format(new Date(ann.scheduledFor), 'MMM d, h:mm a')} ({ann.timezone || 'UTC'})
+                        </span>
+                      </div>
+                      <p className="text-gray-900 dark:text-white whitespace-pre-wrap text-sm font-medium mb-3 line-clamp-3">
+                        {ann.content || ann.embed?.title || '(No content)'}
+                      </p>
+                      <div className="flex flex-wrap items-center gap-1.5 mb-3">
+                        <Hash className="w-3.5 h-3.5 text-gray-400" />
+                        {ann.channelIds?.slice(0, 5).map((id: string) => {
+                          const ch = channels.find(c => c.id === id);
+                          return <span key={id} className="text-[11px] px-2 py-0.5 bg-gray-100 dark:bg-white/10 rounded-md text-gray-600 dark:text-gray-300">{ch?.name || id}</span>;
+                        })}
+                        {(ann.channelIds?.length || 0) > 5 && <span className="text-[11px] text-gray-400">+{(ann.channelIds?.length || 0) - 5} more</span>}
+                      </div>
+                      <div className="flex items-center gap-4 text-xs text-gray-500">
+                        <span className="flex items-center gap-1"><Eye className="w-3.5 h-3.5" /> {ann.engagementStats?.views || 0}</span>
+                        <span className="flex items-center gap-1"><ThumbsUp className="w-3.5 h-3.5" /> {ann.engagementStats?.reactions || 0}</span>
+                        <span className="flex items-center gap-1"><MessageCircle className="w-3.5 h-3.5" /> {ann.engagementStats?.replies || 0}</span>
+                        {ann.recurrence?.occurrences > 0 && (
+                          <span className="flex items-center gap-1"><Repeat className="w-3.5 h-3.5" /> {ann.recurrence.occurrences} runs</span>
+                        )}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <button onClick={() => openEdit(ann)} className="p-2 hover:bg-blue-500/10 rounded-lg text-blue-500" title="Edit"><FileText className="w-4 h-4" /></button>
+                      {ann.status !== 'cancelled' && (
+                        <button onClick={() => handleTogglePause(ann._id)} className="p-2 hover:bg-yellow-500/10 rounded-lg text-yellow-500" title={ann.status === 'paused' ? 'Resume' : 'Pause'}>
+                          {ann.status === 'paused' ? <Play className="w-4 h-4" /> : <Pause className="w-4 h-4" />}
+                        </button>
+                      )}
+                      {ann.repeatInterval !== 'none' && ann.status === 'pending' && (
+                        <button onClick={() => handleSkipNext(ann._id)} className="p-2 hover:bg-orange-500/10 rounded-lg text-orange-500" title="Skip next"><SkipForward className="w-4 h-4" /></button>
+                      )}
+                      <button onClick={() => loadAudit(ann._id)} className="p-2 hover:bg-gray-500/10 rounded-lg text-gray-500" title="Audit Log"><Activity className="w-4 h-4" /></button>
+                      <button onClick={() => handleDelete(ann._id)} className="p-2 hover:bg-red-500/10 rounded-lg text-red-500" title="Delete"><Trash2 className="w-4 h-4" /></button>
+                    </div>
+                  </div>
+                </motion.div>
+              ))}
+            </AnimatePresence>
+            {filteredAnnouncements.length === 0 && (
+              <div className="text-center py-20 glass rounded-3xl border border-dashed border-gray-300 dark:border-white/10">
+                <Megaphone className="w-12 h-12 text-pink-500 mx-auto mb-4" />
+                <h3 className="text-lg font-bold text-gray-900 dark:text-white">No announcements found</h3>
+                <p className="text-gray-500 dark:text-gray-400 mt-1">Create your first announcement to reach your community</p>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Calendar View */}
+        {viewMode === 'calendar' && (
+          <div className="glass dark:bg-white/5 rounded-2xl border border-gray-200 dark:border-white/10 p-4">
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="text-lg font-bold text-gray-900 dark:text-white">Announcement Calendar</h3>
+              <div className="flex gap-2 text-xs">
+                {[
+                  { label: 'Pending', color: '#3b82f6' },
+                  { label: 'Sent', color: '#22c55e' },
+                  { label: 'Paused', color: '#eab308' },
+                  { label: 'Failed', color: '#ef4444' },
+                ].map(item => (
+                  <div key={item.label} className="flex items-center gap-1">
+                    <div className="w-3 h-3 rounded" style={{ backgroundColor: item.color }} />
+                    <span className="text-gray-500">{item.label}</span>
+                  </div>
+                ))}
+              </div>
             </div>
-            <h3 className="text-lg font-bold text-gray-900 dark:text-white">No announcements found</h3>
-            <p className="text-gray-500 dark:text-gray-400 mt-1">Time to make some noise and reach your community!</p>
-            <button
-              onClick={() => setShowModal(true)}
-              className="mt-6 px-6 py-2.5 bg-pink-600 text-white rounded-xl hover:bg-pink-700 font-bold transition-all shadow-lg shadow-pink-500/20 active:scale-95"
-            >
-              Schedule First Announcement
-            </button>
-          </motion.div>
+            <div className="grid grid-cols-7 gap-2">
+              {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(d => (
+                <div key={d} className="text-center text-xs font-bold text-gray-500 py-2">{d}</div>
+              ))}
+              {Array.from({ length: 35 }, (_, i) => {
+                const date = new Date();
+                date.setDate(date.getDate() - date.getDay() + i);
+                const dayEvents = calendarEvents.filter(e => {
+                  const eventDate = new Date(e.start);
+                  return eventDate.toDateString() === date.toDateString();
+                });
+                return (
+                  <div key={i} className={`min-h-20 p-1 border border-gray-100 dark:border-white/5 rounded-lg ${date.toDateString() === new Date().toDateString() ? 'bg-pink-500/5 border-pink-500/20' : ''}`}>
+                    <div className="text-xs text-gray-400 font-bold mb-1">{date.getDate()}</div>
+                    {dayEvents.map((ev: any, j: number) => (
+                      <div key={j} className={`text-[10px] p-0.5 rounded mb-0.5 truncate ${
+                        ev.status === 'sent' ? 'bg-green-500/20 text-green-700' :
+                        ev.status === 'paused' ? 'bg-yellow-500/20 text-yellow-700' :
+                        ev.status === 'failed' ? 'bg-red-500/20 text-red-700' :
+                        'bg-blue-500/20 text-blue-700'
+                      }`}>
+                        {ev.title}
+                      </div>
+                    ))}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Stats View */}
+        {viewMode === 'stats' && stats && (
+          <div className="space-y-6">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              {[
+                { label: 'Total Sent', value: stats.count || 0, icon: Send, color: 'blue' },
+                { label: 'Total Views', value: (stats.totalViews || 0).toLocaleString(), icon: Eye, color: 'green' },
+                { label: 'Reactions', value: (stats.totalReactions || 0).toLocaleString(), icon: ThumbsUp, color: 'yellow' },
+                { label: 'Replies', value: (stats.totalReplies || 0).toLocaleString(), icon: MessageCircle, color: 'purple' },
+              ].map((s, i) => (
+                <div key={i} className="glass dark:bg-white/5 p-4 rounded-2xl border border-gray-200 dark:border-white/10">
+                  <div className="flex items-center gap-3">
+                    <div className={`p-2 rounded-xl bg-${s.color}-500/10`}><s.icon className={`w-5 h-5 text-${s.color}-500`} /></div>
+                    <div>
+                      <div className="text-xl font-bold text-gray-900 dark:text-white">{s.value}</div>
+                      <div className="text-xs text-gray-500 font-medium">{s.label}</div>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+            {stats.typeBreakdown && (
+              <div className="glass dark:bg-white/5 p-6 rounded-2xl border border-gray-200 dark:border-white/10">
+                <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-4">Announcement Types</h3>
+                <div className="flex gap-4">
+                  {Object.entries(stats.typeBreakdown).map(([type, count]: [string, any]) => (
+                    <div key={type} className="flex-1 text-center p-4 bg-gray-50 dark:bg-white/5 rounded-xl">
+                      <div className="text-2xl font-bold text-pink-500">{count}</div>
+                      <div className="text-xs text-gray-500 capitalize">{type}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
         )}
       </div>
 
+      {/* Create/Edit Modal */}
       <AnimatePresence>
         {showModal && (
           <div className="fixed inset-0 flex items-center justify-center z-[100] px-4">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setShowModal(false)}
-              className="absolute inset-0 bg-black/60 backdrop-blur-sm"
-            />
-            
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="relative w-full max-w-4xl bg-white dark:bg-[#0f172a] rounded-[2rem] shadow-2xl border border-gray-200 dark:border-white/10 flex flex-col max-h-[90vh] overflow-hidden"
-            >
-              {/* Header */}
-              <div className="p-6 border-b border-gray-100 dark:border-white/5 flex justify-between items-center bg-white/50 dark:bg-black/20 backdrop-blur-sm">
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+              onClick={() => { setShowModal(false); setEditingId(null); }} className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
+            <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }}
+              className="relative w-full max-w-5xl bg-white dark:bg-[#0f172a] rounded-[2rem] shadow-2xl border border-gray-200 dark:border-white/10 flex flex-col max-h-[90vh] overflow-hidden">
+              <div className="p-6 border-b border-gray-100 dark:border-white/5 flex justify-between items-center bg-white/50 dark:bg-black/20">
                 <div className="flex items-center gap-4">
-                   <div className="p-3 rounded-2xl bg-gradient-to-br from-pink-500/20 to-rose-500/20 text-pink-500">
-                     <Calendar className="w-6 h-6" />
-                   </div>
-                   <div>
-                     <h2 className="text-xl font-black text-gray-900 dark:text-white tracking-tight">Create {newAnnouncement.type === 'reminder' ? 'Reminder' : 'Announcement'}</h2>
-                     <p className="text-sm text-gray-500 dark:text-gray-400 font-medium">Design and schedule your message</p>
-                   </div>
+                  <div className="p-3 rounded-2xl bg-gradient-to-br from-pink-500/20 to-rose-500/20 text-pink-500">
+                    {editingId ? <FileText className="w-6 h-6" /> : <Plus className="w-6 h-6" />}
+                  </div>
+                  <div>
+                    <h2 className="text-xl font-black text-gray-900 dark:text-white">
+                      {editingId ? 'Edit Announcement' : 'New Announcement'}
+                    </h2>
+                    <p className="text-sm text-gray-500 dark:text-gray-400">Design and schedule your message</p>
+                  </div>
                 </div>
-                
                 <div className="flex items-center gap-3">
-                   <div className="flex bg-gray-100 dark:bg-white/5 p-1 rounded-xl">
-                      <button
-                         onClick={() => setNewAnnouncement({...newAnnouncement, type: 'announcement'})}
-                         className={`px-4 py-2 rounded-lg text-sm font-bold transition-all ${newAnnouncement.type === 'announcement' ? 'bg-white dark:bg-white/10 shadow text-pink-600 dark:text-pink-400' : 'text-gray-500 dark:text-gray-400'}`}
-                      >
-                        Announcement
+                  <div className="flex bg-gray-100 dark:bg-white/5 p-1 rounded-xl">
+                    {['announcement', 'reminder'].map(t => (
+                      <button key={t} onClick={() => setForm(f => ({ ...f, type: t as any }))}
+                        className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all capitalize
+                          ${form.type === t ? 'bg-white dark:bg-white/10 shadow text-pink-600 dark:text-pink-400' : 'text-gray-500'}`}>
+                        {t}
                       </button>
-                      <button
-                         onClick={() => setNewAnnouncement({...newAnnouncement, type: 'reminder'})}
-                         className={`px-4 py-2 rounded-lg text-sm font-bold transition-all ${newAnnouncement.type === 'reminder' ? 'bg-white dark:bg-white/10 shadow text-indigo-600 dark:text-indigo-400' : 'text-gray-500 dark:text-gray-400'}`}
-                      >
-                        Reminder
-                      </button>
-                   </div>
-                   <button
-                     onClick={() => setShowModal(false)}
-                     className="p-2 hover:bg-gray-100 dark:hover:bg-white/5 rounded-full transition-colors"
-                   >
-                     <X className="w-6 h-6 text-gray-400" />
-                   </button>
+                    ))}
+                  </div>
+                  <button onClick={() => { setShowModal(false); setEditingId(null); }} className="p-2 hover:bg-gray-100 dark:hover:bg-white/5 rounded-full">
+                    <X className="w-5 h-5 text-gray-400" />
+                  </button>
                 </div>
               </div>
-
               <div className="flex flex-1 overflow-hidden">
-                 {/* Sidebar / Tabs */}
-                 <div className="w-64 bg-gray-50 dark:bg-black/20 border-r border-gray-100 dark:border-white/5 p-4 space-y-2">
-                    {[
-                       { id: 'content', label: 'Content', icon: Megaphone },
-                       { id: 'styling', label: 'Styling & Embed', icon: Sparkles },
-                       { id: 'targeting', label: 'Channels & Mentions', icon: Hash },
-                       { id: 'schedule', label: 'Schedule & Repeat', icon: Clock }
-                    ].map(tab => (
-                       <button
-                          key={tab.id}
-                          onClick={() => setActiveTab(tab.id)}
-                          className={`w-full flex items-center gap-3 p-3 rounded-xl text-sm font-bold transition-all ${
-                             activeTab === tab.id 
-                             ? 'bg-pink-500 text-white shadow-lg shadow-pink-500/20' 
-                             : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-white/5'
-                          }`}
-                       >
-                          <tab.icon className="w-4 h-4" />
-                          {tab.label}
-                       </button>
-                    ))}
-                 </div>
-
-                 {/* Content Area */}
-                 <div className="flex-1 p-6 overflow-y-auto custom-scrollbar bg-white/50 dark:bg-transparent">
-                    {activeTab === 'content' && (
-                       <div className="space-y-4 animate-in fade-in slide-in-from-right-4 duration-300">
-                          <label className="block text-sm font-bold text-gray-700 dark:text-gray-300">Message Content</label>
-                          <div className="relative group">
-                             <textarea
-                               className="w-full p-4 bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-2xl h-64 focus:ring-4 focus:ring-pink-500/10 focus:border-pink-500/50 outline-none transition-all dark:text-white resize-none font-medium placeholder:text-gray-400 leading-relaxed"
-                               value={newAnnouncement.content}
-                               onChange={e => setNewAnnouncement({...newAnnouncement, content: e.target.value})}
-                               placeholder={`Write your ${newAnnouncement.type}... Supports Markdown and Emoji.`}
-                             />
-                             <div className="absolute bottom-4 right-4 text-[10px] font-bold text-gray-400 uppercase tracking-widest bg-white dark:bg-[#1e293b] px-2 py-1 rounded-md border border-gray-100 dark:border-white/10">
-                               {newAnnouncement.content.length} chars
-                             </div>
-                          </div>
-                       </div>
-                    )}
-
-                    {activeTab === 'styling' && (
-                       <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-300">
-                          <div>
-                             <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Embed Title</label>
-                             <input 
-                                type="text"
-                                value={newAnnouncement.embed.title}
-                                onChange={e => setNewAnnouncement({...newAnnouncement, embed: {...newAnnouncement.embed, title: e.target.value}})}
-                                className="w-full p-3 bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-xl focus:ring-4 focus:ring-pink-500/10 outline-none transition-all dark:text-white font-medium"
-                                placeholder="Big Bold Title"
-                             />
-                          </div>
-                          <div>
-                             <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Embed Color</label>
-                             <div className="flex gap-2">
-                                <input 
-                                   type="color"
-                                   value={newAnnouncement.embed.color}
-                                   onChange={e => setNewAnnouncement({...newAnnouncement, embed: {...newAnnouncement.embed, color: e.target.value}})}
-                                   className="w-12 h-12 rounded-xl cursor-pointer border-0 bg-transparent p-0"
-                                />
-                                <input 
-                                   type="text"
-                                   value={newAnnouncement.embed.color}
-                                   onChange={e => setNewAnnouncement({...newAnnouncement, embed: {...newAnnouncement.embed, color: e.target.value}})}
-                                   className="flex-1 p-3 bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-xl focus:ring-4 focus:ring-pink-500/10 outline-none transition-all dark:text-white font-mono uppercase"
-                                />
-                             </div>
-                          </div>
-                          <div>
-                             <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Image URL</label>
-                             <input 
-                                type="url"
-                                value={newAnnouncement.embed.image}
-                                onChange={e => setNewAnnouncement({...newAnnouncement, embed: {...newAnnouncement.embed, image: e.target.value}})}
-                                className="w-full p-3 bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-xl focus:ring-4 focus:ring-pink-500/10 outline-none transition-all dark:text-white font-medium"
-                                placeholder="https://..."
-                             />
-                          </div>
-                          <div>
-                             <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Footer Text</label>
-                             <input 
-                                type="text"
-                                value={newAnnouncement.embed.footer}
-                                onChange={e => setNewAnnouncement({...newAnnouncement, embed: {...newAnnouncement.embed, footer: e.target.value}})}
-                                className="w-full p-3 bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-xl focus:ring-4 focus:ring-pink-500/10 outline-none transition-all dark:text-white font-medium"
-                                placeholder="Small text at the bottom"
-                             />
-                          </div>
-                       </div>
-                    )}
-
-                    {activeTab === 'targeting' && (
-                       <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-300">
-                          <div>
-                             <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Target Channels</label>
-                             <div className="grid grid-cols-2 gap-2 max-h-48 overflow-y-auto custom-scrollbar p-1">
-                                {channels.map(channel => (
-                                   <button
-                                     key={channel.id}
-                                     onClick={() => {
-                                       const exists = newAnnouncement.channelIds.includes(channel.id);
-                                       setNewAnnouncement({
-                                         ...newAnnouncement,
-                                         channelIds: exists 
-                                           ? newAnnouncement.channelIds.filter(id => id !== channel.id)
-                                           : [...newAnnouncement.channelIds, channel.id]
-                                       });
-                                     }}
-                                     className={`flex items-center gap-2 p-3 rounded-xl text-left transition-all ${
-                                       newAnnouncement.channelIds.includes(channel.id)
-                                         ? 'bg-pink-500/10 border border-pink-500/30 text-pink-600 dark:text-pink-400' 
-                                         : 'hover:bg-gray-100 dark:hover:bg-white/10 border border-transparent text-gray-600 dark:text-gray-400'
-                                     }`}
-                                   >
-                                     <div className={`w-4 h-4 rounded flex items-center justify-center border transition-colors ${
-                                       newAnnouncement.channelIds.includes(channel.id) ? 'bg-pink-500 border-pink-500 text-white' : 'border-gray-300 dark:border-white/20'
-                                     }`}>
-                                       {newAnnouncement.channelIds.includes(channel.id) && <Check className="w-3 h-3" />}
-                                     </div>
-                                     <span className="text-xs font-bold truncate">#{channel.name}</span>
-                                   </button>
-                                ))}
-                             </div>
-                          </div>
-
-                          <div>
-                             <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Mentions (Roles)</label>
-                             <div className="grid grid-cols-2 gap-2 max-h-48 overflow-y-auto custom-scrollbar p-1">
-                                {roles.map(role => (
-                                   <button
-                                     key={role.id}
-                                     onClick={() => {
-                                       const exists = newAnnouncement.mentions.includes(role.id);
-                                       setNewAnnouncement({
-                                         ...newAnnouncement,
-                                         mentions: exists 
-                                           ? newAnnouncement.mentions.filter(id => id !== role.id)
-                                           : [...newAnnouncement.mentions, role.id]
-                                       });
-                                     }}
-                                     className={`flex items-center gap-2 p-3 rounded-xl text-left transition-all ${
-                                       newAnnouncement.mentions.includes(role.id)
-                                         ? 'bg-indigo-500/10 border border-indigo-500/30 text-indigo-600 dark:text-indigo-400' 
-                                         : 'hover:bg-gray-100 dark:hover:bg-white/10 border border-transparent text-gray-600 dark:text-gray-400'
-                                     }`}
-                                   >
-                                     <div className={`w-4 h-4 rounded flex items-center justify-center border transition-colors ${
-                                       newAnnouncement.mentions.includes(role.id) ? 'bg-indigo-500 border-indigo-500 text-white' : 'border-gray-300 dark:border-white/20'
-                                     }`}>
-                                       {newAnnouncement.mentions.includes(role.id) && <Check className="w-3 h-3" />}
-                                     </div>
-                                     <div className="w-2 h-2 rounded-full" style={{ backgroundColor: role.color ? `#${role.color.toString(16)}` : '#99aab5' }} />
-                                     <span className="text-xs font-bold truncate" style={{ color: role.color ? `#${role.color.toString(16)}` : undefined }}>{role.name}</span>
-                                   </button>
-                                ))}
-                             </div>
-                          </div>
-                       </div>
-                    )}
-
-                    {activeTab === 'schedule' && (
-                       <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-300">
-                          <div>
-                              <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Schedule Time</label>
-                              <input
-                                type="datetime-local"
-                                className="w-full p-3 bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-xl focus:ring-4 focus:ring-pink-500/10 outline-none transition-all dark:text-white text-sm font-medium"
-                                value={newAnnouncement.scheduledFor}
-                                onChange={e => setNewAnnouncement({...newAnnouncement, scheduledFor: e.target.value})}
-                              />
-                              <button
-                                onClick={() => {
-                                  const bestTime = new Date();
-                                  bestTime.setDate(bestTime.getDate() + 1);
-                                  bestTime.setHours(14, 0, 0, 0);
-                                  const formatted = bestTime.toISOString().slice(0, 16);
-                                  setNewAnnouncement({...newAnnouncement, scheduledFor: formatted});
-                                }}
-                                className="mt-2 text-xs font-bold text-indigo-500 hover:underline flex items-center gap-1"
-                              >
-                                 <Sparkles className="w-3 h-3" />
-                                 Pick best time automatically
+                <div className="w-56 bg-gray-50 dark:bg-black/20 border-r border-gray-100 dark:border-white/5 p-3 space-y-1">
+                  {[
+                    { id: 'content', label: 'Content', icon: Type },
+                    { id: 'embed', label: 'Embed Builder', icon: Sparkles },
+                    { id: 'targeting', label: 'Channels & Mentions', icon: Hash },
+                    { id: 'schedule', label: 'Schedule & Repeat', icon: Clock },
+                    { id: 'advanced', label: 'Advanced', icon: Zap },
+                  ].map(tab => (
+                    <button key={tab.id} onClick={() => setActiveTab(tab.id)}
+                      className={`w-full flex items-center gap-3 p-2.5 rounded-xl text-sm font-bold transition-all
+                        ${activeTab === tab.id ? 'bg-pink-500 text-white shadow shadow-pink-500/20' : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-white/5'}`}>
+                      <tab.icon className="w-4 h-4" /> {tab.label}
+                    </button>
+                  ))}
+                </div>
+                <div className="flex-1 p-6 overflow-y-auto custom-scrollbar">
+                  {activeTab === 'content' && (
+                    <div className="space-y-4 animate-in fade-in slide-in-from-right-4 duration-300">
+                      {templates.length > 0 && (
+                        <div>
+                          <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Templates</label>
+                          <div className="flex gap-2 flex-wrap">
+                            {templates.map((t: any) => (
+                              <button key={t.id} onClick={() => setForm(f => ({ ...f, content: t.content }))}
+                                className="px-3 py-1.5 text-xs font-bold bg-gray-100 dark:bg-white/5 rounded-lg hover:bg-pink-500/10 hover:text-pink-500 transition-all">
+                                {t.name}
                               </button>
+                            ))}
                           </div>
-
-                          <CustomSelect
-                            label="Timezone"
-                            value={newAnnouncement.timezone}
-                            options={timezones}
-                            onChange={(val) => setNewAnnouncement({...newAnnouncement, timezone: val})}
-                            isOpen={activeDropdown === 'timezone'}
-                            onToggle={() => setActiveDropdown(activeDropdown === 'timezone' ? null : 'timezone')}
-                            icon={Globe}
-                          />
-
-                          <CustomSelect
-                            label="Repeat"
-                            value={newAnnouncement.repeatInterval}
-                            options={[
-                              { label: "One-time", value: "none" },
-                              { label: "Daily", value: "daily" },
-                              { label: "Weekly", value: "weekly" },
-                              { label: "Monthly", value: "monthly" }
-                            ]}
-                            onChange={(val) => setNewAnnouncement({...newAnnouncement, repeatInterval: val})}
-                            isOpen={activeDropdown === 'repeat'}
-                            onToggle={() => setActiveDropdown(activeDropdown === 'repeat' ? null : 'repeat')}
-                            icon={Repeat}
-                          />
-
-                          <div className="flex items-center justify-between p-3 bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-xl">
-                             <div className="flex items-center gap-3">
-                                <div className={`p-2 rounded-lg ${newAnnouncement.crossPost ? 'bg-indigo-500/10 text-indigo-500' : 'bg-gray-200 dark:bg-white/10 text-gray-500'}`}>
-                                   <Send className="w-4 h-4" />
-                                </div>
-                                <div>
-                                   <div className="text-sm font-bold text-gray-900 dark:text-white">Auto-Publish</div>
-                                   <div className="text-xs text-gray-500">Automatically publish to follower servers</div>
-                                </div>
-                             </div>
-                             <button
-                               onClick={() => setNewAnnouncement({...newAnnouncement, crossPost: !newAnnouncement.crossPost})}
-                               className={`relative w-11 h-6 rounded-full transition-colors ${
-                                 newAnnouncement.crossPost ? 'bg-indigo-500' : 'bg-gray-300 dark:bg-white/20'
-                               }`}
-                             >
-                               <div className={`absolute top-1 left-1 w-4 h-4 bg-white rounded-full transition-transform ${
-                                 newAnnouncement.crossPost ? 'translate-x-5' : 'translate-x-0'
-                               }`} />
-                             </button>
+                        </div>
+                      )}
+                      <div className="p-4 bg-gradient-to-r from-purple-500/10 to-pink-500/10 rounded-xl border border-purple-500/20">
+                        <div className="flex items-center gap-2 mb-2">
+                          <Bot className="w-4 h-4 text-purple-500" />
+                          <span className="text-sm font-bold text-gray-700 dark:text-gray-300">AI Content Generator</span>
+                        </div>
+                        <div className="flex gap-2">
+                          <input value={aiPrompt} onChange={e => setAiPrompt(e.target.value)} placeholder="e.g., Create a welcome message for new members"
+                            className="flex-1 p-2 bg-white/50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-lg text-sm" />
+                          <button onClick={handleAIGenerate} disabled={generating}
+                            className="px-4 py-2 bg-purple-600 text-white rounded-lg text-sm font-bold disabled:opacity-50">
+                            {generating ? 'Generating...' : <><Wand2 className="w-4 h-4 inline mr-1" /> Generate</>}
+                          </button>
+                        </div>
+                      </div>
+                      <div>
+                        <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Message Content</label>
+                        <textarea value={form.content} onChange={e => setForm(f => ({ ...f, content: e.target.value }))}
+                          placeholder={`Write your ${form.type}... Supports Markdown, {{guild.name}}, {{current_date}} variables.`}
+                          className="w-full p-4 bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-2xl h-40 focus:ring-4 focus:ring-pink-500/10 outline-none resize-none font-medium text-sm" />
+                        <div className="text-right text-xs text-gray-400 mt-1">{form.content.length} chars</div>
+                      </div>
+                      <button onClick={() => setShowPreview(!showPreview)} className="text-xs font-bold text-pink-500 hover:underline flex items-center gap-1">
+                        <Eye className="w-3 h-3" /> {showPreview ? 'Hide' : 'Show'} Preview
+                      </button>
+                      {showPreview && (
+                        <div className="p-4 bg-gray-50 dark:bg-white/5 rounded-xl border border-gray-200 dark:border-white/10">
+                          <div className="text-xs text-gray-400 mb-2">PREVIEW</div>
+                          <div className="text-sm text-gray-900 dark:text-white whitespace-pre-wrap">{form.content || '(No content)'}</div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                  {activeTab === 'embed' && (
+                    <div className="space-y-4 animate-in fade-in slide-in-from-right-4 duration-300">
+                      <div>
+                        <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Embed Title</label>
+                        <input value={form.embed.title} onChange={e => setForm(f => ({ ...f, embed: { ...f.embed, title: e.target.value } }))}
+                          placeholder="Big Bold Title" className="w-full p-3 bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-xl text-sm" />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Embed Description</label>
+                        <textarea value={form.embed.description} onChange={e => setForm(f => ({ ...f, embed: { ...f.embed, description: e.target.value } }))}
+                          placeholder="Detailed description with **markdown** support" rows={3}
+                          className="w-full p-3 bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-xl text-sm resize-none" />
+                      </div>
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Color</label>
+                          <div className="flex gap-2">
+                            <input type="color" value={form.embed.color}
+                              onChange={e => setForm(f => ({ ...f, embed: { ...f.embed, color: e.target.value } }))}
+                              className="w-12 h-10 rounded-lg cursor-pointer border-0 p-0" />
+                            <input value={form.embed.color} onChange={e => setForm(f => ({ ...f, embed: { ...f.embed, color: e.target.value } }))}
+                              className="flex-1 p-3 bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-xl text-sm font-mono uppercase" />
                           </div>
-                       </div>
-                    )}
-                 </div>
+                        </div>
+                        <div>
+                          <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Image URL</label>
+                          <input value={form.embed.image} onChange={e => setForm(f => ({ ...f, embed: { ...f.embed, image: e.target.value } }))}
+                            placeholder="https://..." className="w-full p-3 bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-xl text-sm" />
+                        </div>
+                      </div>
+                      <div>
+                        <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Thumbnail URL</label>
+                        <input value={form.embed.thumbnail} onChange={e => setForm(f => ({ ...f, embed: { ...f.embed, thumbnail: e.target.value } }))}
+                          placeholder="https://..." className="w-full p-3 bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-xl text-sm" />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Footer Text</label>
+                        <input value={form.embed.footer} onChange={e => setForm(f => ({ ...f, embed: { ...f.embed, footer: e.target.value } }))}
+                          placeholder="Small text at the bottom" className="w-full p-3 bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-xl text-sm" />
+                      </div>
+                    </div>
+                  )}
+                  {activeTab === 'targeting' && (
+                    <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-300">
+                      <div>
+                        <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-3">Target Channels</label>
+                        <div className="grid grid-cols-2 gap-2 max-h-48 overflow-y-auto p-1">
+                          {channels.map((ch: any) => (
+                            <button key={ch.id} onClick={() => {
+                              const exists = form.channelIds.includes(ch.id);
+                              setForm(f => ({ ...f, channelIds: exists ? f.channelIds.filter(id => id !== ch.id) : [...f.channelIds, ch.id] }));
+                            }} className={`flex items-center gap-2 p-2.5 rounded-xl text-left transition-all text-sm
+                              ${form.channelIds.includes(ch.id) ? 'bg-pink-500/10 border border-pink-500/30 text-pink-600' : 'hover:bg-gray-100 dark:hover:bg-white/5 border border-transparent'}`}>
+                              <div className={`w-4 h-4 rounded border flex items-center justify-center ${form.channelIds.includes(ch.id) ? 'bg-pink-500 border-pink-500 text-white' : 'border-gray-300'}`}>
+                                {form.channelIds.includes(ch.id) && <Check className="w-3 h-3" />}
+                              </div>
+                              <Hash className="w-3.5 h-3.5 text-gray-400" />
+                              <span className="font-bold truncate">{ch.name}</span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                      <div>
+                        <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-3">Role Mentions</label>
+                        <div className="grid grid-cols-2 gap-2 max-h-48 overflow-y-auto p-1">
+                          {roles.map((role: any) => (
+                            <button key={role.id} onClick={() => {
+                              const exists = form.mentions.includes(role.id);
+                              setForm(f => ({ ...f, mentions: exists ? f.mentions.filter(id => id !== role.id) : [...f.mentions, role.id] }));
+                            }} className={`flex items-center gap-2 p-2.5 rounded-xl text-left transition-all text-sm
+                              ${form.mentions.includes(role.id) ? 'bg-indigo-500/10 border border-indigo-500/30 text-indigo-600' : 'hover:bg-gray-100 dark:hover:bg-white/5 border border-transparent'}`}>
+                              <div className={`w-4 h-4 rounded border flex items-center justify-center ${form.mentions.includes(role.id) ? 'bg-indigo-500 border-indigo-500 text-white' : 'border-gray-300'}`}>
+                                {form.mentions.includes(role.id) && <Check className="w-3 h-3" />}
+                              </div>
+                              <div className="w-2 h-2 rounded-full" style={{ backgroundColor: role.color ? `#${role.color.toString(16)}` : '#99aab5' }} />
+                              <span className="font-bold truncate">{role.name}</span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                  {activeTab === 'schedule' && (
+                    <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-300">
+                      <div>
+                        <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Schedule Time</label>
+                        <input type="datetime-local" value={form.scheduledFor}
+                          onChange={e => setForm(f => ({ ...f, scheduledFor: e.target.value }))}
+                          className="w-full p-3 bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-xl text-sm" />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-3">Repeat</label>
+                        <div className="grid grid-cols-5 gap-2">
+                          {repeatOptions.map(opt => (
+                            <button key={opt.value} onClick={() => setForm(f => ({ ...f, repeatInterval: opt.value }))}
+                              className={`flex flex-col items-center gap-2 p-3 rounded-xl text-sm font-bold transition-all border-2
+                                ${form.repeatInterval === opt.value ? 'border-pink-500 bg-pink-500/10 text-pink-500' : 'border-gray-200 dark:border-white/10 text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-white/5'}`}>
+                              <opt.icon className="w-5 h-5" />
+                              {opt.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                      {form.repeatInterval === 'custom' && (
+                        <div>
+                          <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Cron Expression</label>
+                          <input value={form.cronExpression} onChange={e => setForm(f => ({ ...f, cronExpression: e.target.value }))}
+                            placeholder="0 9 * * 1 (Every Monday at 9 AM)" className="w-full p-3 bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-xl text-sm font-mono" />
+                          <p className="text-xs text-gray-400 mt-1">Supports standard cron format. See crontab.guru for help.</p>
+                        </div>
+                      )}
+                      {form.repeatInterval !== 'none' && (
+                        <div className="p-4 bg-gray-50 dark:bg-white/5 rounded-xl space-y-3">
+                          <h4 className="text-sm font-bold text-gray-700 dark:text-gray-300">Recurrence End</h4>
+                          <div className="grid grid-cols-2 gap-3">
+                            <div>
+                              <label className="text-xs text-gray-500">End after X occurrences</label>
+                              <input type="number" value={form.recurrence.endAfter} onChange={e => setForm(f => ({ ...f, recurrence: { ...f.recurrence, endAfter: e.target.value } }))}
+                                placeholder="Never" className="w-full p-2 bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-lg text-sm" />
+                            </div>
+                            <div>
+                              <label className="text-xs text-gray-500">End by date</label>
+                              <input type="date" value={form.recurrence.endBy} onChange={e => setForm(f => ({ ...f, recurrence: { ...f.recurrence, endBy: e.target.value } }))}
+                                className="w-full p-2 bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-lg text-sm" />
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                      <div>
+                        <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Timezone</label>
+                        <select value={form.timezone} onChange={e => setForm(f => ({ ...f, timezone: e.target.value }))}
+                          className="w-full p-3 bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-xl text-sm">
+                          {timezones.map(tz => <option key={tz.value} value={tz.value}>{tz.label}</option>)}
+                        </select>
+                      </div>
+                      <div className="flex items-center justify-between p-3 bg-gray-50 dark:bg-white/5 rounded-xl">
+                        <div className="flex items-center gap-3">
+                          <Send className={`w-5 h-5 ${form.crossPost ? 'text-indigo-500' : 'text-gray-400'}`} />
+                          <div>
+                            <div className="text-sm font-bold text-gray-900 dark:text-white">Auto-Publish</div>
+                            <div className="text-xs text-gray-500">Publish to follower servers</div>
+                          </div>
+                        </div>
+                        <button onClick={() => setForm(f => ({ ...f, crossPost: !f.crossPost }))}
+                          className={`relative w-11 h-6 rounded-full transition-colors ${form.crossPost ? 'bg-indigo-500' : 'bg-gray-300 dark:bg-white/20'}`}>
+                          <div className={`absolute top-1 w-4 h-4 bg-white rounded-full transition-transform ${form.crossPost ? 'left-6' : 'left-1'}`} />
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                  {activeTab === 'advanced' && (
+                    <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-300">
+                      <div>
+                        <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Variables (for templates)</label>
+                        <div className="space-y-2">
+                          {Object.entries(form.variables).map(([key, val]) => (
+                            <div key={key} className="flex gap-2 items-center">
+                              <span className="text-xs font-mono bg-gray-100 dark:bg-white/10 px-2 py-1 rounded">{key}</span>
+                              <input value={val} onChange={e => setForm(f => ({ ...f, variables: { ...f.variables, [key]: e.target.value } }))}
+                                className="flex-1 p-2 bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-lg text-sm" />
+                            </div>
+                          ))}
+                          <button onClick={() => {
+                            const key = prompt('Variable name (e.g., server_name):');
+                            if (key) setForm(f => ({ ...f, variables: { ...f.variables, [key]: '' } }));
+                          }} className="text-xs text-pink-500 font-bold hover:underline">+ Add Variable</button>
+                        </div>
+                      </div>
+                      <div className="p-4 bg-yellow-500/10 border border-yellow-500/20 rounded-xl">
+                        <div className="flex items-center gap-2 mb-2">
+                          <AlertCircle className="w-4 h-4 text-yellow-500" />
+                          <span className="text-sm font-bold text-yellow-700 dark:text-yellow-400">Retry Configuration</span>
+                        </div>
+                        <p className="text-xs text-yellow-600 dark:text-yellow-400">
+                          Failed announcements will be retried up to 3 times with exponential backoff (1min, 5min, 15min delays).
+                        </p>
+                      </div>
+                    </div>
+                  )}
+                </div>
               </div>
-
-              {/* Footer */}
               <div className="p-6 bg-gray-50 dark:bg-black/20 border-t border-gray-100 dark:border-white/5 flex gap-4">
-                 <button
-                   onClick={() => setShowModal(false)}
-                   className="px-6 py-3 rounded-xl font-bold text-gray-500 hover:bg-gray-200 dark:hover:bg-white/10 transition-all"
-                 >
-                   Cancel
-                 </button>
-                 <button
-                   onClick={handleCreate}
-                   disabled={loading || (!newAnnouncement.content && !newAnnouncement.embed.title)}
-                   className="flex-1 px-6 py-3 bg-gradient-to-r from-pink-600 to-rose-600 text-white rounded-xl hover:from-pink-700 hover:to-rose-700 font-bold transition-all shadow-lg shadow-pink-500/20 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
-                 >
-                   {newAnnouncement.scheduledFor ? 'Schedule' : 'Send Now'}
-                 </button>
+                <button onClick={() => { setShowModal(false); setEditingId(null); }}
+                  className="px-6 py-3 rounded-xl font-bold text-gray-500 hover:bg-gray-200 dark:hover:bg-white/10 transition-all">
+                  Cancel
+                </button>
+                <button onClick={handleCreateOrUpdate}
+                  className="flex-1 px-6 py-3 bg-gradient-to-r from-pink-600 to-rose-600 text-white rounded-xl hover:from-pink-700 hover:to-rose-700 font-bold shadow-lg shadow-pink-500/20 active:scale-95 transition-all">
+                  {editingId ? 'Update' : form.scheduledFor ? 'Schedule' : 'Send Now'}
+                </button>
               </div>
-
             </motion.div>
           </div>
         )}
       </AnimatePresence>
-      </div>
-      <FeatureGateOverlay
-        open={!!selectedGuildId && !!isLocked}
-        featureTitle="Announcements"
-        requiredPlan={access?.requiredPlan}
-        allowedPlans={access?.allowedPlans}
-        trialStatus={access?.trialStatus}
-        trialExpiresAt={access?.trialExpiresAt}
-        pricingPath={access?.pricingPath || '/pricing'}
-        onStartTrial={handleStartTrial}
-        trialLoading={trialLoading}
-      />
-      </div>
+
+      {/* Audit Log Modal */}
+      <AnimatePresence>
+        {showAudit && (
+          <div className="fixed inset-0 flex items-center justify-center z-[110] px-4">
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+              onClick={() => setShowAudit(false)} className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
+            <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }}
+              className="relative w-full max-w-lg bg-white dark:bg-[#0f172a] rounded-2xl shadow-2xl border border-gray-200 dark:border-white/10 max-h-[80vh] overflow-hidden">
+              <div className="p-6 border-b border-gray-100 dark:border-white/5 flex justify-between items-center">
+                <h3 className="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                  <Activity className="w-5 h-5 text-pink-500" /> Audit Log
+                </h3>
+                <button onClick={() => setShowAudit(false)}><X className="w-5 h-5 text-gray-400" /></button>
+              </div>
+              <div className="p-6 overflow-y-auto custom-scrollbar max-h-[60vh] space-y-3">
+                {auditLog.length === 0 && <p className="text-sm text-gray-500 text-center py-8">No audit entries yet</p>}
+                {auditLog.map((entry: any, i) => (
+                  <div key={i} className="flex gap-3 p-3 bg-gray-50 dark:bg-white/5 rounded-xl">
+                    <div className={`p-1.5 rounded-lg h-fit ${entry.status === 'sent' ? 'bg-green-500/10 text-green-500' : entry.status === 'failed' ? 'bg-red-500/10 text-red-500' : 'bg-blue-500/10 text-blue-500'}`}>
+                      {entry.status === 'sent' ? <CheckCircle2 className="w-4 h-4" /> : entry.status === 'failed' ? <XCircle className="w-4 h-4" /> : <Clock3 className="w-4 h-4" />}
+                    </div>
+                    <div className="flex-1">
+                      <div className="text-sm font-bold text-gray-900 dark:text-white capitalize">{entry.action}</div>
+                      <div className="text-xs text-gray-500">{entry.details ? JSON.stringify(entry.details) : ''}</div>
+                      <div className="text-xs text-gray-400 mt-0.5">{format(new Date(entry.timestamp), 'MMM d, h:mm a')}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      <FeatureGateOverlay open={!!selectedGuildId && !!isLocked} featureTitle="Announcements"
+        requiredPlan={access?.requiredPlan} allowedPlans={access?.allowedPlans}
+        trialStatus={access?.trialStatus} trialExpiresAt={access?.trialExpiresAt}
+        pricingPath={access?.pricingPath || '/pricing'} onStartTrial={async () => {
+          if (!selectedGuildId) return; setLoading(true);
+          try { await startTrial(); await refreshGate(); await loadData(); toast.success('1-day trial started'); }
+          catch (e: any) { toast.error(e?.response?.data?.error || 'Could not start trial'); }
+          finally { setLoading(false); }
+        }} trialLoading={false} />
     </DashboardLayout>
   );
 }

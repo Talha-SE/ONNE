@@ -34,5 +34,8 @@ export const config = {
   },
   supabase: {
     connectionString: process.env.SUPABASE_DB_URL,
+  },
+  search: {
+    serperApiKey: process.env.SERPER_API_KEY,
   }
 };

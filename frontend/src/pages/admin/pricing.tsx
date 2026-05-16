@@ -113,27 +113,30 @@ export default function AdminPricingPage() {
                   <th className="text-left px-4 py-3 text-xs uppercase tracking-widest text-muted-foreground">Current Plan</th>
                   <th className="text-left px-4 py-3 text-xs uppercase tracking-widest text-muted-foreground">Translation Usage</th>
                   <th className="text-left px-4 py-3 text-xs uppercase tracking-widest text-muted-foreground">Backup Usage</th>
+                  <th className="text-left px-4 py-3 text-xs uppercase tracking-widest text-muted-foreground">AI Messages</th>
                   <th className="text-left px-4 py-3 text-xs uppercase tracking-widest text-muted-foreground">Override Reason</th>
                   <th className="text-left px-4 py-3 text-xs uppercase tracking-widest text-muted-foreground">Trials</th>
                   <th className="text-left px-4 py-3 text-xs uppercase tracking-widest text-muted-foreground">Actions</th>
                 </tr>
               </thead>
               <tbody>
-                {loading ? (
-                  <tr>
-                    <td colSpan={7} className="px-4 py-10 text-center text-muted-foreground">Loading servers...</td>
-                  </tr>
-                ) : filteredRows.length === 0 ? (
-                  <tr>
-                    <td colSpan={7} className="px-4 py-10 text-center text-muted-foreground">No servers found.</td>
-                  </tr>
-                ) : (
+                  {loading ? (
+                    <tr>
+                      <td colSpan={8} className="px-4 py-10 text-center text-muted-foreground">Loading servers...</td>
+                    </tr>
+                  ) : filteredRows.length === 0 ? (
+                    <tr>
+                      <td colSpan={8} className="px-4 py-10 text-center text-muted-foreground">No servers found.</td>
+                    </tr>
+                  ) : (
                   filteredRows.map((row) => {
                     const plan = row.planMeta?.plan || 'free';
                     const translationLimit = row.planMeta?.limits?.translationMonthlyLimit;
                     const translationUsed = row.planMeta?.usage?.translationMonthlyUsed ?? 0;
                     const backupLimit = row.planMeta?.limits?.backupMonthlyLimit;
                     const backupUsed = row.planMeta?.usage?.backupMonthlyUsed ?? 0;
+                    const aiMessageLimit = row.planMeta?.limits?.aiMessageMonthlyLimit;
+                    const aiMessageUsed = row.planMeta?.usage?.aiMessagesMonthlyUsed ?? 0;
 
                     return (
                       <tr key={row.guildId} className="border-b border-border/30 last:border-none">
@@ -162,6 +165,9 @@ export default function AdminPricingPage() {
                         </td>
                         <td className="px-4 py-4 text-sm text-foreground">
                           {backupLimit == null ? `${backupUsed} / unlimited` : `${backupUsed} / ${backupLimit}`}
+                        </td>
+                        <td className="px-4 py-4 text-sm text-foreground">
+                          {aiMessageLimit == null ? `${aiMessageUsed} / unlimited` : `${aiMessageUsed} / ${aiMessageLimit}`}
                         </td>
                         <td className="px-4 py-4">
                           <input

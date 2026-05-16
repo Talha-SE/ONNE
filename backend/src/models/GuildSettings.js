@@ -383,6 +383,11 @@ const guildSettingsSchema = new mongoose.Schema({
     backups: {
       monthKey: { type: String, default: null },
       monthlyCount: { type: Number, default: 0 }
+    },
+    aiMessages: {
+      monthKey: { type: String, default: null },
+      monthlyCount: { type: Number, default: 0 },
+      limitNoticeAt: { type: Date, default: null }
     }
   },
   createdAt: {
