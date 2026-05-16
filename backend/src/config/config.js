@@ -29,7 +29,7 @@ export const config = {
   topgg: {
     token: process.env.TOPGG_TOKEN,
     webhookAuth: process.env.TOPGG_WEBHOOK_AUTH,
-    baseServerCount: parseInt(process.env.TOPGG_BASE_SERVER_COUNT, 10) || 9000,
+    baseServerCount: parseInt(process.env.TOPGG_BASE_SERVER_COUNT, 10) || 19000,
     postIntervalMs: parseInt(process.env.TOPGG_POST_INTERVAL_MS, 10) || (30 * 60 * 1000),
   },
   supabase: {
