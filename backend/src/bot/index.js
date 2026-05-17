@@ -1,4 +1,4 @@
-import { Client, GatewayIntentBits, Collection } from 'discord.js';
+import { Client, GatewayIntentBits, Collection, Options } from 'discord.js';
 import { AutoPoster } from 'topgg-autoposter';
 import { config } from '../config/config.js';
 import { loadCommands } from './handlers/commandHandler.js';
@@ -17,15 +17,36 @@ function getDisplayedServerCount(botClient) {
 }
 
 export async function startBot() {
+  const intents = [
+    GatewayIntentBits.Guilds,
+    GatewayIntentBits.GuildMembers,
+    GatewayIntentBits.GuildMessages,
+    GatewayIntentBits.MessageContent,
+    GatewayIntentBits.GuildMessageReactions,
+  ];
+
+  if (config.discord.enablePresences) {
+    intents.push(GatewayIntentBits.GuildPresences);
+  }
+
   client = new Client({
-    intents: [
-      GatewayIntentBits.Guilds,
-      GatewayIntentBits.GuildMembers,
-      GatewayIntentBits.GuildMessages,
-      GatewayIntentBits.MessageContent,
-      GatewayIntentBits.GuildPresences,
-      GatewayIntentBits.GuildMessageReactions,
-    ],
+    intents,
+    makeCache: Options.cacheWithLimits({
+      MessageManager: config.discord.messageCacheMaxSize,
+      PresenceManager: config.discord.enablePresences ? 100 : 0,
+      ReactionManager: 0,
+      ReactionUserManager: 0,
+      GuildMemberManager: {
+        maxSize: config.discord.memberCacheLimit,
+        keepOverLimit: (member) => member.id === member.client.user.id,
+      },
+    }),
+    sweepers: {
+      messages: {
+        interval: 300,
+        lifetime: config.discord.messageCacheLifetimeSeconds,
+      },
+    },
   });
 
   // Initialize commands collection

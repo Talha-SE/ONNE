@@ -12,8 +12,27 @@ let supabasePool = null;
 let initialized = false;
 const settingsCache = new Map();
 const CACHE_TTL_MS = 30 * 1000;
+const CACHE_MAX_ENTRIES = 250;
 
 const mistral = config.mistral.apiKey ? new Mistral(config.mistral.apiKey) : null;
+
+function pruneSettingsCache() {
+  const now = Date.now();
+  for (const [key, value] of settingsCache) {
+    if (!value?.ts || (now - value.ts) >= CACHE_TTL_MS) {
+      settingsCache.delete(key);
+    }
+  }
+
+  if (settingsCache.size <= CACHE_MAX_ENTRIES) return;
+  const overBy = settingsCache.size - CACHE_MAX_ENTRIES;
+  let removed = 0;
+  for (const key of settingsCache.keys()) {
+    settingsCache.delete(key);
+    removed += 1;
+    if (removed >= overBy) break;
+  }
+}
 
 const DEFAULTS = {
   enabled: false,
@@ -384,6 +403,7 @@ export const AICharacterService = {
 
     const result = await pool.query('SELECT * FROM ai_character_settings WHERE guild_id = $1 LIMIT 1', [key]);
     const data = result.rows[0] ? normalizeSettings(result.rows[0]) : { ...DEFAULTS };
+    pruneSettingsCache();
     settingsCache.set(key, { ts: Date.now(), data });
     return data;
   },
@@ -443,6 +463,7 @@ export const AICharacterService = {
       ]
     );
 
+    pruneSettingsCache();
     settingsCache.set(String(guildId), { ts: Date.now(), data: settings });
     return settings;
   },

@@ -13,9 +13,6 @@ export async function execute(client) {
   console.log(`Serving ${realServers} real servers`);
   console.log(`Top.gg displayed server count: ${displayedServers} (base ${config.topgg.baseServerCount || 19000} + real ${realServers})`);
 
-  // Start Scheduler
-  Scheduler.start(client);
-
   // Set bot status
   client.user.setPresence({
     activities: [{ name: 'your servers | /help' }],

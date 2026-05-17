@@ -5,15 +5,30 @@ import { AutoPostService } from '../../services/AutoPostService.js';
 const activeTasks = new Map();
 let clientRef = null;
 let reloadInterval = null;
+const RELOAD_INTERVAL_MS = Math.max(30000, Number(process.env.AUTOMATION_SCHEDULER_RELOAD_MS) || 120000);
+const TASK_FIELDS = '_id guildId channelId enabled cronExpression timezone taskType messageContent prompt topic customPrompt generatedBy settings';
 
-async function executeTask(taskDoc) {
+function getTaskSignature(taskDoc) {
+  const updated = taskDoc?.updatedAt ? new Date(taskDoc.updatedAt).getTime() : 0;
+  return [
+    Boolean(taskDoc.enabled),
+    String(taskDoc.cronExpression || ''),
+    String(taskDoc.timezone || 'UTC'),
+    updated,
+  ].join('|');
+}
+
+async function executeTask(taskId) {
+  const taskDoc = await AutoTask.findById(taskId).select(TASK_FIELDS).lean();
+  if (!taskDoc?.enabled) return;
+
   const guild = clientRef.guilds.cache.get(taskDoc.guildId);
   if (!guild) return;
 
   const channel = guild.channels.cache.get(taskDoc.channelId);
   if (!channel) {
     await AutoTask.updateOne(
-      { _id: taskDoc._id },
+      { _id: taskId },
       { $set: { lastRunStatus: 'failed', lastError: 'Channel not found', lastRunAt: new Date() } }
     );
     return;
@@ -31,16 +46,16 @@ async function executeTask(taskDoc) {
     await channel.send(content);
 
     await AutoTask.updateOne(
-      { _id: taskDoc._id },
+      { _id: taskId },
       {
         $set: { lastRunStatus: 'success', lastRunAt: new Date(), lastError: null },
         $inc: { runCount: 1 },
       }
     );
   } catch (err) {
-    console.error(`[AutoTask ${taskDoc._id}] Execution error:`, err.message);
+    console.error(`[AutoTask ${taskId}] Execution error:`, err.message);
     await AutoTask.updateOne(
-      { _id: taskDoc._id },
+      { _id: taskId },
       { $set: { lastRunStatus: 'failed', lastError: err.message, lastRunAt: new Date() } }
     );
   }
@@ -53,14 +68,17 @@ async function registerTask(taskDoc) {
   if (!taskDoc.enabled) return;
   if (!cron.validate(taskDoc.cronExpression)) return;
 
+  const signature = getTaskSignature(taskDoc);
   const scheduledTask = cron.schedule(taskDoc.cronExpression, () => {
-    executeTask(taskDoc);
+    executeTask(id).catch((err) => {
+      console.error(`[AutomationScheduler] Task ${id} execution failed:`, err);
+    });
   }, {
     scheduled: true,
     timezone: taskDoc.timezone || 'UTC',
   });
 
-  activeTasks.set(id, { scheduledTask });
+  activeTasks.set(id, { scheduledTask, signature });
 }
 
 function unregisterTask(id) {
@@ -74,14 +92,14 @@ async function reloadAllTasks() {
   const knownIds = new Set(activeTasks.keys());
 
   try {
-    const tasks = await AutoTask.find();
+    const tasks = await AutoTask.find().select(`${TASK_FIELDS} updatedAt`).lean();
 
     for (const taskDoc of tasks) {
       const id = taskDoc._id.toString();
       knownIds.delete(id);
 
       const existing = activeTasks.get(id);
-      const needsUpdate = !existing || existing.enabled !== taskDoc.enabled;
+      const needsUpdate = !existing || existing.signature !== getTaskSignature(taskDoc);
 
       if (needsUpdate) {
         await registerTask(taskDoc);
@@ -99,13 +117,20 @@ async function reloadAllTasks() {
 export function startAutomationScheduler(client) {
   clientRef = client;
 
+  if (reloadInterval) {
+    clearInterval(reloadInterval);
+    reloadInterval = null;
+  }
+
   reloadAllTasks();
 
   reloadInterval = setInterval(() => {
     reloadAllTasks();
-  }, 30000);
+  }, RELOAD_INTERVAL_MS);
 
-  console.log('[AutomationScheduler] Started — per-task cron scheduling with 30s reload');
+  reloadInterval.unref?.();
+
+  console.log(`[AutomationScheduler] Started — per-task cron scheduling with ${Math.round(RELOAD_INTERVAL_MS / 1000)}s reload`);
 }
 
 export function stopAutomationScheduler() {

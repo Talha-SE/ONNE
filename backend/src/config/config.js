@@ -3,6 +3,11 @@ export const config = {
     token: process.env.DISCORD_TOKEN,
     clientId: process.env.DISCORD_CLIENT_ID,
     clientSecret: process.env.DISCORD_CLIENT_SECRET,
+    enablePresences: process.env.DISCORD_ENABLE_PRESENCES === 'true',
+    memberCacheLimit: parseInt(process.env.DISCORD_MEMBER_CACHE_LIMIT, 10) || 25,
+    messageCacheMaxSize: parseInt(process.env.DISCORD_MESSAGE_CACHE_MAX_SIZE, 10) || 10,
+    messageCacheLifetimeSeconds: parseInt(process.env.DISCORD_MESSAGE_CACHE_LIFETIME_SECONDS, 10) || 120,
+    memberFetchThreshold: parseInt(process.env.DISCORD_MEMBER_FETCH_THRESHOLD, 10) || 1000,
   },
   database: {
     uri: process.env.MONGODB_URI || 'mongodb://localhost:27017/onne',

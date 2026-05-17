@@ -6,11 +6,21 @@ class RelayService {
   constructor() {
     this.relayCooldownMs = 750;
     this.lastRelayByUserChannel = new Map();
+    this.cooldownPruneMs = 60 * 1000;
+    this.lastPruneAt = 0;
   }
 
   isRateLimited(message) {
     const key = `${message.channel.id}:${message.author.id}`;
     const now = Date.now();
+    if (now - this.lastPruneAt >= this.cooldownPruneMs) {
+      for (const [entryKey, ts] of this.lastRelayByUserChannel) {
+        if (now - ts > this.cooldownPruneMs) {
+          this.lastRelayByUserChannel.delete(entryKey);
+        }
+      }
+      this.lastPruneAt = now;
+    }
     const last = this.lastRelayByUserChannel.get(key) || 0;
     if ((now - last) < this.relayCooldownMs) return true;
     this.lastRelayByUserChannel.set(key, now);

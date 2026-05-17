@@ -1,5 +1,6 @@
 import cron from 'node-cron';
 import { RoleManager } from '../../services/roleManager.js';
+import { config } from '../../config/config.js';
 import { PollService } from '../../services/PollService.js';
 import { ScheduledAnnouncement } from '../../models/ScheduledAnnouncement.js';
 import { VoteRewardsService } from '../../services/VoteRewardsService.js';
@@ -11,8 +12,12 @@ import { AnnouncementService } from '../../services/AnnouncementService.js';
 export const Scheduler = {
   cronTasks: new Map(),
   client: null,
+  started: false,
 
   start(client) {
+    if (this.started) return;
+
+    this.started = true;
     this.client = client;
     console.log('⏰ Scheduler started with node-cron + Bull queue');
 
@@ -146,6 +151,18 @@ export const Scheduler = {
     console.log('⏰ Running daily tasks...');
     for (const guild of client.guilds.cache.values()) {
       try {
+        // Avoid fetching full member lists for very large guilds to prevent huge memory spikes.
+        // For large guilds, process only members currently cached and skip a full fetch.
+        const threshold = config.discord.memberFetchThreshold || 1000;
+        if (guild.memberCount > threshold) {
+          console.log(`Skipping full member fetch for large guild ${guild.id} (${guild.memberCount} members). Processing cached members only.`);
+          for (const member of guild.members.cache.values()) {
+            if (member.user.bot) continue;
+            await RoleManager.evaluateTimeInServerRules(guild, member);
+          }
+          continue;
+        }
+
         const members = await guild.members.fetch();
         for (const member of members.values()) {
           if (member.user.bot) continue;
@@ -179,5 +196,6 @@ export const Scheduler = {
       task.stop();
     }
     this.cronTasks.clear();
+    this.started = false;
   },
 };

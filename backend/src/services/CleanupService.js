@@ -2,8 +2,8 @@ import { ChannelType, PermissionFlagsBits } from 'discord.js';
 import { GuildSettings } from '../models/GuildSettings.js';
 
 const RUN_INTERVAL_MS = 5 * 60 * 1000;
-const MAX_CHANNELS_PER_GUILD = 20;
-const MAX_MESSAGES_PER_CHANNEL_SCAN = 500;
+const MAX_CHANNELS_PER_GUILD = 10;
+const MAX_MESSAGES_PER_CHANNEL_SCAN = 250;
 
 class CleanupService {
   constructor() {
@@ -21,13 +21,15 @@ class CleanupService {
         console.error('Cleanup sweep error:', error);
       });
     }, RUN_INTERVAL_MS);
+    this.timer.unref?.();
 
     // Run once shortly after startup
-    setTimeout(() => {
+    const initialSweep = setTimeout(() => {
       this.runSweep().catch((error) => {
         console.error('Initial cleanup sweep error:', error);
       });
     }, 15000);
+    initialSweep.unref?.();
 
     console.log(`[Cleanup] Service started. Interval: ${Math.round(RUN_INTERVAL_MS / 60000)} minutes`);
   }
@@ -112,10 +114,10 @@ class CleanupService {
     return false;
   }
 
-  async collectChannelMessagesForDeletion(channel, cutoff, targets, contentTypes, guild, excludedRoleIds, memberRoleCache) {
-    const deletable = [];
+  async cleanupChannelMessages(channel, cutoff, targets, contentTypes, guild, excludedRoleIds, memberRoleCache) {
     let scanned = 0;
     let before = undefined;
+    let deletedCount = 0;
 
     while (scanned < MAX_MESSAGES_PER_CHANNEL_SCAN) {
       const batchSize = Math.min(100, MAX_MESSAGES_PER_CHANNEL_SCAN - scanned);
@@ -128,12 +130,17 @@ class CleanupService {
 
       for (const msg of batchMessages) {
         if (await this.isEligibleMessage(msg, cutoff, targets, contentTypes, guild, excludedRoleIds, memberRoleCache)) {
-          deletable.push(msg);
+          try {
+            await msg.delete('Automated cleanup policy');
+            deletedCount += 1;
+          } catch (error) {
+            // Ignore per-message failures; continue with other messages
+          }
         }
       }
     }
 
-    return deletable;
+    return deletedCount;
   }
 
   async runGuildCleanup(settings) {
@@ -175,7 +182,7 @@ class CleanupService {
       if (!perms?.has(PermissionFlagsBits.ReadMessageHistory)) continue;
       if (!perms?.has(PermissionFlagsBits.ManageMessages)) continue;
 
-      const deletable = await this.collectChannelMessagesForDeletion(
+      deletedCount += await this.cleanupChannelMessages(
         channel,
         cutoff,
         targets,
@@ -184,14 +191,6 @@ class CleanupService {
         excludedRoleIds,
         memberRoleCache
       );
-      for (const message of deletable) {
-        try {
-          await message.delete('Automated cleanup policy');
-          deletedCount += 1;
-        } catch (error) {
-          // Ignore per-message failures; continue with other messages
-        }
-      }
     }
 
     return { deleted: deletedCount, error: null };

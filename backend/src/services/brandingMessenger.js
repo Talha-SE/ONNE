@@ -3,6 +3,8 @@ import { GuildSettings } from '../models/GuildSettings.js';
 
 const BRANDING_CACHE_TTL_MS = 30 * 1000;
 const WEBHOOK_CACHE_TTL_MS = 5 * 60 * 1000;
+const BRANDING_CACHE_MAX_ENTRIES = 250;
+const WEBHOOK_CACHE_MAX_ENTRIES = 250;
 const BRAND_WEBHOOK_NAME = 'ONNE Branding';
 const DEFAULT_ONNE_COLOR = 0x5865f2;
 const WEBHOOK_MAX_AVATAR_URL_LENGTH = 2048;
@@ -10,6 +12,24 @@ const WEBHOOK_MAX_USERNAME_LENGTH = 80;
 
 const brandingCache = new Map();
 const webhookCache = new Map();
+
+function pruneCache(cache, ttlMs, maxEntries) {
+  const now = Date.now();
+  for (const [key, value] of cache) {
+    if (!value?.ts || (now - value.ts) >= ttlMs) {
+      cache.delete(key);
+    }
+  }
+
+  if (cache.size <= maxEntries) return;
+  const overBy = cache.size - maxEntries;
+  let removed = 0;
+  for (const key of cache.keys()) {
+    cache.delete(key);
+    removed += 1;
+    if (removed >= overBy) break;
+  }
+}
 
 function isHexColor(value) {
   return /^#[0-9a-fA-F]{6}$/.test(String(value || '').trim());
@@ -58,6 +78,7 @@ export async function getGuildBranding(guildId, settings = null) {
 
   const doc = await GuildSettings.findOne({ guildId: key }, 'branding').lean().catch(() => null);
   const data = normalizeBranding(doc?.branding || {});
+  pruneCache(brandingCache, BRANDING_CACHE_TTL_MS, BRANDING_CACHE_MAX_ENTRIES);
   brandingCache.set(key, { ts: Date.now(), data });
   return data;
 }
@@ -150,6 +171,7 @@ async function getWebhookForChannel(channel) {
   }
 
   if (webhook) {
+    pruneCache(webhookCache, WEBHOOK_CACHE_TTL_MS, WEBHOOK_CACHE_MAX_ENTRIES);
     webhookCache.set(cacheKey, { ts: Date.now(), webhook });
   }
 
