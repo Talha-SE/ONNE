@@ -22,7 +22,7 @@ import {
 } from '@/utils/api';
 import { useFeatureGate } from '@/hooks/useFeatureGate';
 import { toast } from 'react-hot-toast';
-import { format, parseISO } from 'date-fns';
+import { format } from 'date-fns';
 import { PieChart as RechartsPieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, AreaChart, Area } from 'recharts';
 
 const timezones = [
