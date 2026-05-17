@@ -21,9 +21,9 @@ import {
   fetchGuildRoles, fetchAnnouncementAudit
 } from '@/utils/api';
 import { useFeatureGate } from '@/hooks/useFeatureGate';
-import { toast } from 'react-hot-toast';
 import { format } from 'date-fns';
-import { PieChart as RechartsPieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, AreaChart, Area } from 'recharts';
+import { toast } from 'react-hot-toast';
+
 
 const timezones = [
   { label: "UTC (Coordinated Universal Time)", value: "UTC" },
@@ -101,12 +101,11 @@ export default function Announcements() {
   const [roles, setRoles] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [lastRefreshedAt, setLastRefreshedAt] = useState<Date | null>(null);
+  const [_lastRefreshedAt, setLastRefreshedAt] = useState<Date | null>(null);
   const [showModal, setShowModal] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState('content');
   const [viewMode, setViewMode] = useState<'list' | 'calendar' | 'stats'>('list');
-  const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
   const [filterStatus, setFilterStatus] = useState('all');
   const [templates, setTemplates] = useState<any[]>([]);
   const [stats, setStats] = useState<any>(null);
@@ -349,7 +348,7 @@ export default function Announcements() {
 
             {/* Announcement Cards */}
             <AnimatePresence>
-              {filteredAnnouncements.map((ann: any, i) => (
+              {filteredAnnouncements.map((ann: any, _i) => (
                 <motion.div key={ann._id} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}
                   className="glass dark:bg-white/5 p-5 rounded-2xl border border-gray-200 dark:border-white/10 hover:shadow-md transition-all group">
                   <div className="flex justify-between items-start gap-4">
