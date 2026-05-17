@@ -539,7 +539,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
             <div className="px-4 mb-2 relative z-20">
               {(!collapsed || isMobile) && (
                 <div className="flex items-center justify-between mb-2 px-2">
-                  <h3 className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em]">
+                  <h3 className="text-[10px] font-bold uppercase tracking-[0.2em] bg-gradient-to-r from-sky-400/80 to-indigo-400/80 bg-clip-text text-transparent">
                     Current Server
                   </h3>
                 </div>
@@ -551,10 +551,10 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                 <>
                   <button
                     onClick={() => setServerDropdownOpen(!serverDropdownOpen)}
-                    className={`server-selector-trigger w-full flex items-center p-2 rounded-xl border border-border/50 dark:border-white/10 transition-all duration-200 ${
+                    className={`server-selector-trigger w-full flex items-center p-2 rounded-xl border transition-all duration-300 ${
                       serverDropdownOpen 
-                        ? 'bg-primary/10 ring-2 ring-primary/20' 
-                        : 'bg-card hover:bg-muted/50 dark:bg-white/5 dark:hover:bg-white/10'
+                        ? 'border-sky-500/40 bg-sky-500/10 ring-2 ring-sky-500/20 shadow-lg shadow-sky-500/5' 
+                        : 'border-border/50 dark:border-white/[0.06] bg-card hover:bg-muted/50 dark:bg-white/[0.03] dark:hover:bg-white/[0.06] dark:hover:border-white/[0.1]'
                     } ${(collapsed && !isMobile) ? 'justify-center' : ''}`}
                   >
                     {/* Selected Guild Icon */}
@@ -679,11 +679,11 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
             {/* Navigation Groups */}
             {selectedGuildId && (
               <nav className="px-4 space-y-6">
-                <div className="h-px bg-gray-100 dark:bg-white/5 mx-2" />
+                <div className="h-px bg-gradient-to-r from-transparent via-gray-200/50 dark:via-white/[0.06] to-transparent mx-2" />
                 {navigationGroups.map((group) => (
                   <div key={group.title} className="space-y-1">
                     {(!collapsed || isMobile) && (
-                      <h3 className="px-3 mb-2 text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em]">
+                      <h3 className="px-3 mb-2 text-[10px] font-bold uppercase tracking-[0.2em] dark:text-transparent dark:bg-gradient-to-r dark:from-gray-400/70 dark:to-gray-500/50 dark:bg-clip-text text-gray-400">
                         {group.title}
                       </h3>
                     )}
@@ -698,8 +698,8 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                             scroll={false}
                             className={`group relative flex items-center px-3 py-2.5 rounded-xl transition-all duration-300 overflow-hidden ${
                               isActive
-                                ? 'bg-slate-50 dark:bg-white/[0.03] text-slate-900 dark:text-white font-bold shadow-sm dark:shadow-[0_4px_20px_rgba(0,0,0,0.2)]'
-                                : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground hover:translate-x-0.5'
+                                ? 'bg-white/[0.04] dark:bg-white/[0.03] text-slate-900 dark:text-white font-bold shadow-lg dark:shadow-[0_4px_24px_rgba(0,0,0,0.3)] dark:ring-1 dark:ring-white/[0.04]'
+                                : 'text-muted-foreground hover:bg-white/[0.03] dark:hover:bg-white/[0.03] hover:text-foreground hover:translate-x-0.5 dark:hover:border-white/[0.04]'
                             } ${(collapsed && !isMobile) ? 'justify-center' : ''}`}
                             onClick={() => {
                               if (typeof window === 'undefined') return;
@@ -730,11 +730,14 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                             <div
                               className={`relative z-10 w-8 h-8 rounded-lg flex items-center justify-center transition-all duration-300 ${
                                 isActive
-                                  ? `bg-gradient-to-br ${accent} text-white shadow-lg`
-                                  : 'bg-gray-100 dark:bg-white/5 text-gray-500 dark:text-gray-400 group-hover:bg-gray-200 dark:group-hover:bg-white/10 group-hover:text-gray-800 dark:group-hover:text-white'
+                                  ? `bg-gradient-to-br ${accent} text-white shadow-lg dark:shadow-[0_0_16px_rgba(56,189,248,0.15)]`
+                                  : 'bg-gray-100 dark:bg-white/[0.04] text-gray-500 dark:text-gray-400 group-hover:bg-gray-200 dark:group-hover:bg-white/[0.08] group-hover:text-gray-800 dark:group-hover:text-white group-hover:shadow-sm'
                               }`}
                             >
-                              <item.icon className={`w-4 h-4 transition-transform duration-300 ${isActive ? 'scale-105' : 'group-hover:scale-110'}`} />
+                              {isActive && (
+                                <div className={`absolute inset-0 rounded-lg bg-gradient-to-br ${accent} opacity-20 blur-md animate-glow-pulse`} />
+                              )}
+                              <item.icon className={`relative z-10 w-4 h-4 transition-transform duration-300 ${isActive ? 'scale-105' : 'group-hover:scale-110'}`} />
                               {item.premium && (collapsed && !isMobile) && (
                                 <span className="absolute -top-1 -right-1 ring-2 ring-background rounded-full">
                                   <PremiumBadge compact />
@@ -762,7 +765,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                               <motion.div
                                 key={`dashboard-active-indicator-${item.href}`}
                                 initial={{ opacity: 0, y: navShiftOffset }}
-                                className={`absolute right-2 w-1 h-4 rounded-full bg-gradient-to-b ${accent} shadow-[0_0_12px_rgba(255,255,255,0.25)]`}
+                                className={`absolute right-2 w-1.5 h-5 rounded-full bg-gradient-to-b ${accent} dark:shadow-[0_0_12px_rgba(56,189,248,0.3)]`}
                                 animate={{ opacity: 1, y: 0 }}
                                 exit={{ opacity: 0, y: navDirection > 0 ? -14 : 14 }}
                                 transition={{ type: "spring", stiffness: 420, damping: 34 }}
@@ -792,7 +795,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
         <LanguageBanner />
         
         {/* Top Header */}
-        <header className="sticky top-0 z-30 h-20 bg-white/70 dark:bg-[#0b111e]/90 backdrop-blur-2xl border-b border-gray-200/50 dark:border-[#1e293b] flex items-center px-4 lg:px-8 transition-all">
+        <header className="sticky top-0 z-30 h-20 bg-white/70 dark:bg-[#080c16]/80 backdrop-blur-2xl border-b border-gray-200/50 dark:border-[#182234] flex items-center px-4 lg:px-8 transition-all dark:shadow-[0_4px_20px_rgba(0,0,0,0.2)]">
           
           {/* Mobile Menu Trigger */}
           <button
@@ -809,11 +812,11 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                  </svg>
                </div>
-               <input 
-                 type="text" 
-                 placeholder="Search for anything..." 
-                 className="w-full pl-11 pr-4 py-2.5 bg-gray-100/50 dark:bg-white/5 border border-transparent focus:border-blue-500/20 focus:bg-white dark:focus:bg-white/10 rounded-2xl text-sm transition-all outline-none text-gray-700 dark:text-gray-200 placeholder-gray-400 dark:placeholder-gray-500 shadow-sm focus:shadow-md"
-               />
+                <input 
+                  type="text" 
+                  placeholder="Search for anything..." 
+                  className="w-full pl-11 pr-4 py-2.5 bg-gray-100/50 dark:bg-white/[0.03] border border-transparent focus:border-sky-500/20 focus:bg-white dark:focus:bg-white/[0.05] rounded-2xl text-sm transition-all outline-none text-gray-700 dark:text-gray-200 placeholder-gray-400 dark:placeholder-gray-500 shadow-sm focus:shadow-md dark:shadow-[inset_0_1px_2px_rgba(0,0,0,0.2)]"
+                />
              </div>
           </div>
 
@@ -821,7 +824,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
             {/* Theme Toggle in Header */}
             <button
               onClick={toggleDarkMode}
-              className="relative p-2.5 rounded-xl bg-gray-100/50 dark:bg-white/5 border border-gray-200/50 dark:border-white/5 text-gray-600 dark:text-gray-400 hover:bg-white dark:hover:bg-white/10 hover:shadow-lg transition-all duration-300 group overflow-hidden"
+              className="relative p-2.5 rounded-xl bg-gray-100/50 dark:bg-white/[0.03] border border-gray-200/50 dark:border-white/[0.06] text-gray-600 dark:text-gray-400 hover:bg-white dark:hover:bg-white/[0.06] hover:shadow-lg transition-all duration-300 group overflow-hidden dark:hover:border-sky-500/20"
               title={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
             >
               <AnimatePresence mode="wait">
@@ -849,7 +852,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
 
             {user && (
               <>
-                <div className="flex items-center gap-3 px-4 py-1.5 rounded-2xl bg-gray-50 dark:bg-white/5 border border-gray-100 dark:border-white/5">
+                <div className="flex items-center gap-3 px-4 py-1.5 rounded-2xl bg-gray-50 dark:bg-white/[0.03] border border-gray-100 dark:border-white/[0.06]">
                   <div className="flex flex-col items-end hidden sm:flex">
                     <span className="text-sm font-bold text-gray-900 dark:text-white leading-none">
                       {user.username}
@@ -870,7 +873,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                 
                 <button
                   onClick={handleLogout}
-                  className="p-2.5 rounded-xl bg-red-50 dark:bg-red-400/10 text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-400/20 transition-all duration-200 border border-red-100/50 dark:border-red-400/10"
+                  className="p-2.5 rounded-xl bg-red-50 dark:bg-red-400/[0.06] text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-400/[0.12] transition-all duration-200 border border-red-100/50 dark:border-red-400/[0.08] dark:hover:border-red-400/20"
                   title="Logout"
                 >
                   <LogOut className="w-5 h-5" />

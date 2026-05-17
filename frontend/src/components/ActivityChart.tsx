@@ -16,7 +16,7 @@ export default function ActivityChart({ data }: ActivityChartProps) {
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5, delay: 0.2 }}
-      className="bg-white/60 dark:bg-card/20 backdrop-blur-xl rounded-3xl p-4 sm:p-8 border border-border/50 dark:border-white/5 h-[450px] shadow-sm"
+      className="bg-white/60 dark:bg-white/[0.02] backdrop-blur-xl rounded-3xl p-4 sm:p-8 border border-border/50 dark:border-white/[0.04] h-[450px] shadow-sm dark:shadow-[0_4px_20px_rgba(0,0,0,0.15)]"
     >
       <div className="flex items-center justify-between mb-8">
         <div>

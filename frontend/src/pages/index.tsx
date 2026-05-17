@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence, useInView } from 'framer-motion';
 import LanguageBanner from '@/components/LanguageBanner';
 import { 
   Activity,
@@ -14,6 +14,8 @@ import {
   LayoutDashboard,
   MessageSquare,
   Settings,
+  Menu,
+  X,
 } from 'lucide-react';
 
 const TopGGIcon = ({ className }: { className?: string }) => (
@@ -56,9 +58,39 @@ const getUserAvatarSrc = (user: any) => {
   return 'https://cdn.discordapp.com/embed/avatars/0.png';
 };
 
+function AnimatedCounter({ value, className }: { value: string; className?: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const inView = useInView(ref, { once: true, margin: '-50px' });
+  const [displayed, setDisplayed] = useState('0');
+
+  useEffect(() => {
+    if (!inView) return;
+    const match = value.match(/^([\d.]+)(.*)$/);
+    if (!match) { setDisplayed(value); return; }
+    const target = parseFloat(match[1]);
+    const suffix = match[2] || '';
+    const duration = 2000;
+    const start = performance.now();
+    let raf: number;
+    function tick(now: number) {
+      const t = Math.min((now - start) / duration, 1);
+      const eased = 1 - (1 - t) * (1 - t);
+      const current = target * eased;
+      const formatted = target % 1 === 0 ? Math.round(current).toString() : current.toFixed(1);
+      setDisplayed(formatted + suffix);
+      if (t < 1) raf = requestAnimationFrame(tick);
+    }
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [inView, value]);
+
+  return <span ref={ref} className={className}>{displayed}</span>;
+}
+
 export default function Home() {
   const [mounted, setMounted] = useState(false);
   const [user, setUser] = useState<any>(null);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     setMounted(true);
@@ -111,27 +143,81 @@ export default function Home() {
         <meta name="description" content="Elevate your Discord server with AI-powered moderation, deep analytics, and professional automation." />
       </Head>
 
-      <div className="relative min-h-screen bg-[#04060b] text-white selection:bg-blue-500/30 selection:text-blue-200 overflow-x-hidden font-sans">
+      <div className="relative min-h-screen bg-[#02040a] text-white selection:bg-blue-500/30 selection:text-blue-200 overflow-x-hidden font-sans">
         {/* Animated Background Layers */}
         <div className="fixed inset-0 z-0 pointer-events-none">
+          {/* Top sweep — vibrant blend */}
+          <div className="absolute top-0 left-0 right-0 h-[80vh] bg-[radial-gradient(ellipse_80%_60%_at_50%_-20%,rgba(59,130,246,0.15),rgba(99,102,241,0.08),transparent)]" />
+
+          {/* Gradient orbs with richer colors */}
           <motion.div 
             animate={slowPulse}
-            className="absolute top-[-10%] left-[-10%] w-[60%] h-[60%] bg-blue-600/5 rounded-full blur-[120px] opacity-20" 
+            className="absolute top-[5%] left-[5%] w-[50%] h-[50%] bg-gradient-to-br from-blue-600/10 via-cyan-500/5 to-transparent rounded-full blur-[120px]" 
           />
           <motion.div 
             animate={slowPulse}
-            className="absolute bottom-[-10%] right-[-10%] w-[70%] h-[70%] bg-indigo-600/5 rounded-full blur-[150px] opacity-20" 
+            className="absolute bottom-[5%] right-[5%] w-[60%] h-[60%] bg-gradient-to-tl from-indigo-600/10 via-violet-500/5 to-transparent rounded-full blur-[150px]" 
             style={{ animationDelay: '3s' }} 
           />
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full h-full bg-[radial-gradient(circle_at_center,rgba(59,130,246,0.02)_0%,transparent_70%)]" />
+          <motion.div 
+            animate={{ scale: [1, 1.1, 1], opacity: [0.15, 0.25, 0.15] }}
+            transition={{ duration: 12, repeat: Infinity, ease: "easeInOut" }}
+            className="absolute top-1/3 right-[15%] w-[30%] h-[30%] bg-gradient-to-bl from-fuchsia-500/8 via-purple-500/5 to-transparent rounded-full blur-[100px]"
+            style={{ animationDelay: '6s' }}
+          />
+          <motion.div 
+            animate={{ scale: [1, 1.15, 1], opacity: [0.1, 0.2, 0.1] }}
+            transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }}
+            className="absolute bottom-1/4 left-[10%] w-[35%] h-[35%] bg-gradient-to-tr from-emerald-500/6 via-teal-500/4 to-transparent rounded-full blur-[130px]"
+            style={{ animationDelay: '2s' }}
+          />
+
+          {/* Central ambient glow */}
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full h-[70%] bg-[radial-gradient(circle_at_center,rgba(59,130,246,0.03)_0%,rgba(99,102,241,0.01)_40%,transparent_70%)]" />
         </div>
 
         {/* Grid Overlay with mask */}
-        <div className="fixed inset-0 z-0 pointer-events-none opacity-[0.03]" 
+        <div className="fixed inset-0 z-0 pointer-events-none opacity-[0.04]" 
              style={{ 
-               backgroundImage: `linear-gradient(to right, #ffffff05 1px, transparent 1px), linear-gradient(to bottom, #ffffff05 1px, transparent 1px)`,
-               backgroundSize: '40px 40px',
-               maskImage: 'radial-gradient(circle at center, black, transparent 80%)'
+               backgroundImage: `linear-gradient(to right, #ffffff08 1px, transparent 1px), linear-gradient(to bottom, #ffffff08 1px, transparent 1px)`,
+               backgroundSize: '50px 50px',
+               maskImage: 'radial-gradient(ellipse at center, black 30%, transparent 75%)'
+             }} />
+
+        {/* Floating Geometric Decorations */}
+        <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden">
+          <motion.div
+            animate={{ y: [0, -15, 0], rotate: [0, 10, 0], opacity: [0.08, 0.12, 0.08] }}
+            transition={{ duration: 12, repeat: Infinity, ease: "easeInOut" }}
+            className="absolute top-[15%] left-[8%] w-6 h-6 border border-blue-400/20 rounded-md"
+          />
+          <motion.div
+            animate={{ y: [0, 20, 0], rotate: [0, -15, 0], opacity: [0.1, 0.15, 0.1] }}
+            transition={{ duration: 15, repeat: Infinity, ease: "easeInOut", delay: 2 }}
+            className="absolute top-[30%] right-[12%] w-3 h-3 bg-indigo-400/15 rounded-full"
+          />
+          <motion.div
+            animate={{ x: [0, 15, 0], y: [0, -10, 0], opacity: [0.06, 0.12, 0.06] }}
+            transition={{ duration: 10, repeat: Infinity, ease: "easeInOut", delay: 4 }}
+            className="absolute top-[60%] left-[5%] w-4 h-4 border border-cyan-400/20 rounded-sm rotate-45"
+          />
+          <motion.div
+            animate={{ x: [0, -12, 0], opacity: [0.07, 0.13, 0.07] }}
+            transition={{ duration: 8, repeat: Infinity, ease: "easeInOut", delay: 1 }}
+            className="absolute bottom-[25%] right-[8%] w-5 h-5 bg-violet-400/10 rounded-lg rotate-12"
+          />
+          <motion.div
+            animate={{ scale: [1, 1.2, 1], opacity: [0.05, 0.1, 0.05] }}
+            transition={{ duration: 14, repeat: Infinity, ease: "easeInOut", delay: 3 }}
+            className="absolute top-[45%] left-[50%] w-8 h-8 border border-fuchsia-400/10 rounded-full"
+          />
+        </div>
+
+        {/* Soft grain texture */}
+        <div className="fixed inset-0 z-0 pointer-events-none opacity-[0.025] mix-blend-overlay" 
+             style={{
+               backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")`,
+               backgroundSize: '128px 128px'
              }} />
 
         {/* Navigation Wrapper */}
@@ -149,12 +235,18 @@ export default function Home() {
                   </span>
                 </Link>
                 
-                <div className="hidden lg:flex items-center space-x-10 text-[13px] font-bold uppercase tracking-widest text-gray-300">
-                  <Link href="/commands" className="hover:text-blue-400 transition-all duration-300 hover:scale-105">Commands</Link>
-                  <Link href="/pricing" className="hover:text-blue-400 transition-all duration-300 hover:scale-105">Pricing</Link>
-                  <Link href="/compare" className="hover:text-blue-400 transition-all duration-300 hover:scale-105">Compare</Link>
-                  <a href="#features" className="hover:text-blue-400 transition-all duration-300 hover:scale-105">Features</a>
-</div>
+                <div className="hidden lg:flex items-center space-x-10 text-[13px] font-bold uppercase tracking-widest">
+                  {['Commands','Pricing','Compare','Features'].map((label) => {
+                    const href = label === 'Features' ? '#features' : `/${label.toLowerCase()}`;
+                    return (
+                      <Link key={label} href={href} className="group relative text-gray-300 hover:text-blue-400 transition-all duration-300">
+                        {label}
+                        <span className="absolute -bottom-1 left-0 w-0 h-[2px] bg-gradient-to-r from-blue-400 to-indigo-500 group-hover:w-full transition-all duration-500 ease-out rounded-full" />
+                        <span className="absolute -bottom-1 left-0 w-0 h-[2px] bg-blue-400/30 blur-sm group-hover:w-full transition-all duration-500 ease-out rounded-full" />
+                      </Link>
+                    );
+                  })}
+                </div>
 
                 <div className="flex items-center space-x-3 sm:space-x-6">
                   {user ? (
@@ -178,16 +270,100 @@ export default function Home() {
                   )}
                   <Link 
                     href="/dashboard"
-                    className="relative group px-5 sm:px-8 py-2.5 sm:py-3 bg-white text-black text-[11px] sm:text-[13px] font-black uppercase tracking-widest rounded-full overflow-hidden transition-all duration-500 hover:shadow-[0_0_30px_rgba(255,255,255,0.2)] hover:scale-105 active:scale-95"
+                    className="hidden sm:inline-flex relative group px-5 sm:px-8 py-2.5 sm:py-3 bg-white text-black text-[11px] sm:text-[13px] font-black uppercase tracking-widest rounded-full overflow-hidden transition-all duration-500 hover:shadow-[0_0_30px_rgba(255,255,255,0.2)] hover:scale-105 active:scale-95"
                   >
                     <span className="relative z-10 flex items-center">
                       Dashboard <ChevronRight className="ml-1.5 sm:ml-2 w-3.5 sm:w-4 h-3.5 sm:h-4 group-hover:translate-x-1 transition-transform duration-300" />
                     </span>
                   </Link>
+                  {/* Mobile hamburger */}
+                  <button
+                    onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                    className="lg:hidden relative w-10 h-10 flex items-center justify-center rounded-xl bg-white/5 border border-white/10 text-gray-300 hover:text-white hover:bg-white/10 transition-all duration-300 active:scale-90"
+                    aria-label="Toggle menu"
+                  >
+                    {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+                  </button>
                 </div>
               </div>
             </div>
           </nav>
+
+          {/* Mobile drawer */}
+          <AnimatePresence>
+            {mobileMenuOpen && (
+              <>
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.2 }}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm lg:hidden"
+                />
+                <motion.div
+                  initial={{ x: '100%' }}
+                  animate={{ x: 0 }}
+                  exit={{ x: '100%' }}
+                  transition={{ type: 'spring', damping: 30, stiffness: 300 }}
+                  className="fixed top-0 right-0 bottom-0 z-[60] w-[280px] sm:w-[320px] bg-[#04060b] border-l border-white/10 lg:hidden flex flex-col"
+                >
+                  <div className="flex items-center justify-between px-6 h-20 border-b border-white/5">
+                    <Link href="/" className="flex items-center space-x-3" onClick={() => setMobileMenuOpen(false)}>
+                      <img src="/ONNElogo.png" alt="ONNE" className="w-8 h-8" />
+                      <span className="text-lg font-black tracking-tighter bg-gradient-to-r from-blue-300 to-blue-500 bg-clip-text text-transparent">ONNE</span>
+                    </Link>
+                    <button
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="w-10 h-10 flex items-center justify-center rounded-xl bg-white/5 border border-white/10 text-gray-300 hover:text-white transition-all"
+                    >
+                      <X className="w-5 h-5" />
+                    </button>
+                  </div>
+                  <nav className="flex-1 px-4 py-6 space-y-1">
+                    {[
+                      { label: 'Commands', href: '/commands' },
+                      { label: 'Pricing', href: '/pricing' },
+                      { label: 'Compare', href: '/compare' },
+                      { label: 'Features', href: '#features' },
+                    ].map((item) => (
+                      <Link
+                        key={item.label}
+                        href={item.href}
+                        onClick={() => setMobileMenuOpen(false)}
+                        className="flex items-center h-12 px-4 rounded-xl text-sm font-bold text-gray-300 hover:text-white hover:bg-white/5 transition-all duration-300"
+                      >
+                        {item.label}
+                      </Link>
+                    ))}
+                  </nav>
+                  <div className="px-4 py-6 border-t border-white/5 space-y-3">
+                    {user ? (
+                      <div className="flex items-center space-x-3 px-4">
+                        <img src={getUserAvatarSrc(user)} alt="" className="w-8 h-8 rounded-full border border-white/10" />
+                        <span className="text-sm font-medium text-gray-300 truncate">{user.username}</span>
+                      </div>
+                    ) : (
+                      <Link
+                        href="/login"
+                        onClick={() => setMobileMenuOpen(false)}
+                        className="flex items-center justify-center h-11 rounded-xl border border-white/10 text-sm font-bold text-gray-300 hover:text-white hover:bg-white/5 transition-all"
+                      >
+                        Log In
+                      </Link>
+                    )}
+                    <Link
+                      href="/dashboard"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex items-center justify-center h-11 rounded-xl bg-white text-black text-sm font-black uppercase tracking-wider hover:bg-gray-100 transition-all"
+                    >
+                      Dashboard <ChevronRight className="ml-2 w-4 h-4" />
+                    </Link>
+                  </div>
+                </motion.div>
+              </>
+            )}
+          </AnimatePresence>
         </div>
 
         {/* Hero Section */}
@@ -199,17 +375,17 @@ export default function Home() {
               animate="visible"
               className="text-center"
             >
-              <motion.div variants={itemVariants} className="inline-flex items-center px-3 py-1 mb-8 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-400 text-[10px] font-bold tracking-wider uppercase backdrop-blur-sm">
+              <motion.div variants={itemVariants} className="group inline-flex items-center px-3 py-1 mb-8 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-400 text-[10px] font-bold tracking-wider uppercase backdrop-blur-sm hover:bg-blue-500/20 transition-all duration-500">
                 <span className="relative flex h-1.5 w-1.5 mr-2">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
                   <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-blue-500"></span>
                 </span>
-                Intelligence Redefined
+                <span className="group-hover:animate-shimmer">Intelligence Redefined</span>
               </motion.div>
 
               <motion.h1 variants={itemVariants} className="text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-black tracking-tight mb-6 leading-[1.1] sm:leading-[1.05] text-white">
                 Dominate Your <br />
-                <span className="bg-gradient-to-r from-blue-400 to-indigo-500 bg-clip-text text-transparent">
+                <span className="bg-gradient-to-r from-blue-400 via-indigo-400 to-cyan-400 bg-clip-text text-transparent animate-gradient-x bg-[length:200%_200%]">
                   Community
                 </span>
               </motion.h1>
@@ -311,7 +487,7 @@ export default function Home() {
                             { label: 'Threats Blocked', value: '1,284', growth: '+8%', color: 'emerald' },
                             { label: 'AI Responses', value: '45.2k', growth: '+22%', color: 'indigo' }
                           ].map((stat, i) => (
-                            <div key={i} className={`h-24 bg-black/20 border border-white/5 rounded-xl p-4 relative overflow-hidden group/card ${i === 2 ? 'hidden sm:block' : ''}`}>
+                            <div key={i} className={`h-24 bg-black/20 border border-white/5 rounded-xl p-4 relative overflow-hidden group/card ${i === 2 ? 'block' : ''}`}>
                               <div className="relative z-10 flex flex-col justify-between h-full">
                                 <div className="text-[10px] font-medium text-gray-500">{stat.label}</div>
                                 <div>
@@ -378,14 +554,27 @@ export default function Home() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               {/* AI Moderation - Large Card */}
               <motion.div 
-                whileHover={{ y: -5 }}
-                className="md:col-span-2 p-8 rounded-3xl bg-gradient-to-br from-blue-900/20 to-indigo-900/20 border border-white/5 group overflow-hidden relative backdrop-blur-sm"
+                whileHover={{ y: -6, boxShadow: '0 20px 60px -15px rgba(59,130,246,0.15)' }}
+                className="md:col-span-2 p-8 rounded-3xl bg-gradient-to-br from-blue-900/20 to-indigo-900/20 border border-white/5 group overflow-hidden relative backdrop-blur-sm transition-shadow duration-500"
               >
+                {/* Gradient border glow on hover */}
+                <div className="absolute inset-0 rounded-3xl opacity-0 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none" 
+                     style={{ 
+                       background: 'linear-gradient(135deg, rgba(59,130,246,0.15), rgba(99,102,241,0.08), transparent 50%)',
+                       mask: 'linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)',
+                       maskComposite: 'exclude',
+                       padding: '1px'
+                     }} 
+                />
                 <div className="relative z-10 h-full flex flex-col justify-between">
                   <div>
-                    <div className="w-12 h-12 bg-blue-500/10 rounded-xl flex items-center justify-center mb-6 border border-blue-500/20">
-                      <Shield className="w-6 h-6 text-blue-400" />
-                    </div>
+                    <motion.div 
+                      whileHover={{ rotate: [0, -10, 10, -5, 0], scale: 1.1 }}
+                      transition={{ duration: 0.5 }}
+                      className="w-12 h-12 bg-blue-500/10 rounded-xl flex items-center justify-center mb-6 border border-blue-500/20 group-hover:bg-blue-500/20 group-hover:border-blue-500/40 transition-all duration-300"
+                    >
+                      <Shield className="w-6 h-6 text-blue-400 group-hover:text-blue-300 transition-colors duration-300" />
+                    </motion.div>
                     <h3 className="text-xl sm:text-2xl font-bold mb-3 text-white tracking-tight">Mistral AI Moderation</h3>
                     <p className="text-gray-400 text-sm leading-relaxed max-w-md">
                       Go beyond simple keyword filters. Our AI understands context, intent, and toxicity, providing human-level moderation 24/7.
@@ -393,7 +582,7 @@ export default function Home() {
                   </div>
                   <div className="mt-8 flex flex-wrap gap-2">
                     {['Natural Language', 'Sentiment Analysis', 'Context Awareness'].map(tag => (
-                      <div key={tag} className="px-3 py-1.5 bg-white/5 rounded-full text-[10px] font-medium text-blue-200/70 border border-white/5">
+                      <div key={tag} className="px-3 py-1.5 bg-white/5 rounded-full text-[10px] font-medium text-blue-200/70 border border-white/5 hover:bg-blue-500/15 hover:text-blue-200 hover:border-blue-500/30 transition-all duration-300 cursor-default">
                         {tag}
                       </div>
                     ))}
@@ -404,16 +593,20 @@ export default function Home() {
 
               {/* Real-time Analytics */}
               <motion.div 
-                whileHover={{ y: -5 }}
-                className="p-8 rounded-3xl bg-[#0b0e1a]/50 border border-white/5 group flex flex-col justify-between relative overflow-hidden backdrop-blur-sm"
+                whileHover={{ y: -6, boxShadow: '0 20px 60px -15px rgba(16,185,129,0.15)' }}
+                className="p-8 rounded-3xl bg-[#0b0e1a]/50 border border-white/5 group flex flex-col justify-between relative overflow-hidden backdrop-blur-sm transition-shadow duration-500"
               >
                 <div className="absolute top-0 right-0 p-6 opacity-5 group-hover:opacity-20 transition-opacity duration-500">
                    <TrendingUp className="w-24 h-24 text-emerald-500" />
                 </div>
                 <div className="relative z-10">
-                  <div className="w-12 h-12 bg-emerald-500/10 rounded-xl flex items-center justify-center mb-6 border border-emerald-500/20">
-                    <TrendingUp className="w-6 h-6 text-emerald-500" />
-                  </div>
+                  <motion.div 
+                    whileHover={{ rotate: [0, -8, 8, -4, 0], scale: 1.1 }}
+                    transition={{ duration: 0.5 }}
+                    className="w-12 h-12 bg-emerald-500/10 rounded-xl flex items-center justify-center mb-6 border border-emerald-500/20 group-hover:bg-emerald-500/20 group-hover:border-emerald-500/40 transition-all duration-300"
+                  >
+                    <TrendingUp className="w-6 h-6 text-emerald-500 group-hover:text-emerald-400 transition-colors duration-300" />
+                  </motion.div>
                   <h3 className="text-xl font-bold mb-2 text-white tracking-tight">Deep Core Analytics</h3>
                   <p className="text-gray-400 text-sm leading-relaxed">
                     Growth vectors, engagement heatmaps, and trend forecasting.
@@ -435,13 +628,17 @@ export default function Home() {
 
               {/* Onboarding */}
               <motion.div 
-                whileHover={{ y: -5 }}
-                className="p-8 rounded-3xl bg-[#0b0e1a]/50 border border-white/5 group flex flex-col justify-between backdrop-blur-sm"
+                whileHover={{ y: -6, boxShadow: '0 20px 60px -15px rgba(139,92,246,0.15)' }}
+                className="p-8 rounded-3xl bg-[#0b0e1a]/50 border border-white/5 group flex flex-col justify-between backdrop-blur-sm transition-shadow duration-500"
               >
                 <div>
-                  <div className="w-12 h-12 bg-purple-500/10 rounded-xl flex items-center justify-center mb-6 border border-purple-500/20">
-                    <Users className="w-6 h-6 text-purple-500" />
-                  </div>
+                  <motion.div 
+                    whileHover={{ rotate: [0, -10, 10, -5, 0], scale: 1.1 }}
+                    transition={{ duration: 0.5 }}
+                    className="w-12 h-12 bg-purple-500/10 rounded-xl flex items-center justify-center mb-6 border border-purple-500/20 group-hover:bg-purple-500/20 group-hover:border-purple-500/40 transition-all duration-300"
+                  >
+                    <Users className="w-6 h-6 text-purple-500 group-hover:text-purple-400 transition-colors duration-300" />
+                  </motion.div>
                   <h3 className="text-xl font-bold mb-2 text-white tracking-tight">Seamless Onboarding</h3>
                   <p className="text-gray-400 text-sm leading-relaxed">
                     Automated welcome sequences and intelligent role distribution.
@@ -459,14 +656,18 @@ export default function Home() {
 
               {/* Smart Insights - Wide Card */}
               <motion.div 
-                whileHover={{ y: -5 }}
-                className="md:col-span-2 p-8 rounded-3xl bg-white/[0.02] border border-white/5 group overflow-hidden relative backdrop-blur-sm"
+                whileHover={{ y: -6, boxShadow: '0 20px 60px -15px rgba(59,130,246,0.12)' }}
+                className="md:col-span-2 p-8 rounded-3xl bg-white/[0.02] border border-white/5 group overflow-hidden relative backdrop-blur-sm transition-shadow duration-500"
               >
                 <div className="relative z-10 h-full flex flex-col md:flex-row items-center justify-between gap-8">
                   <div className="max-w-md">
-                    <div className="w-12 h-12 bg-blue-500/10 rounded-xl flex items-center justify-center mb-6 border border-blue-500/20">
-                      <Activity className="w-6 h-6 text-blue-400" />
-                    </div>
+                    <motion.div 
+                      whileHover={{ rotate: [0, -10, 10, -5, 0], scale: 1.1 }}
+                      transition={{ duration: 0.5 }}
+                      className="w-12 h-12 bg-blue-500/10 rounded-xl flex items-center justify-center mb-6 border border-blue-500/20 group-hover:bg-blue-500/20 group-hover:border-blue-500/40 transition-all duration-300"
+                    >
+                      <Activity className="w-6 h-6 text-blue-400 group-hover:text-blue-300 transition-colors duration-300" />
+                    </motion.div>
                     <h3 className="text-xl font-bold mb-3 text-white tracking-tight">Predictive Server Health</h3>
                     <p className="text-gray-400 text-sm leading-relaxed">
                       Our system identifies stagnation patterns, dead-channel risks, and provides actionable intelligence to keep your community thriving.
@@ -508,9 +709,7 @@ export default function Home() {
                   viewport={{ once: true }}
                   className="relative group p-6 rounded-2xl bg-white/[0.02] border border-white/5 text-center hover:bg-white/[0.04] transition-colors"
                 >
-                  <div className={`text-3xl sm:text-4xl font-bold tracking-tight mb-1 ${stat.color}`}>
-                    {stat.value}
-                  </div>
+                  <AnimatedCounter value={stat.value} className={`text-3xl sm:text-4xl font-bold tracking-tight mb-1 ${stat.color}`} />
                   <div className="text-[10px] font-bold uppercase tracking-widest text-gray-500">
                     {stat.label}
                   </div>
@@ -554,7 +753,11 @@ export default function Home() {
 
               <div className="relative">
                 <div className="absolute -inset-10 bg-blue-600 blur-[100px] opacity-10 animate-pulse" />
-                <div className="relative bg-[#080b14]/80 border border-white/10 rounded-3xl p-6 sm:p-8 shadow-2xl backdrop-blur-sm font-mono text-sm overflow-hidden">
+                <div className="relative bg-[#080b14]/80 border border-white/10 rounded-3xl p-6 sm:p-8 shadow-2xl backdrop-blur-sm font-mono text-sm overflow-hidden group/term">
+                  {/* Scanline overlay */}
+                  <div className="absolute inset-0 pointer-events-none opacity-[0.04] bg-gradient-to-b from-transparent via-white/5 to-transparent animate-scanline" />
+                  {/* Corner glow */}
+                  <div className="absolute -top-20 -right-20 w-40 h-40 bg-blue-500/5 rounded-full blur-[60px] opacity-0 group-hover/term:opacity-100 transition-opacity duration-700" />
                   <div className="flex items-center justify-between mb-8">
                     <div className="flex space-x-2">
                       <div className="w-3 h-3 rounded-full bg-red-500/20 border border-red-500/30" />
@@ -581,6 +784,10 @@ export default function Home() {
                       <span className="text-gray-500">Sentiment: <span className="text-red-400">Negative (98%)</span></span>
                       <span className="text-gray-500">Action: <span className="text-blue-400">Educate</span></span>
                     </div>
+                    <div className="text-gray-500 text-xs mt-2 font-medium tracking-tight flex items-center">
+                      <span>{'['}READY{']'} awaiting input</span>
+                      <span className="inline-block w-2 h-4 bg-blue-400 ml-1.5 animate-cursor-blink" />
+                    </div>
                   </div>
                 </div>
               </div>
@@ -590,8 +797,31 @@ export default function Home() {
 
         {/* Pricing Teaser */}
         <section className="py-20 px-4 sm:px-6 lg:px-8">
-          <div className="max-w-5xl mx-auto rounded-3xl border border-white/10 bg-white/[0.03] p-8 sm:p-12 backdrop-blur-sm">
-            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+          <div className="max-w-5xl mx-auto rounded-3xl border border-white/10 bg-white/[0.03] p-8 sm:p-12 backdrop-blur-sm relative group overflow-hidden transition-shadow duration-500 hover:shadow-[0_0_40px_-10px_rgba(59,130,246,0.2)]">
+            {/* Animated gradient border overlay */}
+            <div className="absolute inset-[-1px] rounded-3xl opacity-0 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none"
+                 style={{
+                   background: 'linear-gradient(135deg, rgba(59,130,246,0.2), rgba(99,102,241,0.1), rgba(139,92,246,0.2), rgba(59,130,246,0.2))',
+                   backgroundSize: '300% 300%',
+                   mask: 'linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)',
+                   maskComposite: 'exclude',
+                   padding: '1px',
+                 }}
+            >
+              <motion.div 
+                animate={{ backgroundPosition: ['0% 50%', '100% 50%', '0% 50%'] }}
+                transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
+                className="absolute inset-[-1px] rounded-3xl"
+                style={{
+                  background: 'linear-gradient(135deg, rgba(59,130,246,0.3), rgba(99,102,241,0.15), rgba(139,92,246,0.3), rgba(59,130,246,0.3))',
+                  backgroundSize: '300% 300%',
+                  mask: 'linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)',
+                  maskComposite: 'exclude',
+                  padding: '1px',
+                }}
+              />
+            </div>
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6 relative z-10">
               <div>
                 <h3 className="text-3xl sm:text-4xl font-black text-white mb-3">Simple Pricing, Better Value</h3>
                 <p className="text-gray-400 max-w-2xl">
@@ -599,10 +829,10 @@ export default function Home() {
                 </p>
               </div>
               <div className="flex flex-col sm:flex-row gap-3">
-                <Link href="/pricing" className="px-6 py-3 rounded-full bg-blue-600 text-white font-bold text-sm hover:bg-blue-500 transition-colors text-center">
+                <Link href="/pricing" className="px-6 py-3 rounded-full bg-blue-600 text-white font-bold text-sm hover:bg-blue-500 transition-colors text-center hover:shadow-[0_0_20px_rgba(37,99,235,0.4)] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-300">
                   View Pricing
                 </Link>
-                <Link href="/compare" className="px-6 py-3 rounded-full border border-white/20 text-white font-bold text-sm hover:bg-white/10 transition-colors text-center">
+                <Link href="/compare" className="px-6 py-3 rounded-full border border-white/20 text-white font-bold text-sm hover:bg-white/10 transition-colors text-center hover:border-white/30 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-300">
                   Compare Bots
                 </Link>
               </div>
@@ -612,6 +842,15 @@ export default function Home() {
 
         {/* Final CTA */}
         <section className="py-24 sm:py-32 px-4 sm:px-6 relative overflow-hidden">
+           {/* Large ambient glow */}
+           <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+             <div className="w-[600px] h-[600px] bg-[radial-gradient(circle_at_center,rgba(59,130,246,0.08)_0%,rgba(99,102,241,0.03)_30%,transparent_70%)] blur-[80px]" />
+             <motion.div 
+               animate={{ scale: [1, 1.1, 1], opacity: [0.5, 0.8, 0.5] }}
+               transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
+               className="absolute w-[300px] h-[300px] bg-blue-500/5 rounded-full blur-[100px]"
+             />
+           </div>
            <div className="max-w-4xl mx-auto relative z-10 text-center">
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
@@ -621,7 +860,9 @@ export default function Home() {
               >
                 <h2 className="text-3xl sm:text-5xl md:text-6xl font-bold tracking-tight mb-6 text-white">
                   Ready for the <br />
-                  <span className="text-blue-500">Next Level?</span>
+                  <span className="bg-gradient-to-r from-blue-400 via-indigo-400 to-cyan-400 bg-clip-text text-transparent animate-gradient-x bg-[length:200%_200%]">
+                    Next Level?
+                  </span>
                 </h2>
                 <p className="text-base sm:text-lg text-gray-400 mb-10 font-medium max-w-xl mx-auto leading-relaxed">
                   Join the elite circle of servers utilizing ONNE to redefine community standards.
@@ -645,7 +886,7 @@ export default function Home() {
         </section>
 
         {/* Footer */}
-        <footer className="py-16 px-4 sm:px-6 border-t border-white/5 relative z-10 bg-[#04060b]">
+        <footer className="py-16 px-4 sm:px-6 border-t border-white/5 relative z-10 bg-[#02040a]">
           <div className="max-w-7xl mx-auto">
             <div className="grid grid-cols-1 md:grid-cols-12 gap-12 md:gap-16 mb-16">
               <div className="md:col-span-4">
@@ -660,8 +901,8 @@ export default function Home() {
                 </p>
                 <div className="flex items-center space-x-3">
                   {[
-                    { icon: TopGGIcon, href: "#", label: "Top.gg" },
-                    { icon: DiscordIcon, href: "#", label: "Discord" }
+                    { icon: TopGGIcon, href: "https://top.gg/bot/1469661728190234736", label: "Top.gg" },
+                    { icon: DiscordIcon, href: "https://discord.com/api/oauth2/authorize?client_id=1469661728190234736&permissions=8&scope=bot%20applications.commands", label: "Discord" }
                   ].map((social, i) => (
                     <a 
                       key={i} 
@@ -718,7 +959,7 @@ export default function Home() {
                 </div>
               </div>
               <div className="flex items-center space-x-2 text-[10px] font-bold tracking-widest uppercase text-emerald-500/80">
-                <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]" />
+                <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse-dot" />
                 <span>All Systems Operational</span>
               </div>
             </div>
@@ -734,20 +975,56 @@ export default function Home() {
         .animate-spin-slow {
           animation: spin-slow 20s linear infinite;
         }
+        @keyframes gradient-x {
+          0%, 100% { background-position: 0% 50%; }
+          50% { background-position: 100% 50%; }
+        }
+        .animate-gradient-x {
+          animation: gradient-x 4s ease infinite;
+        }
+        @keyframes cursor-blink {
+          0%, 100% { opacity: 1; }
+          50% { opacity: 0; }
+        }
+        .animate-cursor-blink {
+          animation: cursor-blink 1.2s step-end infinite;
+        }
+        @keyframes scanline {
+          0% { transform: translateY(-100%); }
+          100% { transform: translateY(100vh); }
+        }
+        .animate-scanline {
+          animation: scanline 6s linear infinite;
+        }
+        @keyframes shimmer {
+          0% { background-position: -200% center; }
+          100% { background-position: 200% center; }
+        }
+        .animate-shimmer {
+          background-size: 200% auto;
+          animation: shimmer 3s ease-in-out infinite;
+        }
+        @keyframes pulse-dot {
+          0%, 100% { box-shadow: 0 0 4px rgba(16, 185, 129, 0.4); transform: scale(1); }
+          50% { box-shadow: 0 0 16px rgba(16, 185, 129, 0.9); transform: scale(1.4); }
+        }
+        .animate-pulse-dot {
+          animation: pulse-dot 2s ease-in-out infinite;
+        }
         html {
           scroll-behavior: smooth;
-          background: #04060b;
+          background: #02040a;
         }
         ::-webkit-scrollbar {
           width: 10px;
         }
         ::-webkit-scrollbar-track {
-          background: #04060b;
+          background: #02040a;
         }
         ::-webkit-scrollbar-thumb {
           background: #1e293b;
           border-radius: 5px;
-          border: 3px solid #04060b;
+          border: 3px solid #02040a;
         }
         ::-webkit-scrollbar-thumb:hover {
           background: #334155;

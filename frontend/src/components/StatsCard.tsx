@@ -11,13 +11,13 @@ interface StatsCardProps {
 }
 
 const colorClasses = {
-  blue: 'bg-blue-500/10 text-blue-600 dark:text-blue-400',
-  green: 'bg-green-500/10 text-green-600 dark:text-green-400',
-  purple: 'bg-purple-500/10 text-purple-600 dark:text-purple-400',
-  orange: 'bg-orange-500/10 text-orange-600 dark:text-orange-400',
-  red: 'bg-red-500/10 text-red-600 dark:text-red-400',
-  indigo: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400',
-  amber: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
+  blue: 'bg-blue-500/10 text-blue-600 dark:bg-sky-500/10 dark:text-sky-400',
+  green: 'bg-green-500/10 text-green-600 dark:bg-green-500/10 dark:text-green-400',
+  purple: 'bg-purple-500/10 text-purple-600 dark:bg-purple-500/10 dark:text-purple-400',
+  orange: 'bg-orange-500/10 text-orange-600 dark:bg-orange-500/10 dark:text-orange-400',
+  red: 'bg-red-500/10 text-red-600 dark:bg-red-500/10 dark:text-red-400',
+  indigo: 'bg-indigo-500/10 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-400',
+  amber: 'bg-amber-500/10 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400',
 };
 
 const bgGradients = {
@@ -44,9 +44,10 @@ export default function StatsCard({
       animate={{ opacity: 1, y: 0 }}
       whileHover={{ y: -8, transition: { duration: 0.3 } }}
       transition={{ duration: 0.4 }}
-      className="relative overflow-hidden bg-white/60 dark:bg-card/20 backdrop-blur-xl rounded-3xl p-4 sm:p-6 border border-border/50 dark:border-white/5 shadow-sm hover:shadow-xl hover:shadow-primary/5 transition-all duration-500 group"
+      className="relative overflow-hidden bg-white/60 dark:bg-white/[0.02] backdrop-blur-xl rounded-3xl p-4 sm:p-6 border border-border/50 dark:border-white/[0.04] shadow-sm hover:shadow-xl dark:hover:shadow-[0_8px_32px_rgba(0,0,0,0.2)] dark:shadow-[0_2px_12px_rgba(0,0,0,0.15)] hover:shadow-primary/5 transition-all duration-500 group dark:hover:border-white/[0.08]"
     >
       <div className={`absolute top-0 right-0 w-32 h-32 bg-gradient-to-br ${bgGradients[color]} rounded-bl-full -mr-8 -mt-8 opacity-20 group-hover:opacity-40 transition-opacity duration-500`} />
+      <div className="absolute inset-0 bg-gradient-to-br from-white/5 to-transparent dark:from-white/[0.02] dark:to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
       
       <div className="relative z-10">
         <div className="flex items-center justify-between mb-4 sm:mb-6">
@@ -57,8 +58,8 @@ export default function StatsCard({
           {trend && (
             <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-black uppercase tracking-widest ${
               trendUp
-                ? 'bg-green-500/10 text-green-500 border border-green-500/20'
-                : 'bg-red-500/10 text-red-500 border border-red-500/20'
+                ? 'bg-green-500/10 text-green-500 border border-green-500/20 dark:bg-green-500/[0.06] dark:border-green-500/15 dark:text-green-400'
+                : 'bg-red-500/10 text-red-500 border border-red-500/20 dark:bg-red-500/[0.06] dark:border-red-500/15 dark:text-red-400'
             }`}>
               {trendUp ? '↑' : '↓'} {trend}
             </div>

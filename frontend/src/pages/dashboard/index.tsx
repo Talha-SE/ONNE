@@ -227,7 +227,7 @@ export default function Dashboard() {
               <motion.h1 
                 initial={{ opacity: 0, x: -20 }}
                 animate={{ opacity: 1, x: 0 }}
-                className="text-2xl sm:text-4xl font-bold mb-2 text-foreground bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent"
+                className="text-2xl sm:text-4xl font-bold mb-2 dark:bg-gradient-to-r dark:from-white dark:via-sky-100 dark:to-indigo-200 dark:bg-clip-text dark:text-transparent text-foreground"
               >
                 {greeting}, {user?.username || 'Admin'}
               </motion.h1>
@@ -245,9 +245,9 @@ export default function Dashboard() {
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ delay: 0.2 }}
-              className="flex items-center gap-2 px-4 py-2 bg-green-100/50 dark:bg-green-500/10 text-green-600 dark:text-green-400 rounded-full text-sm font-medium border border-green-200 dark:border-green-500/20"
+              className="flex items-center gap-2 px-4 py-2 bg-green-100/50 dark:bg-green-500/[0.06] text-green-600 dark:text-green-400 rounded-full text-sm font-medium border border-green-200 dark:border-green-500/15 dark:shadow-[0_0_12px_rgba(34,197,94,0.06)]"
             >
-              <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></div>
+              <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse dark:shadow-[0_0_6px_rgba(34,197,94,0.5)]"></div>
               System Operational
             </motion.div>
           </div>
@@ -308,11 +308,11 @@ export default function Dashboard() {
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.3 }}
-                    className="bg-card rounded-xl border border-border/50 dark:border-white/5 shadow-sm overflow-hidden"
+                    className="bg-card rounded-xl border border-border/50 dark:border-white/[0.04] shadow-sm dark:shadow-[0_4px_20px_rgba(0,0,0,0.15)] overflow-hidden dark:bg-white/[0.02]"
                   >
-                    <div className="p-4 sm:p-6 border-b border-border/50 dark:border-white/5">
+                    <div className="p-4 sm:p-6 border-b border-border/50 dark:border-white/[0.04]">
                       <h3 className="font-bold text-lg flex items-center gap-2 dark:text-white">
-                        <Zap className="w-5 h-5 text-amber-500" />
+                        <Zap className="w-5 h-5 text-amber-500 dark:text-amber-400" />
                         Quick Actions
                       </h3>
                     </div>
@@ -342,14 +342,14 @@ export default function Dashboard() {
                   </motion.div>
 
                   {/* Top Users Card */}
-                  <div className="bg-card rounded-xl border border-border/50 dark:border-white/5 shadow-sm overflow-hidden">
+                  <div className="bg-card rounded-xl border border-border/50 dark:border-white/[0.04] shadow-sm dark:shadow-[0_4px_20px_rgba(0,0,0,0.15)] overflow-hidden dark:bg-white/[0.02]">
                     <TopUsers users={enrichedActiveUsers} />
                   </div>
                 </div>
               </div>
             </>
           ) : (
-            <div className="flex flex-col items-center justify-center h-96 text-center bg-muted/30 dark:bg-slate-800/50 rounded-2xl border-2 border-dashed border-border dark:border-gray-700">
+            <div className="flex flex-col items-center justify-center h-96 text-center bg-muted/30 dark:bg-white/[0.01] rounded-2xl border-2 border-dashed border-border/50 dark:border-white/[0.04]">
               <Bot className="w-16 h-16 text-muted-foreground mb-4" />
               <h3 className="text-xl font-bold text-foreground">No Data Available</h3>
               <p className="text-muted-foreground max-w-md mt-2">
@@ -366,26 +366,26 @@ export default function Dashboard() {
 // Helper Component for Quick Actions
 function QuickActionLink({ href, icon: Icon, title, desc, color }: any) {
   const colorClasses: any = {
-    blue: "bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary-foreground group-hover:bg-primary group-hover:text-white",
-    red: "bg-destructive/10 text-destructive dark:bg-destructive/20 dark:text-destructive-foreground group-hover:bg-destructive group-hover:text-white",
-    gray: "bg-muted text-muted-foreground dark:bg-slate-700/50 dark:text-gray-400 group-hover:bg-muted-foreground group-hover:text-white",
+    blue: "bg-primary/10 text-primary dark:bg-sky-500/10 dark:text-sky-400 group-hover:bg-primary group-hover:text-white dark:group-hover:bg-sky-500 dark:group-hover:text-white",
+    red: "bg-destructive/10 text-destructive dark:bg-red-500/10 dark:text-red-400 group-hover:bg-destructive group-hover:text-white dark:group-hover:bg-red-500 dark:group-hover:text-white",
+    gray: "bg-muted text-muted-foreground dark:bg-white/[0.04] dark:text-gray-400 group-hover:bg-muted-foreground group-hover:text-white",
   };
 
   return (
     <Link 
       href={href}
-      className="group flex items-center justify-between p-4 rounded-xl hover:bg-card dark:hover:bg-white/5 hover:shadow-md transition-all duration-300 border border-transparent hover:border-border/50 dark:hover:border-white/5"
+      className="group flex items-center justify-between p-4 rounded-xl hover:bg-card dark:hover:bg-white/[0.02] hover:shadow-md dark:hover:shadow-[0_4px_16px_rgba(0,0,0,0.15)] transition-all duration-300 border border-transparent hover:border-border/50 dark:hover:border-white/[0.04]"
     >
       <div className="flex items-center gap-4">
-        <div className={`p-3 rounded-xl transition-all duration-300 ${colorClasses[color]} shadow-sm`}>
+        <div className={`p-3 rounded-xl transition-all duration-300 ${colorClasses[color]} shadow-sm dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]`}>
           <Icon className="w-5 h-5" />
         </div>
         <div>
-          <h4 className="font-bold text-sm text-foreground group-hover:text-primary transition-colors">{title}</h4>
+          <h4 className="font-bold text-sm text-foreground group-hover:text-primary transition-colors dark:group-hover:text-sky-400">{title}</h4>
           <p className="text-xs text-muted-foreground font-medium">{desc}</p>
         </div>
       </div>
-      <ArrowRight className="w-4 h-4 text-muted-foreground/30 group-hover:text-primary transform group-hover:translate-x-1 transition-all" />
+      <ArrowRight className="w-4 h-4 text-muted-foreground/30 group-hover:text-primary transform group-hover:translate-x-1 transition-all dark:group-hover:text-sky-400" />
     </Link>
   );
 }

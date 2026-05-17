@@ -13,7 +13,7 @@ export default function TopUsers({ users }: TopUsersProps) {
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, delay: 0.2 }}
-      className="bg-card rounded-xl p-4 sm:p-6 border border-border/50 dark:border-white/[0.03]"
+      className="bg-card rounded-xl p-4 sm:p-6 border border-border/50 dark:border-white/[0.04] dark:shadow-[0_4px_20px_rgba(0,0,0,0.15)] dark:bg-white/[0.02]"
     >
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-lg font-semibold text-foreground">Top Active Users</h3>
@@ -25,7 +25,7 @@ export default function TopUsers({ users }: TopUsersProps) {
           const percentage = (user.messageCount / maxMessages) * 100;
           
           return (
-            <div key={user._id} className="space-y-2 p-3 rounded-xl hover:bg-muted/30 dark:hover:bg-white/5 transition-colors">
+            <div key={user._id} className="space-y-2 p-3 rounded-xl hover:bg-muted/30 dark:hover:bg-white/[0.03] transition-colors">
               <div className="flex items-center justify-between text-sm">
                 <div className="flex items-center space-x-3">
                   <span className={`font-bold w-6 text-center ${index === 0 ? 'text-yellow-500 text-lg' : index === 1 ? 'text-muted-foreground text-lg' : index === 2 ? 'text-amber-700 text-lg' : 'text-muted-foreground'}`}>
@@ -51,7 +51,7 @@ export default function TopUsers({ users }: TopUsersProps) {
                 </div>
               </div>
               
-              <div className="w-full bg-muted dark:bg-gray-700/50 rounded-full h-1.5 overflow-hidden">
+              <div className="w-full bg-muted dark:bg-white/[0.04] rounded-full h-1.5 overflow-hidden">
                 <motion.div
                   initial={{ width: 0 }}
                   animate={{ width: `${percentage}%` }}

@@ -5,12 +5,12 @@ import LoadingScreen from '@/components/LoadingScreen';
 import FeatureGateOverlay from '@/components/FeatureGateOverlay';
 import {
   Megaphone, Calendar, Repeat, Send, RefreshCw, Trash2, Clock, Eye,
-  Sparkles, ChevronDown, Check, X, Hash, Globe, Pause, Play,
-  SkipForward, BarChart3, CalendarDays, List, LayoutGrid, Wand2,
-  Image, Type, Palette, AtSign, MessageSquare, Bell, TrendingUp,
+  Sparkles, Check, X, Hash, Pause, Play,
+  SkipForward, BarChart3, CalendarDays, List, Wand2,
+  Type, Bell,
   AlertCircle, CheckCircle2, XCircle, Clock3, Bot, FileText,
-  ChevronRight, ArrowLeft, Plus, MoreHorizontal, Filter,
-  Zap, Target, Activity, ThumbsUp, MessageCircle, Share2
+  Plus, Filter,
+  Zap, Activity, ThumbsUp, MessageCircle
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {

@@ -19,7 +19,7 @@ export default function ChannelActivity({ channels }: ChannelActivityProps) {
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, delay: 0.3 }}
-      className="bg-card rounded-xl p-4 sm:p-6 border border-border/50 dark:border-white/[0.03]"
+      className="bg-card rounded-xl p-4 sm:p-6 border border-border/50 dark:border-white/[0.04] dark:shadow-[0_4px_20px_rgba(0,0,0,0.15)] dark:bg-white/[0.02]"
     >
       <div className="flex items-center justify-between mb-6">
         <h3 className="text-lg font-semibold text-foreground">Channel Activity</h3>
