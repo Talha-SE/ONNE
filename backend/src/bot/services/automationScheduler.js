@@ -25,22 +25,21 @@ async function executeTask(taskId) {
   taskRuns.set(taskId, true);
 
   try {
-  const taskDoc = await AutoTask.findById(taskId).select(TASK_FIELDS).lean();
-  if (!taskDoc?.enabled) return;
+    const taskDoc = await AutoTask.findById(taskId).select(TASK_FIELDS).lean();
+    if (!taskDoc?.enabled) return;
 
-  const guild = clientRef.guilds.cache.get(taskDoc.guildId);
-  if (!guild) return;
+    const guild = clientRef.guilds.cache.get(taskDoc.guildId);
+    if (!guild) return;
 
-  const channel = guild.channels.cache.get(taskDoc.channelId);
-  if (!channel) {
-    await AutoTask.updateOne(
-      { _id: taskId },
-      { $set: { lastRunStatus: 'failed', lastError: 'Channel not found', lastRunAt: new Date() } }
-    );
-    return;
-  }
+    const channel = guild.channels.cache.get(taskDoc.channelId);
+    if (!channel) {
+      await AutoTask.updateOne(
+        { _id: taskId },
+        { $set: { lastRunStatus: 'failed', lastError: 'Channel not found', lastRunAt: new Date() } }
+      );
+      return;
+    }
 
-  try {
     const isAiTask = taskDoc.taskType === 'ai_post' || taskDoc.taskType === 'ai_discussion';
     let content = taskDoc.messageContent;
 
