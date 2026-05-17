@@ -175,7 +175,7 @@ router.get('/:guildId', ...gate, async (req, res) => {
     let planMeta = null;
     let quota = null;
     try {
-      const guildSettings = await GuildSettings.findOne({ guildId });
+      const guildSettings = await GuildSettings.findOne({ guildId }).lean();
       if (guildSettings) {
         planMeta = getPlanMeta(guildSettings);
         quota = canConsumeAIMessage(guildSettings, 0);

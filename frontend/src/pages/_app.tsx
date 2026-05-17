@@ -3,6 +3,18 @@ import type { AppProps } from 'next/app';
 import { useEffect, useState } from 'react';
 import LanguageDetector from '@/components/LanguageDetector';
 import { Toaster } from 'react-hot-toast';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 30_000,
+      gcTime: 60_000,
+      retry: 1,
+      refetchOnWindowFocus: false,
+    },
+  },
+});
 
 export default function App({ Component, pageProps }: AppProps) {
   const [mounted, setMounted] = useState(false);
@@ -25,7 +37,7 @@ export default function App({ Component, pageProps }: AppProps) {
   }
 
   return (
-    <>
+    <QueryClientProvider client={queryClient}>
       <LanguageDetector />
       <Toaster position="bottom-right" toastOptions={{
         className: 'dark:bg-gray-800 dark:text-white',
@@ -35,6 +47,6 @@ export default function App({ Component, pageProps }: AppProps) {
         },
       }} />
       <Component {...pageProps} />
-    </>
+    </QueryClientProvider>
   );
 }

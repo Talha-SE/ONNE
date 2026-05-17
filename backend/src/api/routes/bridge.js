@@ -49,7 +49,7 @@ async function ensureGuildManagerAccess(req, guildId) {
 }
 
 async function ensureBridgeFeatureAccess(guildId) {
-  let settings = await GuildSettings.findOne({ guildId });
+  let settings = await GuildSettings.findOne({ guildId }).lean();
   if (!settings) {
     settings = new GuildSettings({ guildId });
     await settings.save();

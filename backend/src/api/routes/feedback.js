@@ -35,7 +35,7 @@ router.post('/', async (req, res) => {
 // Get user's feedback (User)
 router.get('/user/:userId', async (req, res) => {
   try {
-    const feedback = await Feedback.find({ userId: req.params.userId }).sort({ createdAt: -1 });
+    const feedback = await Feedback.find({ userId: req.params.userId }).sort({ createdAt: -1 }).lean();
     res.json(feedback);
   } catch (error) {
     console.error('Error fetching user feedback:', error);
@@ -53,7 +53,7 @@ router.get('/admin/all', async (req, res) => {
     if (status && status !== 'all') query.status = status;
     if (type && type !== 'all') query.type = type;
 
-    const feedback = await Feedback.find(query).sort({ createdAt: -1 });
+    const feedback = await Feedback.find(query).sort({ createdAt: -1 }).lean();
     res.json(feedback);
   } catch (error) {
     console.error('Error fetching all feedback:', error);

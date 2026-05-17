@@ -62,7 +62,10 @@ function sanitizeBrandingInput(input = {}) {
 router.get('/:guildId', ...gate, async (req, res) => {
   try {
     const { guildId } = req.params;
-    let settings = await GuildSettings.findOne({ guildId });
+    let settings = req.guildSettings;
+    if (!settings) {
+      settings = await GuildSettings.findOne({ guildId });
+    }
     if (!settings) {
       settings = new GuildSettings({ guildId });
       await settings.save();
@@ -108,7 +111,10 @@ router.post('/:guildId', ...gate, async (req, res) => {
       warnings.push('Uploaded avatar is embedded for dashboard preview and embed branding. Use a public https URL if you want webhook profile avatar in Discord.');
     }
 
-    let settings = await GuildSettings.findOne({ guildId });
+    let settings = req.guildSettings;
+    if (!settings) {
+      settings = await GuildSettings.findOne({ guildId });
+    }
     if (!settings) {
       settings = new GuildSettings({ guildId });
     }

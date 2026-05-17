@@ -126,16 +126,6 @@ export default function Home() {
     },
   };
 
-  const slowPulse = {
-    scale: [1, 1.02, 1],
-    opacity: [0.3, 0.5, 0.3],
-    transition: {
-      duration: 8,
-      repeat: Infinity,
-      ease: "easeInOut"
-    }
-  };
-
   return (
     <>
       <Head>
@@ -147,41 +137,48 @@ export default function Home() {
         {/* Animated Background Layers */}
         <div className="fixed inset-0 z-0 pointer-events-none">
           {/* Top sweep — vibrant blend */}
-          <div className="absolute top-0 left-0 right-0 h-[80vh] bg-[radial-gradient(ellipse_80%_60%_at_50%_-20%,rgba(59,130,246,0.15),rgba(99,102,241,0.08),transparent)]" />
+          <div className="absolute top-0 left-0 right-0 h-[80vh] bg-[radial-gradient(ellipse_80%_60%_at_50%_-20%,rgba(59,130,246,0.2),rgba(99,102,241,0.12),transparent)]" />
+          {/* Secondary bottom-right sweep */}
+          <div className="absolute bottom-0 right-0 w-[70%] h-[60vh] bg-[radial-gradient(ellipse_60%_70%_at_80%_100%,rgba(99,102,241,0.1),rgba(139,92,246,0.06),transparent)]" />
 
-          {/* Gradient orbs with richer colors */}
+          {/* Gradient orbs — enhanced blur, richer colors, phase-shifted */}
           <motion.div 
-            animate={slowPulse}
-            className="absolute top-[5%] left-[5%] w-[50%] h-[50%] bg-gradient-to-br from-blue-600/10 via-cyan-500/5 to-transparent rounded-full blur-[120px]" 
+            animate={{ scale: [1, 1.04, 1], opacity: [0.2, 0.35, 0.2] }}
+            transition={{ duration: 10, repeat: Infinity, ease: "easeInOut", delay: 0 }}
+            className="absolute top-[5%] left-[5%] w-[55%] h-[55%] bg-gradient-to-br from-blue-600/15 via-cyan-500/8 to-transparent rounded-full blur-[180px]" 
           />
           <motion.div 
-            animate={slowPulse}
-            className="absolute bottom-[5%] right-[5%] w-[60%] h-[60%] bg-gradient-to-tl from-indigo-600/10 via-violet-500/5 to-transparent rounded-full blur-[150px]" 
-            style={{ animationDelay: '3s' }} 
+            animate={{ scale: [1, 1.05, 1], opacity: [0.18, 0.3, 0.18] }}
+            transition={{ duration: 12, repeat: Infinity, ease: "easeInOut", delay: 4 }}
+            className="absolute bottom-[5%] right-[5%] w-[65%] h-[65%] bg-gradient-to-tl from-indigo-600/15 via-violet-500/10 to-transparent rounded-full blur-[220px]" 
           />
           <motion.div 
-            animate={{ scale: [1, 1.1, 1], opacity: [0.15, 0.25, 0.15] }}
-            transition={{ duration: 12, repeat: Infinity, ease: "easeInOut" }}
-            className="absolute top-1/3 right-[15%] w-[30%] h-[30%] bg-gradient-to-bl from-fuchsia-500/8 via-purple-500/5 to-transparent rounded-full blur-[100px]"
-            style={{ animationDelay: '6s' }}
+            animate={{ scale: [1, 1.08, 1], opacity: [0.12, 0.22, 0.12] }}
+            transition={{ duration: 14, repeat: Infinity, ease: "easeInOut", delay: 8 }}
+            className="absolute top-1/3 right-[15%] w-[35%] h-[35%] bg-gradient-to-bl from-fuchsia-500/12 via-purple-500/8 to-transparent rounded-full blur-[140px]"
           />
           <motion.div 
-            animate={{ scale: [1, 1.15, 1], opacity: [0.1, 0.2, 0.1] }}
-            transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }}
-            className="absolute bottom-1/4 left-[10%] w-[35%] h-[35%] bg-gradient-to-tr from-emerald-500/6 via-teal-500/4 to-transparent rounded-full blur-[130px]"
-            style={{ animationDelay: '2s' }}
+            animate={{ scale: [1, 1.1, 1], opacity: [0.1, 0.18, 0.1] }}
+            transition={{ duration: 11, repeat: Infinity, ease: "easeInOut", delay: 6 }}
+            className="absolute bottom-1/4 left-[10%] w-[40%] h-[40%] bg-gradient-to-tr from-emerald-500/10 via-teal-500/6 to-transparent rounded-full blur-[180px]"
+          />
+          {/* Deep violet corner fill */}
+          <motion.div 
+            animate={{ scale: [1, 1.06, 1], opacity: [0.08, 0.16, 0.08] }}
+            transition={{ duration: 13, repeat: Infinity, ease: "easeInOut", delay: 10 }}
+            className="absolute top-[10%] right-[25%] w-[45%] h-[45%] bg-gradient-to-bl from-violet-600/10 via-fuchsia-500/5 to-transparent rounded-full blur-[200px]"
           />
 
           {/* Central ambient glow */}
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full h-[70%] bg-[radial-gradient(circle_at_center,rgba(59,130,246,0.03)_0%,rgba(99,102,241,0.01)_40%,transparent_70%)]" />
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full h-[70%] bg-[radial-gradient(circle_at_center,rgba(59,130,246,0.05)_0%,rgba(99,102,241,0.02)_40%,transparent_70%)]" />
         </div>
 
         {/* Grid Overlay with mask */}
-        <div className="fixed inset-0 z-0 pointer-events-none opacity-[0.04]" 
+        <div className="fixed inset-0 z-0 pointer-events-none opacity-[0.05]" 
              style={{ 
                backgroundImage: `linear-gradient(to right, #ffffff08 1px, transparent 1px), linear-gradient(to bottom, #ffffff08 1px, transparent 1px)`,
-               backgroundSize: '50px 50px',
-               maskImage: 'radial-gradient(ellipse at center, black 30%, transparent 75%)'
+               backgroundSize: '60px 60px',
+               maskImage: 'radial-gradient(ellipse at center, black 25%, transparent 70%)'
              }} />
 
         {/* Floating Geometric Decorations */}
@@ -214,9 +211,9 @@ export default function Home() {
         </div>
 
         {/* Soft grain texture */}
-        <div className="fixed inset-0 z-0 pointer-events-none opacity-[0.025] mix-blend-overlay" 
+        <div className="fixed inset-0 z-0 pointer-events-none opacity-[0.035] mix-blend-overlay" 
              style={{
-               backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")`,
+               backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='5' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")`,
                backgroundSize: '128px 128px'
              }} />
 
@@ -555,7 +552,7 @@ export default function Home() {
               {/* AI Moderation - Large Card */}
               <motion.div 
                 whileHover={{ y: -6, boxShadow: '0 20px 60px -15px rgba(59,130,246,0.15)' }}
-                className="md:col-span-2 p-8 rounded-3xl bg-gradient-to-br from-blue-900/20 to-indigo-900/20 border border-white/5 group overflow-hidden relative backdrop-blur-sm transition-shadow duration-500"
+                className="md:col-span-2 p-8 rounded-3xl bg-gradient-to-br from-blue-900/20 to-indigo-900/20 border border-white/5 group overflow-hidden relative backdrop-blur-sm transition-all duration-500 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] hover:border-blue-500/20"
               >
                 {/* Gradient border glow on hover */}
                 <div className="absolute inset-0 rounded-3xl opacity-0 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none" 
@@ -594,7 +591,7 @@ export default function Home() {
               {/* Real-time Analytics */}
               <motion.div 
                 whileHover={{ y: -6, boxShadow: '0 20px 60px -15px rgba(16,185,129,0.15)' }}
-                className="p-8 rounded-3xl bg-[#0b0e1a]/50 border border-white/5 group flex flex-col justify-between relative overflow-hidden backdrop-blur-sm transition-shadow duration-500"
+                className="p-8 rounded-3xl bg-white/[0.03] border border-white/5 group flex flex-col justify-between relative overflow-hidden backdrop-blur-sm transition-all duration-500 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] hover:border-emerald-500/20"
               >
                 <div className="absolute top-0 right-0 p-6 opacity-5 group-hover:opacity-20 transition-opacity duration-500">
                    <TrendingUp className="w-24 h-24 text-emerald-500" />
@@ -629,7 +626,7 @@ export default function Home() {
               {/* Onboarding */}
               <motion.div 
                 whileHover={{ y: -6, boxShadow: '0 20px 60px -15px rgba(139,92,246,0.15)' }}
-                className="p-8 rounded-3xl bg-[#0b0e1a]/50 border border-white/5 group flex flex-col justify-between backdrop-blur-sm transition-shadow duration-500"
+                className="p-8 rounded-3xl bg-white/[0.03] border border-white/5 group flex flex-col justify-between backdrop-blur-sm transition-all duration-500 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] hover:border-purple-500/20"
               >
                 <div>
                   <motion.div 
@@ -657,7 +654,7 @@ export default function Home() {
               {/* Smart Insights - Wide Card */}
               <motion.div 
                 whileHover={{ y: -6, boxShadow: '0 20px 60px -15px rgba(59,130,246,0.12)' }}
-                className="md:col-span-2 p-8 rounded-3xl bg-white/[0.02] border border-white/5 group overflow-hidden relative backdrop-blur-sm transition-shadow duration-500"
+                className="md:col-span-2 p-8 rounded-3xl bg-white/[0.03] border border-white/5 group overflow-hidden relative backdrop-blur-sm transition-all duration-500 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] hover:border-blue-500/20"
               >
                 <div className="relative z-10 h-full flex flex-col md:flex-row items-center justify-between gap-8">
                   <div className="max-w-md">

@@ -3,6 +3,7 @@ import { authenticateToken } from '../middleware/auth.js';
 import { ensureGuildManagerAccess } from '../middleware/guildAccess.js';
 import { GuildSettings } from '../../models/GuildSettings.js';
 import { getEntitlementsSnapshot, getFeatureAccess, startFeatureTrial } from '../../services/planService.js';
+import { getGuildSettings, getGuildSettingsFull, invalidateGuildSettings } from '../../services/cacheService.js';
 
 const router = Router();
 
@@ -11,10 +12,11 @@ router.get('/:guildId', authenticateToken, ensureGuildManagerAccess({ source: 'p
     const { guildId } = req.params;
     const featureKey = String(req.query?.feature || '').trim();
 
-    let settings = await GuildSettings.findOne({ guildId });
+    let settings = await getGuildSettings(guildId);
     if (!settings) {
       settings = new GuildSettings({ guildId });
       await settings.save();
+      invalidateGuildSettings(guildId);
     }
 
     if (featureKey) {
@@ -46,7 +48,7 @@ router.post('/:guildId/trial/start', authenticateToken, ensureGuildManagerAccess
       return res.status(400).json({ error: 'featureKey is required' });
     }
 
-    let settings = await GuildSettings.findOne({ guildId });
+    let settings = await getGuildSettingsFull(guildId);
     if (!settings) {
       settings = new GuildSettings({ guildId });
     }
@@ -60,6 +62,7 @@ router.post('/:guildId/trial/start', authenticateToken, ensureGuildManagerAccess
     }
 
     await settings.save();
+    invalidateGuildSettings(guildId);
 
     res.json({
       guildId,

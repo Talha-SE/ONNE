@@ -1,5 +1,6 @@
 import { GuildSettings } from '../../models/GuildSettings.js';
 import { getFeatureAccess } from '../../services/planService.js';
+import { getGuildSettingsFull, invalidateGuildSettings } from '../../services/cacheService.js';
 
 function resolveGuildId(req, source = 'params', key = 'guildId') {
   if (source === 'body') return req.body?.[key];
@@ -17,10 +18,11 @@ export function requireFeature(featureKey, options = {}) {
         return res.status(400).json({ error: 'Guild ID is required' });
       }
 
-      let settings = await GuildSettings.findOne({ guildId });
+      let settings = await getGuildSettingsFull(guildId);
       if (!settings) {
         settings = new GuildSettings({ guildId });
         await settings.save();
+        invalidateGuildSettings(guildId);
       }
 
       const access = getFeatureAccess(settings, featureKey);

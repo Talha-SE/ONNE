@@ -12,7 +12,7 @@ const gate = [authenticateToken, ensureGuildManagerAccess({ source: 'params', ke
 router.get('/:guildId', ...gate, async (req, res) => {
   try {
     const { guildId } = req.params;
-    const rules = await RoleRule.find({ guildId }).sort({ priority: -1 });
+    const rules = await RoleRule.find({ guildId }).sort({ priority: -1 }).lean();
     res.json(rules);
   } catch (error) {
     console.error('Error fetching role rules:', error);

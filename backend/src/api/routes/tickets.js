@@ -15,7 +15,7 @@ const gate = [authenticateToken, ensureGuildManagerAccess({ source: 'params', ke
 router.get('/:guildId', ...gate, async (req, res) => {
   try {
     const { guildId } = req.params;
-    const panels = await TicketPanel.find({ guildId }).sort({ createdAt: -1 });
+    const panels = await TicketPanel.find({ guildId }).sort({ createdAt: -1 }).lean();
     res.json(panels);
   } catch (error) {
     console.error('Error fetching ticket panels:', error);
@@ -27,7 +27,7 @@ router.get('/:guildId', ...gate, async (req, res) => {
 router.get('/:guildId/active', ...gate, async (req, res) => {
   try {
     const { guildId } = req.params;
-    const tickets = await Ticket.find({ guildId, status: 'Open' }).sort({ createdAt: -1 });
+    const tickets = await Ticket.find({ guildId, status: 'Open' }).sort({ createdAt: -1 }).lean();
     res.json(tickets);
   } catch (error) {
     console.error('Error fetching active tickets:', error);

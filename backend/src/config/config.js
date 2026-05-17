@@ -37,5 +37,8 @@ export const config = {
   },
   search: {
     serperApiKey: process.env.SERPER_API_KEY,
-  }
+  },
+  redis: {
+    url: process.env.REDIS_URL || '',
+  },
 };

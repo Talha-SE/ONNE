@@ -14,7 +14,8 @@ router.get('/:guildId', ...gate, async (req, res) => {
     const { guildId } = req.params;
     const polls = await Poll.find({ guildId })
       .sort({ createdAt: -1 })
-      .limit(50);
+      .limit(50)
+      .lean();
     res.json(polls);
   } catch (error) {
     console.error('Error fetching polls:', error);

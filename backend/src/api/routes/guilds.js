@@ -6,6 +6,7 @@ import { ModerationAppeal } from '../../models/ModerationAppeal.js';
 import { ChannelType, PermissionFlagsBits, AuditLogEvent } from 'discord.js';
 import { authenticateToken } from '../middleware/auth.js';
 import GrowthEngineService from '../../services/GrowthEngineService.js';
+import { getGuildSettings, getGuildSettingsFull, invalidateGuildSettings } from '../../services/cacheService.js';
 
 const router = Router();
 
@@ -60,11 +61,12 @@ router.get('/:guildId', ...gate, async (req, res) => {
 router.get('/:guildId/settings', ...gate, async (req, res) => {
   try {
     const { guildId } = req.params;
-    let settings = await GuildSettings.findOne({ guildId });
+    let settings = await getGuildSettings(guildId);
     
     if (!settings) {
       settings = new GuildSettings({ guildId });
       await settings.save();
+      invalidateGuildSettings(guildId);
     }
 
     res.json(settings);
@@ -80,7 +82,7 @@ router.post('/:guildId/settings', ...gate, async (req, res) => {
     const { guildId } = req.params;
     const updates = req.body;
 
-    let settings = await GuildSettings.findOne({ guildId });
+    let settings = await getGuildSettingsFull(guildId);
     if (!settings) {
       settings = new GuildSettings({ guildId });
     }
@@ -117,6 +119,7 @@ router.post('/:guildId/settings', ...gate, async (req, res) => {
     });
 
     await settings.save();
+    invalidateGuildSettings(guildId);
     res.json(settings);
   } catch (error) {
     console.error('Error updating settings:', error);

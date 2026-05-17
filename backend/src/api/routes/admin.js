@@ -10,6 +10,7 @@ import { getClient } from '../../bot/index.js';
 import { BackupService } from '../../services/BackupService.js';
 import { getPlanMeta } from '../../services/planService.js';
 import { normalizePlan } from '../../config/plans.js';
+import { getGuildSettingsFull, invalidateGuildSettings } from '../../services/cacheService.js';
 import pg from 'pg';
 
 const { Pool } = pg;
@@ -127,7 +128,7 @@ router.get('/stats', requireAdmin, async (req, res) => {
     ]);
 
     // Calculate active modules across all servers
-    const allSettings = await GuildSettings.find({}, 'welcomeEnabled aiWelcomeEnabled moderation');
+    const allSettings = await GuildSettings.find({}, 'welcomeEnabled aiWelcomeEnabled moderation').lean();
     let activeModulesCount = 0;
     allSettings.forEach(s => {
       if (s.welcomeEnabled) activeModulesCount++;
@@ -474,7 +475,7 @@ router.patch('/plans/:guildId', requireAdmin, async (req, res) => {
     const { plan, status, provider, overrideReason, patreonMemberId } = req.body || {};
 
     const normalizedPlan = normalizePlan(plan);
-    let settings = await GuildSettings.findOne({ guildId });
+    let settings = await getGuildSettingsFull(guildId);
 
     if (!settings) {
       settings = new GuildSettings({ guildId });
@@ -494,6 +495,7 @@ router.patch('/plans/:guildId', requireAdmin, async (req, res) => {
     settings.premium = normalizedPlan !== 'free';
 
     await settings.save();
+    invalidateGuildSettings(guildId);
 
     res.json({
       guildId,
@@ -516,7 +518,7 @@ router.patch('/plans/:guildId/trials', requireAdmin, async (req, res) => {
       return res.status(400).json({ error: 'featureKey is required' });
     }
 
-    let settings = await GuildSettings.findOne({ guildId });
+    let settings = await getGuildSettingsFull(guildId);
     if (!settings) {
       settings = new GuildSettings({ guildId });
     }
@@ -536,6 +538,7 @@ router.patch('/plans/:guildId/trials', requireAdmin, async (req, res) => {
     }
 
     await settings.save();
+    invalidateGuildSettings(guildId);
 
     res.json({
       guildId,

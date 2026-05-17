@@ -7,6 +7,7 @@ import { getClient } from '../../bot/index.js';
 import { canConsumeBackup, consumeBackup, getPlanMeta } from '../../services/planService.js';
 import { authenticateToken } from '../middleware/auth.js';
 import { ensureGuildManagerAccess } from '../middleware/guildAccess.js';
+import { getGuildSettings, getGuildSettingsFull, invalidateGuildSettings } from '../../services/cacheService.js';
 
 const router = Router();
 const gate = [authenticateToken, ensureGuildManagerAccess({ source: 'params', key: 'guildId' })];
@@ -28,14 +29,14 @@ router.get('/:guildId', ...gate, async (req, res) => {
 router.get('/:guildId/limits', ...gate, async (req, res) => {
   try {
     const { guildId } = req.params;
-    let settings = await GuildSettings.findOne({ guildId });
+    let settings = await getGuildSettings(guildId);
     if (!settings) {
       settings = new GuildSettings({ guildId });
       await settings.save();
+      invalidateGuildSettings(guildId);
     }
 
     const planMeta = getPlanMeta(settings);
-    await settings.save();
 
     res.json({
       plan: planMeta.plan,
@@ -60,7 +61,7 @@ router.post('/:guildId', ...gate, async (req, res) => {
 
     const client = getClient();
     const guild = client.guilds.cache.get(guildId);
-    let settings = await GuildSettings.findOne({ guildId });
+    let settings = await getGuildSettingsFull(guildId);
     if (!settings) settings = new GuildSettings({ guildId });
 
     const backupQuota = canConsumeBackup(settings, 1);
@@ -82,6 +83,7 @@ router.post('/:guildId', ...gate, async (req, res) => {
     const backup = await BackupService.createBackup(guild, finalUserId, name);
     consumeBackup(settings, 1);
     await settings.save();
+    invalidateGuildSettings(guildId);
     res.json(backup);
   } catch (error) {
     console.error('Error creating backup:', error);
@@ -93,7 +95,7 @@ router.post('/:guildId', ...gate, async (req, res) => {
 router.get('/:guildId/:backupId', ...gate, async (req, res) => {
   try {
     const { backupId } = req.params;
-    const backup = await Backup.findById(backupId).select('+data');
+    const backup = await Backup.findById(backupId).select('+data').lean();
     if (!backup) return res.status(404).json({ error: 'Backup not found' });
     res.json(backup);
   } catch (error) {

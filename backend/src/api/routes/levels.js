@@ -13,11 +13,12 @@ const gate = [authenticateToken, ensureGuildManagerAccess({ source: 'params', ke
 router.get('/:guildId/settings', ...gate, async (req, res) => {
   try {
     const { guildId } = req.params;
-    let settings = await GuildSettings.findOne({ guildId });
+    let settings = req.guildSettings || await GuildSettings.findOne({ guildId }).lean();
     
     if (!settings) {
       settings = new GuildSettings({ guildId });
       await settings.save();
+      settings = settings.toObject();
     }
 
     res.json(settings.leveling || {
@@ -47,7 +48,7 @@ router.post('/:guildId/settings', ...gate, async (req, res) => {
     const { guildId } = req.params;
     const updates = req.body;
 
-    let settings = await GuildSettings.findOne({ guildId });
+    let settings = req.guildSettings || await GuildSettings.findOne({ guildId });
     if (!settings) {
       settings = new GuildSettings({ guildId });
     }
@@ -76,7 +77,8 @@ router.get('/:guildId/leaderboard', ...gate, async (req, res) => {
     const leaderboard = await UserActivity.find({ guildId, xp: { $gt: 0 } })
       .sort({ xp: -1 })
       .skip(skip)
-      .limit(parseInt(limit));
+      .limit(parseInt(limit))
+      .lean();
       
     const total = await UserActivity.countDocuments({ guildId, xp: { $gt: 0 } });
     

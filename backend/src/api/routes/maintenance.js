@@ -3,6 +3,7 @@ import { getClient } from '../../bot/index.js';
 import { GuildSettings } from '../../models/GuildSettings.js';
 import { authenticateToken } from '../middleware/auth.js';
 import { ensureGuildManagerAccess } from '../middleware/guildAccess.js';
+import { getGuildSettings, getGuildSettingsFull, invalidateGuildSettings } from '../../services/cacheService.js';
 
 const router = Router();
 const gate = [authenticateToken, ensureGuildManagerAccess({ source: 'params', key: 'guildId' })];
@@ -11,11 +12,12 @@ const gate = [authenticateToken, ensureGuildManagerAccess({ source: 'params', ke
 router.get('/:guildId', ...gate, async (req, res) => {
   try {
     const { guildId } = req.params;
-    let settings = await GuildSettings.findOne({ guildId });
+    let settings = await getGuildSettings(guildId);
     
     if (!settings) {
       settings = new GuildSettings({ guildId });
       await settings.save();
+      invalidateGuildSettings(guildId);
     }
 
     res.json(settings.maintenance || {
@@ -36,7 +38,7 @@ router.post('/:guildId', ...gate, async (req, res) => {
     const { guildId } = req.params;
     const updates = req.body;
 
-    let settings = await GuildSettings.findOne({ guildId });
+    let settings = await getGuildSettingsFull(guildId);
     if (!settings) {
       settings = new GuildSettings({ guildId });
     }
@@ -47,6 +49,7 @@ router.post('/:guildId', ...gate, async (req, res) => {
     };
 
     await settings.save();
+    invalidateGuildSettings(guildId);
     res.json(settings.maintenance);
   } catch (error) {
     console.error('Error updating maintenance settings:', error);

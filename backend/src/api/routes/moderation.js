@@ -175,7 +175,8 @@ router.get('/:guildId/logs', ...gate, async (req, res) => {
     const logs = await ModerationLog.find(query)
       .sort({ timestamp: -1 })
       .limit(parseInt(limit))
-      .skip((parseInt(page) - 1) * parseInt(limit));
+      .skip((parseInt(page) - 1) * parseInt(limit))
+      .lean();
 
     const total = await ModerationLog.countDocuments(query);
 
@@ -206,7 +207,8 @@ router.get('/:guildId/appeals', ...gate, async (req, res) => {
     const appeals = await ModerationAppeal.find(query)
       .sort({ createdAt: -1 })
       .limit(parseInt(limit))
-      .skip((parseInt(page) - 1) * parseInt(limit));
+      .skip((parseInt(page) - 1) * parseInt(limit))
+      .lean();
 
     const total = await ModerationAppeal.countDocuments(query);
 
@@ -230,7 +232,7 @@ router.get('/:guildId/channels', ...gate, async (req, res) => {
   try {
     const { guildId } = req.params;
 
-    const settings = await ChannelModeration.find({ guildId });
+    const settings = await ChannelModeration.find({ guildId }).lean();
 
     res.json(settings);
   } catch (error) {

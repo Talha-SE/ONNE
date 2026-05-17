@@ -3,6 +3,7 @@ import { PermissionFlagsBits } from 'discord.js';
 import { GuildSettings } from '../../models/GuildSettings.js';
 import { getClient } from '../../bot/index.js';
 import { authenticateToken } from '../middleware/auth.js';
+import { getGuildSettings, getGuildSettingsFull, invalidateGuildSettings } from '../../services/cacheService.js';
 
 const router = Router();
 
@@ -117,10 +118,11 @@ const sanitizeSettings = (input = {}, guild) => {
 router.get('/:guildId', authenticateToken, checkGuildPermission, async (req, res) => {
   try {
     const { guildId } = req.params;
-    let settings = await GuildSettings.findOne({ guildId });
+    let settings = await getGuildSettings(guildId);
     if (!settings) {
       settings = new GuildSettings({ guildId });
       await settings.save();
+      invalidateGuildSettings(guildId);
     }
 
     res.json(settings.cleanup || DEFAULT_SETTINGS);
@@ -135,7 +137,7 @@ router.post('/:guildId', authenticateToken, checkGuildPermission, async (req, re
     const { guildId } = req.params;
     const nextSettings = sanitizeSettings(req.body || {}, req.guild);
 
-    let settings = await GuildSettings.findOne({ guildId });
+    let settings = await getGuildSettingsFull(guildId);
     if (!settings) {
       settings = new GuildSettings({ guildId });
     }
@@ -162,6 +164,7 @@ router.post('/:guildId', authenticateToken, checkGuildPermission, async (req, re
     };
 
     await settings.save();
+    invalidateGuildSettings(guildId);
     res.json(settings.cleanup);
   } catch (error) {
     console.error('Error updating cleanup settings:', error);

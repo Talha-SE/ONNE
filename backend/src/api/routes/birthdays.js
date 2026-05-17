@@ -13,7 +13,7 @@ const gate = [authenticateToken, ensureGuildManagerAccess({ source: 'params', ke
 router.get('/:guildId', ...gate, async (req, res) => {
   try {
     const { guildId } = req.params;
-    const birthdays = await Birthday.find({ guildId }).sort({ date: 1 });
+    const birthdays = await Birthday.find({ guildId }).sort({ date: 1 }).lean();
     res.json(birthdays);
   } catch (error) {
     console.error('Error fetching birthdays:', error);
@@ -88,7 +88,7 @@ router.get('/:guildId/upcoming', ...gate, async (req, res) => {
     const nextMonth = new Date();
     nextMonth.setDate(today.getDate() + 30);
 
-    const birthdays = await Birthday.find({ guildId });
+    const birthdays = await Birthday.find({ guildId }).lean();
     
     const upcoming = birthdays.filter(b => {
       const bday = new Date(b.date);

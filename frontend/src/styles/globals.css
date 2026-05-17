@@ -67,9 +67,9 @@ body {
   -moz-osx-font-smoothing: grayscale;
   background-color: rgb(var(--background));
   background-image:
-    radial-gradient(circle at top left, rgba(14, 165, 233, 0.10), transparent 32%),
-    radial-gradient(circle at top right, rgba(99, 102, 241, 0.08), transparent 28%),
-    radial-gradient(circle at bottom center, rgba(168, 85, 247, 0.05), transparent 34%);
+    radial-gradient(circle at top left, rgba(14, 165, 233, 0.12), transparent 32%),
+    radial-gradient(circle at top right, rgba(99, 102, 241, 0.10), transparent 28%),
+    radial-gradient(circle at bottom center, rgba(168, 85, 247, 0.07), transparent 34%);
   background-attachment: fixed;
   background-repeat: no-repeat;
   background-size: cover;
@@ -79,9 +79,9 @@ body {
 
 .dark body {
   background-image:
-    radial-gradient(circle at top left, rgba(14, 165, 233, 0.14), transparent 30%),
-    radial-gradient(circle at top right, rgba(99, 102, 241, 0.10), transparent 28%),
-    radial-gradient(circle at bottom center, rgba(168, 85, 247, 0.08), transparent 34%);
+    radial-gradient(circle at top left, rgba(14, 165, 233, 0.18), transparent 30%),
+    radial-gradient(circle at top right, rgba(99, 102, 241, 0.14), transparent 28%),
+    radial-gradient(circle at bottom center, rgba(168, 85, 247, 0.10), transparent 34%);
 }
 
 /* Custom premium scrollbar */
