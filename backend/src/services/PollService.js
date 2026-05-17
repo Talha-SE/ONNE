@@ -25,13 +25,14 @@ export const PollService = {
 
     // Calculate next run if recurring
     let recurrence = settings?.recurrence;
-    if (recurrence?.enabled && !recurrence.nextRun) {
+    const needsNextRun = recurrence?.enabled && (!recurrence.nextRun || new Date(recurrence.nextRun) <= new Date());
+    if (needsNextRun) {
         const now = new Date();
         let nextRun = new Date(now);
         if (recurrence.frequency === 'daily') nextRun.setDate(now.getDate() + 1);
         if (recurrence.frequency === 'weekly') nextRun.setDate(now.getDate() + 7);
         if (recurrence.frequency === 'monthly') nextRun.setMonth(now.getMonth() + 1);
-        recurrence.nextRun = nextRun;
+        recurrence = { ...recurrence, nextRun };
     }
 
     const poll = new Poll({
@@ -64,8 +65,8 @@ export const PollService = {
             options.map((opt, i) => `${i + 1}️⃣ ${opt}`).join('\n\n')
         ];
 
-        if (settings?.recurrence?.enabled && settings.recurrence.nextRun) {
-             const nextRunStr = settings.recurrence.nextRun.toLocaleString(localeString);
+        if (recurrence?.enabled && recurrence.nextRun) {
+             const nextRunStr = recurrence.nextRun.toLocaleString(localeString);
              descriptionParts.push(`\n${LocalizationService.get('recurrence_next', lang, { date: nextRunStr })}`);
         }
 
@@ -183,34 +184,51 @@ export const PollService = {
         const recurringPolls = await Poll.find({
             'settings.recurrence.enabled': true,
             'settings.recurrence.nextRun': { $lte: now }
-        });
+        }).lean();
+
+        if (recurringPolls.length === 0) return;
+
+        let spawned = 0;
+        let failed = 0;
 
         for (const poll of recurringPolls) {
-            // Calculate duration from original poll
-            const durationMs = new Date(poll.endsAt).getTime() - new Date(poll.createdAt).getTime();
-            
-            // Create new poll
-            await this.createPoll(client, poll.guildId, {
-                question: poll.question,
-                description: poll.description,
-                options: poll.options.map(o => o.text),
-                channelId: poll.channelId,
-                type: poll.type,
-                duration: durationMs, // Pass ms directly
-                settings: poll.settings
-            });
+            try {
+                const durationMs = new Date(poll.endsAt).getTime() - new Date(poll.createdAt).getTime();
 
-            // Update next run for the OLD poll (so it doesn't trigger again immediately)
-            // Or if we want the NEW poll to carry the torch, we should disable recurrence on the old one.
-            // But if we disable it on the old one, we need to make sure the NEW one has recurrence enabled (it does, via createPoll).
-            
-            // Disable recurrence on the old poll to prevent double spawning
-            poll.settings.recurrence.enabled = false; 
-            // Alternatively, we could keep the old poll as the "master" scheduler, but that's complex if we want individual poll history.
-            // "Chain" method: Old poll spawns New poll. New poll becomes the active scheduler.
-            
-            await poll.save();
-            console.log(`Recurring poll spawned from ${poll._id}`);
+                // Strip nextRun so createPoll recalculates it from now + frequency
+                const nextSettings = {
+                    ...poll.settings,
+                    recurrence: {
+                        ...poll.settings.recurrence,
+                        nextRun: undefined,
+                    },
+                };
+
+                await this.createPoll(client, poll.guildId, {
+                    question: poll.question,
+                    description: poll.description,
+                    options: poll.options.map(o => o.text),
+                    channelId: poll.channelId,
+                    type: poll.type,
+                    duration: durationMs,
+                    settings: nextSettings,
+                });
+
+                // Disable recurrence on the original poll so it doesn't re-trigger
+                await Poll.updateOne(
+                    { _id: poll._id },
+                    { $set: { 'settings.recurrence.enabled': false } }
+                );
+
+                spawned++;
+            } catch (err) {
+                console.error(`Failed to spawn recurring poll ${poll._id}:`, err);
+                failed++;
+            }
+        }
+
+        if (spawned > 0) {
+            console.log(`Recurring poll check complete: ${spawned} spawned, ${failed} failed`);
         }
     } catch (error) {
         console.error('Error checking recurring polls:', error);
