@@ -3,9 +3,11 @@ import { AutoTask } from '../../models/AutoTask.js';
 import { AutoPostService } from '../../services/AutoPostService.js';
 
 const activeTasks = new Map();
+const taskRuns = new Map();
 let clientRef = null;
 let reloadInterval = null;
-const RELOAD_INTERVAL_MS = Math.max(30000, Number(process.env.AUTOMATION_SCHEDULER_RELOAD_MS) || 120000);
+let reloadInProgress = false;
+const RELOAD_INTERVAL_MS = Math.max(60000, Number(process.env.AUTOMATION_SCHEDULER_RELOAD_MS) || 300000);
 const TASK_FIELDS = '_id guildId channelId enabled cronExpression timezone taskType messageContent prompt topic customPrompt generatedBy settings';
 
 function getTaskSignature(taskDoc) {
@@ -19,6 +21,10 @@ function getTaskSignature(taskDoc) {
 }
 
 async function executeTask(taskId) {
+  if (taskRuns.has(taskId)) return;
+  taskRuns.set(taskId, true);
+
+  try {
   const taskDoc = await AutoTask.findById(taskId).select(TASK_FIELDS).lean();
   if (!taskDoc?.enabled) return;
 
@@ -58,6 +64,8 @@ async function executeTask(taskId) {
       { _id: taskId },
       { $set: { lastRunStatus: 'failed', lastError: err.message, lastRunAt: new Date() } }
     );
+  } finally {
+    taskRuns.delete(taskId);
   }
 }
 
@@ -89,6 +97,9 @@ function unregisterTask(id) {
 }
 
 async function reloadAllTasks() {
+  if (reloadInProgress) return;
+  reloadInProgress = true;
+
   const knownIds = new Set(activeTasks.keys());
 
   try {
@@ -111,6 +122,8 @@ async function reloadAllTasks() {
     }
   } catch (err) {
     console.error('[AutomationScheduler] Reload error:', err);
+  } finally {
+    reloadInProgress = false;
   }
 }
 
@@ -122,10 +135,10 @@ export function startAutomationScheduler(client) {
     reloadInterval = null;
   }
 
-  reloadAllTasks();
+  void reloadAllTasks();
 
   reloadInterval = setInterval(() => {
-    reloadAllTasks();
+    void reloadAllTasks();
   }, RELOAD_INTERVAL_MS);
 
   reloadInterval.unref?.();

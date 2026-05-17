@@ -4,10 +4,24 @@ import { ScheduledAnnouncement } from '../models/ScheduledAnnouncement.js';
 const REDIS_URL = process.env.REDIS_URL || 'redis://127.0.0.1:6379';
 
 let announcementQueue = null;
+let queueErrorLogged = false;
+
+function logQueueError(message, error) {
+  if (queueErrorLogged) return;
+  queueErrorLogged = true;
+  console.error(message, error?.message || error);
+}
 
 export function initQueue() {
   try {
     announcementQueue = new Queue('announcements', REDIS_URL, {
+      redis: {
+        maxRetriesPerRequest: null,
+        enableReadyCheck: false,
+        retryStrategy(times) {
+          return Math.min(times * 200, 3000);
+        },
+      },
       defaultJobOptions: {
         removeOnComplete: 100,
         removeOnFail: 50,
@@ -50,6 +64,10 @@ export function initQueue() {
       }
     });
 
+    announcementQueue.on('error', (error) => {
+      logQueueError('Announcement queue Redis error:', error);
+    });
+
     console.log('Announcement queue initialized');
   } catch (error) {
     console.error('Failed to initialize announcement queue:', error.message);
@@ -60,17 +78,27 @@ export function initQueue() {
 export const AnnouncementQueue = {
   async schedule(announcement) {
     if (!announcementQueue) return null;
-    const delay = Math.max(0, new Date(announcement.scheduledFor).getTime() - Date.now());
-    return announcementQueue.add('send', { announcementId: announcement._id }, { delay });
+
+    try {
+      const delay = Math.max(0, new Date(announcement.scheduledFor).getTime() - Date.now());
+      return await announcementQueue.add('send', { announcementId: announcement._id }, { delay });
+    } catch (error) {
+      logQueueError('Failed to queue announcement job:', error);
+      return null;
+    }
   },
 
   async cancel(announcementId) {
     if (!announcementQueue) return;
-    const jobs = await announcementQueue.getJobs(['delayed', 'waiting']);
-    for (const job of jobs) {
-      if (job.data.announcementId === announcementId) {
-        await job.remove();
+    try {
+      const jobs = await announcementQueue.getJobs(['delayed', 'waiting']);
+      for (const job of jobs) {
+        if (job.data.announcementId === announcementId) {
+          await job.remove();
+        }
       }
+    } catch (error) {
+      logQueueError('Failed to cancel announcement job:', error);
     }
   },
 
@@ -81,18 +109,28 @@ export const AnnouncementQueue = {
 
   async getQueueStatus() {
     if (!announcementQueue) return { waiting: 0, active: 0, completed: 0, failed: 0, delayed: 0 };
-    const [waiting, active, completed, failed, delayed] = await Promise.all([
-      announcementQueue.getWaitingCount(),
-      announcementQueue.getActiveCount(),
-      announcementQueue.getCompletedCount(),
-      announcementQueue.getFailedCount(),
-      announcementQueue.getDelayedCount(),
-    ]);
-    return { waiting, active, completed, failed, delayed };
+    try {
+      const [waiting, active, completed, failed, delayed] = await Promise.all([
+        announcementQueue.getWaitingCount(),
+        announcementQueue.getActiveCount(),
+        announcementQueue.getCompletedCount(),
+        announcementQueue.getFailedCount(),
+        announcementQueue.getDelayedCount(),
+      ]);
+      return { waiting, active, completed, failed, delayed };
+    } catch (error) {
+      logQueueError('Failed to read announcement queue status:', error);
+      return { waiting: 0, active: 0, completed: 0, failed: 0, delayed: 0 };
+    }
   },
 
   async close() {
-    if (announcementQueue) await announcementQueue.close();
+    if (!announcementQueue) return;
+    try {
+      await announcementQueue.close();
+    } catch (error) {
+      logQueueError('Failed to close announcement queue:', error);
+    }
   }
 };
 

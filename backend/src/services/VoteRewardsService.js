@@ -24,6 +24,7 @@ const TOP_VOTERS_LIMIT = 10;
 const RECENT_VOTES_LIMIT = 10;
 const MAX_REDEMPTION_HISTORY = 50;
 const LEGACY_DEDUPE_WINDOW_MS = 11 * 60 * 60 * 1000;
+const DEFAULT_REMINDER_BATCH_LIMIT = 10;
 
 const FIXED_CARD_COPY = {
   title: 'Vote ONNE and unlock premium for your whole server',
@@ -397,7 +398,7 @@ export const VoteRewardsService = {
     };
   },
 
-  async processDueReminders(client, limit = 25) {
+  async processDueReminders(client, limit = DEFAULT_REMINDER_BATCH_LIMIT) {
     const now = new Date();
     const due = await GuildSettings.find({
       'voting.enabled': true,

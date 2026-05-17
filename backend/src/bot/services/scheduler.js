@@ -9,6 +9,25 @@ import BusinessReportService from '../../services/BusinessReportService.js';
 import { AnnouncementQueue } from '../../services/AnnouncementQueue.js';
 import { AnnouncementService } from '../../services/AnnouncementService.js';
 
+const runningJobs = new Set();
+
+function getPositiveInt(value, fallback, minimum = 1) {
+  const parsed = Number.parseInt(value, 10);
+  if (Number.isFinite(parsed) && parsed >= minimum) return parsed;
+  return fallback;
+}
+
+async function runExclusive(key, handler) {
+  if (runningJobs.has(key)) return;
+  runningJobs.add(key);
+
+  try {
+    return await handler();
+  } finally {
+    runningJobs.delete(key);
+  }
+}
+
 export const Scheduler = {
   cronTasks: new Map(),
   client: null,
@@ -29,8 +48,8 @@ export const Scheduler = {
     this.recoverMissedAnnouncements();
 
     setTimeout(() => {
-      this.runHourlyTasks(client);
-      this.checkScheduledAnnouncements(client);
+      void runExclusive('hourly-initial', () => this.runHourlyTasks(client));
+      void runExclusive('announcement-initial', () => this.checkScheduledAnnouncements(client));
       VoteRewardsService.processDueReminders(client).catch((error) => {
         console.error('Error processing initial vote reminders:', error);
       });
@@ -93,50 +112,63 @@ export const Scheduler = {
   },
 
   async checkScheduledAnnouncements(client) {
-    try {
-      const now = new Date();
-      const pending = await ScheduledAnnouncement.find({
-        status: 'pending',
-        repeatInterval: { $in: ['none', 'daily', 'weekly', 'monthly'] },
-        scheduledFor: { $lte: now },
-      });
+    return runExclusive('scheduled-announcements', async () => {
+      try {
+        const now = new Date();
+        const limit = getPositiveInt(process.env.SCHEDULED_ANNOUNCEMENTS_BATCH_LIMIT, 10, 1);
+        const pending = await ScheduledAnnouncement.find({
+          status: 'pending',
+          repeatInterval: { $in: ['none', 'daily', 'weekly', 'monthly'] },
+          scheduledFor: { $lte: now },
+        })
+          .sort({ scheduledFor: 1, _id: 1 })
+          .limit(limit);
 
-      if (pending.length > 0) {
-        console.log(`Processing ${pending.length} scheduled announcements...`);
-      }
-
-      for (const ann of pending) {
-        if (ann.retryConfig?.retryCount > 0) {
-          ann.retryConfig.retryCount = 0;
+        if (pending.length > 0) {
+          console.log(`Processing ${pending.length} scheduled announcements...`);
         }
 
-        await AnnouncementQueue.schedule(ann);
+        for (const ann of pending) {
+          if (ann.retryConfig?.retryCount > 0) {
+            ann.retryConfig.retryCount = 0;
+          }
+
+          const queuedJob = await AnnouncementQueue.schedule(ann);
+          if (!queuedJob) {
+            const sent = await AnnouncementService.sendAnnouncement(client, ann);
+            if (sent) {
+              await AnnouncementService.processRecurring(ann);
+            }
+          }
+        }
+      } catch (error) {
+        console.error('Error in checkScheduledAnnouncements:', error);
       }
-    } catch (error) {
-      console.error('Error in checkScheduledAnnouncements:', error);
-    }
+    });
   },
 
   scheduleMinuteTasks() {
     cron.schedule('* * * * *', () => {
-      this.checkScheduledAnnouncements(this.client);
-      PollService.checkEndedPolls(this.client);
-      PollService.checkRecurringPolls(this.client);
-      VoteRewardsService.processDueReminders(this.client).catch((error) => {
-        console.error('Error processing vote reminders:', error);
+      void runExclusive('minute-tasks', async () => {
+        await this.checkScheduledAnnouncements(this.client);
+        await PollService.checkEndedPolls(this.client);
+        await PollService.checkRecurringPolls(this.client);
+        await VoteRewardsService.processDueReminders(this.client).catch((error) => {
+          console.error('Error processing vote reminders:', error);
+        });
       });
     }, { timezone: 'UTC' });
   },
 
   scheduleHourlyTasks() {
     cron.schedule('0 * * * *', () => {
-      this.runHourlyTasks(this.client);
+      void runExclusive('hourly-tasks', () => this.runHourlyTasks(this.client));
     }, { timezone: 'UTC' });
   },
 
   scheduleDailyTasks() {
     cron.schedule('0 0 * * *', () => {
-      this.runDailyTasks(this.client);
+      void runExclusive('daily-tasks', () => this.runDailyTasks(this.client));
     }, { timezone: 'UTC' });
   },
 
@@ -175,20 +207,29 @@ export const Scheduler = {
   },
 
   async recoverMissedAnnouncements() {
-    try {
-      const missed = await ScheduledAnnouncement.find({
-        status: 'pending',
-        scheduledFor: { $lte: new Date() },
-      });
-      if (missed.length > 0) {
-        console.log(`Recovering ${missed.length} missed announcements...`);
-        for (const ann of missed) {
-          await AnnouncementQueue.schedule(ann);
+    return runExclusive('recover-missed-announcements', async () => {
+      try {
+        const missed = await ScheduledAnnouncement.find({
+          status: 'pending',
+          scheduledFor: { $lte: new Date() },
+        }).sort({ scheduledFor: 1, _id: 1 }).limit(getPositiveInt(process.env.SCHEDULED_ANNOUNCEMENTS_BATCH_LIMIT, 10, 1));
+
+        if (missed.length > 0) {
+          console.log(`Recovering ${missed.length} missed announcements...`);
+          for (const ann of missed) {
+            const queuedJob = await AnnouncementQueue.schedule(ann);
+            if (!queuedJob) {
+              const sent = await AnnouncementService.sendAnnouncement(this.client, ann);
+              if (sent) {
+                await AnnouncementService.processRecurring(ann);
+              }
+            }
+          }
         }
+      } catch (error) {
+        console.error('Error recovering missed announcements:', error);
       }
-    } catch (error) {
-      console.error('Error recovering missed announcements:', error);
-    }
+    });
   },
 
   stopAll() {

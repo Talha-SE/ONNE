@@ -4,8 +4,18 @@ import { ScheduledAnnouncement } from '../models/ScheduledAnnouncement.js';
 import { formatInTimeZone, toZonedTime, fromZonedTime } from 'date-fns-tz';
 import { addDays, addWeeks, addMonths, parseISO } from 'date-fns';
 import cron from 'node-cron';
+import { createRequire } from 'module';
 // Mistral AI import - commented out since file doesn't exist
 // import MistralAI from './mistralService.js';
+
+const require = createRequire(import.meta.url);
+let cronParser = null;
+
+try {
+  cronParser = require('cron-parser');
+} catch {
+  cronParser = null;
+}
 
 const MAX_SENT_MESSAGES = 500;
 const RETRY_BACKOFF_MS = [60000, 300000, 900000]; // 1min, 5min, 15min
@@ -70,26 +80,28 @@ export const AnnouncementService = {
   calculateNextCronRun(cronExpression, timezone = 'UTC', fromDate = new Date()) {
     if (!cron.validate(cronExpression)) return null;
 
-    const zonedFrom = toZonedTime(fromDate, timezone);
-    let nextRun = null;
-    let attempts = 0;
+    if (!cronParser) {
+      console.warn('cron-parser is unavailable, skipping cron next-run calculation');
+      return null;
+    }
 
-    cron.schedule(cronExpression, () => {}, {
-      timezone,
-      scheduled: false,
-    });
-
-    const task = cron.schedule(cronExpression, (date) => {
-      if (!nextRun && date > fromDate) {
-        nextRun = date;
-        task.stop();
+    try {
+      const parseExpression = cronParser.parseExpression || cronParser.default?.parseExpression;
+      if (typeof parseExpression !== 'function') {
+        return null;
       }
-    }, { timezone, scheduled: true });
 
-    const timeout = setTimeout(() => task.stop(), 5000);
-    setTimeout(() => clearTimeout(timeout), 6000);
-
-    return nextRun ? fromZonedTime(nextRun, timezone) : null;
+      const interval = parseExpression(cronExpression, {
+        currentDate: fromDate,
+        tz: timezone,
+      });
+      const next = interval.next();
+      const nextDate = typeof next?.toDate === 'function' ? next.toDate() : new Date(next);
+      return Number.isFinite(nextDate.getTime()) ? nextDate : null;
+    } catch (error) {
+      console.error('Failed to calculate next cron run:', error.message);
+      return null;
+    }
   },
 
   /**
