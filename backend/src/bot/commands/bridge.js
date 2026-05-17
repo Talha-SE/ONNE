@@ -4,6 +4,7 @@ import schedulerService from '../../services/SchedulerService.js';
 import { BRIDGE_AUDIENCE_SIZES, BRIDGE_CATEGORIES, BRIDGE_EVENT_LIMITS } from '../../config/bridge.js';
 import { GuildSettings } from '../../models/GuildSettings.js';
 import { getFeatureAccess } from '../../services/planService.js';
+import { getGuildSettingsFull } from '../../services/cacheService.js';
 
 export const data = new SlashCommandBuilder()
   .setName('bridge')
@@ -102,7 +103,7 @@ export async function execute(interaction) {
   const guildName = interaction.guild.name;
 
   try {
-    let settings = await GuildSettings.findOne({ guildId });
+    let settings = await getGuildSettingsFull(guildId);
     if (!settings) {
       settings = new GuildSettings({ guildId });
       await settings.save();

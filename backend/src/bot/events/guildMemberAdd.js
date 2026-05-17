@@ -10,7 +10,7 @@ export const name = Events.GuildMemberAdd;
 
 export async function execute(member) {
   try {
-    const settings = await GuildSettings.findOne({ guildId: member.guild.id });
+    const settings = await GuildSettings.findOne({ guildId: member.guild.id }).lean();
     
     // Evaluate 0-day time-based rules (e.g. Newbie role) immediately
     await RoleManager.evaluateTimeInServerRules(member.guild, member);

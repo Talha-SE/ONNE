@@ -1,5 +1,6 @@
 import { SlashCommandBuilder } from 'discord.js';
 import { GuildSettings } from '../../models/GuildSettings.js';
+import { getGuildSettingsFull, invalidateGuildSettings } from '../../services/cacheService.js';
 
 export const data = new SlashCommandBuilder()
   .setName('setup')
@@ -55,7 +56,7 @@ export async function execute(interaction) {
   const subcommand = interaction.options.getSubcommand();
 
   try {
-    let settings = await GuildSettings.findOne({ guildId: interaction.guild.id });
+    let settings = await getGuildSettingsFull(interaction.guild.id);
     if (!settings) {
       settings = new GuildSettings({ guildId: interaction.guild.id });
     }
@@ -70,6 +71,7 @@ export async function execute(interaction) {
         settings.welcomeMessage = message;
 
         await settings.save();
+        invalidateGuildSettings(interaction.guild.id);
 
         await interaction.reply({
           embeds: [{

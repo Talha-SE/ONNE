@@ -215,7 +215,7 @@ export async function execute(interaction) {
   // Helper to get language
   const getLang = async (gId) => {
     if (!gId) return 'en';
-    const s = await GuildSettings.findOne({ guildId: gId });
+    const s = await GuildSettings.findOne({ guildId: gId }).lean();
     return s?.botLanguage || 'en';
   };
 
@@ -305,7 +305,7 @@ export async function execute(interaction) {
 
     // 0. Birthday Set Button
     if (interaction.customId === 'birthday_set_btn') {
-      const birthdaySettings = await GuildSettings.findOne({ guildId: interaction.guildId });
+      const birthdaySettings = await GuildSettings.findOne({ guildId: interaction.guildId }).lean();
       const birthdayAccess = getFeatureAccess(birthdaySettings || {}, 'birthdays');
       if (!birthdayAccess.allowed) {
         await interaction.reply({
@@ -596,7 +596,7 @@ export async function execute(interaction) {
   if (interaction.isModalSubmit()) {
     // Birthday Modal
     if (interaction.customId === 'birthday_modal_set') {
-      const birthdaySettings = await GuildSettings.findOne({ guildId: interaction.guildId });
+      const birthdaySettings = await GuildSettings.findOne({ guildId: interaction.guildId }).lean();
       const birthdayAccess = getFeatureAccess(birthdaySettings || {}, 'birthdays');
       if (!birthdayAccess.allowed) {
         await interaction.reply({
@@ -661,7 +661,7 @@ export async function execute(interaction) {
              return interaction.reply({ content: LocalizationService.get('captcha_error_member', targetLang), ephemeral: true });
           }
 
-          const settings = await GuildSettings.findOne({ guildId });
+          const settings = await GuildSettings.findOne({ guildId }).lean();
           if (settings) {
             // Assign Verified Role
             if (settings.captchaVerifiedRoleId) {

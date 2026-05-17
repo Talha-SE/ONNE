@@ -38,7 +38,7 @@ export async function execute(interaction) {
 
   try {
     // Fetch Settings for Customization and Language
-    const settings = await GuildSettings.findOne({ guildId });
+    const settings = await GuildSettings.findOne({ guildId }).lean();
     const lang = settings?.language || 'en';
 
     // Fetch User Activity
@@ -77,7 +77,7 @@ export async function execute(interaction) {
 
   } catch (error) {
     console.error('Error generating rank card:', error);
-    const settings = await GuildSettings.findOne({ guildId });
+    const settings = await GuildSettings.findOne({ guildId }).lean();
     const lang = settings?.language || 'en';
     await interaction.editReply(LocalizationService.get('rank_error', lang));
   }

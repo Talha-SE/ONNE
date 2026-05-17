@@ -82,7 +82,7 @@ export const data = new SlashCommandBuilder()
 export async function execute(interaction) {
   const subcommand = interaction.options.getSubcommand();
   const guildId = interaction.guild.id;
-  const guildSettings = await GuildSettings.findOne({ guildId });
+  const guildSettings = await GuildSettings.findOne({ guildId }).lean();
   const lang = guildSettings?.language || 'en';
 
   try {

@@ -14,6 +14,7 @@ import { consumeTranslation, getFeatureAccess, shouldSendTranslationLimitNotice 
 import { AICharacterService } from '../../services/AICharacterService.js';
 import { AutoPostService } from '../../services/AutoPostService.js';
 import { sendBrandedMessage } from '../../services/brandingMessenger.js';
+import { getGuildSettingsFull } from '../../services/cacheService.js';
 
 const LANGUAGE_FLAGS = {
   'english': '🇺🇸',
@@ -185,29 +186,22 @@ function detectTextFloodSpam(content = '') {
 export const name = Events.MessageCreate;
 
 export async function execute(message) {
-  console.log(`[DEBUG] RAW Message received: ${message.content} from ${message.author?.tag} (Bot: ${message.author?.bot})`);
-
   // Ignore bot messages
   if (message.author.bot) {
-    console.log('[DEBUG] Ignoring bot message');
     return;
   }
   
   // Ignore DMs
   if (!message.guild) {
-    console.log('[DEBUG] Ignoring DM');
     return;
   }
 
   // Check for Cross-Server Bridge Relay
   await RelayService.handleMessage(message);
 
-  console.log(`[DEBUG] Processing message in guild ${message.guild.name} (${message.guild.id})`);
-
   try {
-    const settings = await GuildSettings.findOne({ guildId: message.guild.id });
-    if (!settings) console.log(`[DEBUG] No settings found for guild ${message.guild.id}`);
-    else console.log(`[DEBUG] Settings found. Translation enabled: ${settings.moderation?.translation?.enabled}`);
+    const settings = await getGuildSettingsFull(message.guild.id);
+    if (!settings) return;
 
     const lang = settings?.language || 'en';
 
@@ -599,23 +593,16 @@ export async function execute(message) {
 
         await settings.save().catch(() => null);
 
-        // Log for debugging
-        console.log(`[Translation] Processing batch translation in ${message.guild.id}.`);
-
         const targetLanguages = trans.targetLanguages && trans.targetLanguages.length > 0 
           ? trans.targetLanguages 
           : (trans.targetLanguage ? [trans.targetLanguage] : ['English']);
         
-        console.log(`[Translation] Target languages:`, targetLanguages);
-
         try {
           const translations = await translateContentBatch(
             message.content,
             targetLanguages,
             trans.model || 'small'
           );
-
-          console.log(`[Translation] Received ${translations.length} translations.`);
 
           const validTranslations = translations.filter(t => {
             if (!t.translated) return false;

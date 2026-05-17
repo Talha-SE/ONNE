@@ -86,7 +86,7 @@ export async function execute(reaction, user) {
                return;
            }
 
-           const settings = await GuildSettings.findOne({ guildId: message.guild.id });
+           const settings = await GuildSettings.findOne({ guildId: message.guild.id }).lean();
            if (settings?.captchaVerifiedRoleId) {
               if (!member.roles.cache.has(settings.captchaVerifiedRoleId)) {
                  await reaction.users.remove(user.id);
