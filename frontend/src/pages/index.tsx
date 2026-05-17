@@ -269,11 +269,11 @@ export default function Home() {
                     </Link>
                   )}
                   <Link 
-                    href="/dashboard"
+                    href={user ? '/dashboard' : '/login'}
                     className="hidden sm:inline-flex relative group px-5 sm:px-8 py-2.5 sm:py-3 bg-white text-black text-[11px] sm:text-[13px] font-black uppercase tracking-widest rounded-full overflow-hidden transition-all duration-500 hover:shadow-[0_0_30px_rgba(255,255,255,0.2)] hover:scale-105 active:scale-95"
                   >
                     <span className="relative z-10 flex items-center">
-                      Dashboard <ChevronRight className="ml-1.5 sm:ml-2 w-3.5 sm:w-4 h-3.5 sm:h-4 group-hover:translate-x-1 transition-transform duration-300" />
+                      {user ? 'Dashboard' : 'Get Started'} <ChevronRight className="ml-1.5 sm:ml-2 w-3.5 sm:w-4 h-3.5 sm:h-4 group-hover:translate-x-1 transition-transform duration-300" />
                     </span>
                   </Link>
                   {/* Mobile hamburger */}
@@ -353,11 +353,11 @@ export default function Home() {
                       </Link>
                     )}
                     <Link
-                      href="/dashboard"
+                      href={user ? '/dashboard' : '/login'}
                       onClick={() => setMobileMenuOpen(false)}
                       className="flex items-center justify-center h-11 rounded-xl bg-white text-black text-sm font-black uppercase tracking-wider hover:bg-gray-100 transition-all"
                     >
-                      Dashboard <ChevronRight className="ml-2 w-4 h-4" />
+                      {user ? 'Dashboard' : 'Get Started'} <ChevronRight className="ml-2 w-4 h-4" />
                     </Link>
                   </div>
                 </motion.div>
@@ -397,11 +397,11 @@ export default function Home() {
               
               <motion.div variants={itemVariants} className="flex flex-col sm:flex-row gap-4 justify-center items-center w-full max-w-md mx-auto sm:max-w-none">
                 <Link
-                  href="/dashboard"
+                  href={user ? '/dashboard' : '/login'}
                   className="group relative w-full sm:w-auto px-8 py-3.5 bg-blue-600 rounded-full font-bold text-sm text-white transition-all duration-300 hover:bg-blue-500 hover:shadow-[0_0_20px_rgba(37,99,235,0.4)] hover:-translate-y-0.5 active:translate-y-0"
                 >
                   <span className="relative z-10 flex items-center justify-center">
-                    Start Managing
+                    {user ? 'Dashboard' : 'Start Managing'}
                     <ChevronRight className="ml-2 w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
                   </span>
                 </Link>
@@ -869,10 +869,10 @@ export default function Home() {
                 </p>
                 <div className="flex flex-col sm:flex-row gap-4 justify-center items-center w-full max-w-md mx-auto sm:max-w-none">
                   <Link
-                    href="/dashboard"
+                    href={user ? '/dashboard' : '/login'}
                     className="w-full sm:w-auto px-8 py-4 bg-white text-black font-bold text-sm rounded-full hover:bg-gray-100 hover:-translate-y-1 transition-all duration-300 shadow-[0_10px_20px_-5px_rgba(255,255,255,0.1)]"
                   >
-                    Launch Dashboard
+                    {user ? 'Launch Dashboard' : 'Get Started'}
                   </Link>
                   <a
                     href="https://discord.com/api/oauth2/authorize?client_id=1469661728190234736&permissions=8&scope=bot%20applications.commands"
