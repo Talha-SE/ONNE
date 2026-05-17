@@ -786,4 +786,20 @@ export const testAutoTask = async (guildId: string, taskId: string) => {
   return response.data;
 };
 
+export const previewAutoPost = async (guildId: string, data: {
+  taskType: string;
+  aiConfig: {
+    systemPrompt?: string;
+    topic?: string;
+    contextDetails?: string;
+    tone?: string;
+    targetRoleId?: string;
+    maxResponseLength?: number;
+    replyEnabled?: boolean;
+  };
+}) => {
+  const response = await api.post(`/api/automation/${guildId}/preview`, data);
+  return response.data;
+};
+
 export default api;

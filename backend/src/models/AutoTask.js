@@ -1,5 +1,15 @@
 import mongoose from 'mongoose';
 
+const aiConfigSchema = new mongoose.Schema({
+  systemPrompt: { type: String, default: '', maxlength: 2000 },
+  topic: { type: String, default: '', maxlength: 500 },
+  contextDetails: { type: String, default: '', maxlength: 2000 },
+  tone: { type: String, enum: ['casual', 'professional', 'fun', 'educational', 'engaging'], default: 'casual' },
+  targetRoleId: { type: String, default: '' },
+  maxResponseLength: { type: Number, default: 300, min: 50, max: 1000 },
+  replyEnabled: { type: Boolean, default: true },
+}, { _id: false });
+
 const autoTaskSchema = new mongoose.Schema({
   guildId: {
     type: String,
@@ -18,7 +28,7 @@ const autoTaskSchema = new mongoose.Schema({
   },
   messageContent: {
     type: String,
-    required: true,
+    default: '',
     maxlength: 2000,
   },
   cronExpression: {
@@ -53,6 +63,23 @@ const autoTaskSchema = new mongoose.Schema({
   timezone: {
     type: String,
     default: 'UTC',
+  },
+  taskType: {
+    type: String,
+    enum: ['standard', 'ai_post', 'ai_discussion'],
+    default: 'standard',
+  },
+  aiConfig: {
+    type: aiConfigSchema,
+    default: () => ({}),
+  },
+  replyCount: {
+    type: Number,
+    default: 0,
+  },
+  lastReplyAt: {
+    type: Date,
+    default: null,
   },
 }, {
   timestamps: true,

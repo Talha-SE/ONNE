@@ -34,7 +34,8 @@ import {
   Crown,
   Gem,
   Vote,
-  Briefcase
+  Briefcase,
+  Zap
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import LanguageBanner from './LanguageBanner';
@@ -85,7 +86,7 @@ const navigationGroups = [
     items: [
       { name: 'AI Translation', href: '/dashboard/translation', icon: Languages },
       { name: 'AI Character', href: '/dashboard/ai-character', icon: Bot },
-      { name: 'Auto Tasks', href: '/dashboard/automation', icon: Bot, premium: true },
+      { name: 'Auto Post', href: '/dashboard/automation', icon: Zap, premium: true },
       { name: 'Message Cleanup', href: '/dashboard/cleanup', icon: Trash2 },
       { name: 'Announcements', href: '/dashboard/announcements', icon: Megaphone, premium: true },
       { name: 'Polls', href: '/dashboard/polls', icon: BarChart2, premium: true },
@@ -133,7 +134,7 @@ const navAccentByHref: Record<string, string> = {
   '/dashboard/backups': 'from-indigo-500 to-blue-700',
   '/dashboard/translation': 'from-blue-500 to-cyan-500',
   '/dashboard/ai-character': 'from-cyan-500 to-teal-500',
-  '/dashboard/automation': 'from-cyan-500 to-blue-500',
+  '/dashboard/automation': 'from-purple-500 to-cyan-500',
   '/dashboard/cleanup': 'from-rose-500 to-orange-500',
   '/dashboard/announcements': 'from-purple-500 to-fuchsia-500',
   '/dashboard/polls': 'from-lime-500 to-emerald-500',

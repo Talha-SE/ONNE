@@ -1,5 +1,6 @@
 import cron from 'node-cron';
 import { AutoTask } from '../../models/AutoTask.js';
+import { AutoPostService } from '../../services/AutoPostService.js';
 
 const activeTasks = new Map();
 let clientRef = null;
@@ -19,7 +20,15 @@ async function executeTask(taskDoc) {
   }
 
   try {
-    await channel.send(taskDoc.messageContent);
+    const isAiTask = taskDoc.taskType === 'ai_post' || taskDoc.taskType === 'ai_discussion';
+    let content = taskDoc.messageContent;
+
+    if (isAiTask) {
+      const generated = await AutoPostService.generatePostContent(taskDoc);
+      if (generated) content = generated;
+    }
+
+    await channel.send(content);
 
     await AutoTask.updateOne(
       { _id: taskDoc._id },

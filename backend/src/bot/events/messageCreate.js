@@ -12,6 +12,7 @@ import { generateRankCard } from '../utils/rankCardGenerator.js';
 import { config as botConfig } from '../../config/config.js';
 import { consumeTranslation, getFeatureAccess, shouldSendTranslationLimitNotice } from '../../services/planService.js';
 import { AICharacterService } from '../../services/AICharacterService.js';
+import { AutoPostService } from '../../services/AutoPostService.js';
 import { sendBrandedMessage } from '../../services/brandingMessenger.js';
 
 const LANGUAGE_FLAGS = {
@@ -665,6 +666,9 @@ export async function execute(message) {
 
     // 7. AI Character (plan-gated, quota-tracked via Supabase + MongoDB)
     await AICharacterService.tryRespond(message);
+
+    // 8. Auto Post reply handler (replies to AI-generated scheduled posts)
+    await AutoPostService.handleAutoReply(message);
   } catch (error) {
     console.error('❌ Error in messageCreate event:', error);
   }
