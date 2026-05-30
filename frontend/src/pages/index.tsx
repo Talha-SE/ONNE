@@ -129,8 +129,8 @@ export default function Home() {
   return (
     <>
       <Head>
-        <title>ONNE | Premium Discord AI Management</title>
-        <meta name="description" content="Elevate your Discord server with AI-powered moderation, deep analytics, and professional automation." />
+        <title>ONNE | Advanced AI Moderation Bot</title>
+        <meta name="description" content="The advanced all-in-one moderation bot. AI chat, Translation, Security, Backup, Auto roles, Announcements, XP leveling, Birthday & more." />
       </Head>
 
       <div className="relative min-h-screen bg-[#02040a] text-white selection:bg-blue-500/30 selection:text-blue-200 overflow-x-hidden font-sans">
@@ -377,22 +377,23 @@ export default function Home() {
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
                   <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-blue-500"></span>
                 </span>
-                <span className="group-hover:animate-shimmer">Intelligence Redefined</span>
+                <span className="group-hover:animate-shimmer">Advanced AI Security</span>
               </motion.div>
 
               <motion.h1 variants={itemVariants} className="text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-black tracking-tight mb-6 leading-[1.1] sm:leading-[1.05] text-white">
-                Dominate Your <br />
-                <span className="bg-gradient-to-r from-blue-400 via-indigo-400 to-cyan-400 bg-clip-text text-transparent animate-gradient-x bg-[length:200%_200%]">
-                  Community
+                Ultimate AI <br />
+                <span className="bg-gradient-to-r from-blue-400 via-indigo-400 to-cyan-400 bg-clip-text text-transparent animate-gradient-x bg-[length:200%_200%] drop-shadow-[0_0_15px_rgba(59,130,246,0.3)]">
+                  Moderation
                 </span>
               </motion.h1>
 
-              <motion.p variants={itemVariants} className="text-base sm:text-lg text-gray-400 mb-10 max-w-xl mx-auto leading-relaxed font-medium px-4">
-                The ultimate platform for professional Discord management. AI moderation, 
-                deep-core analytics, and seamless automation for the elite.
+              <motion.p variants={itemVariants} className="text-base sm:text-lg text-gray-400 mb-10 max-w-3xl mx-auto leading-relaxed font-medium px-4">
+                The advanced all-in-one moderation bot. Featuring AI chat, Translation, Security, 
+                Backup, Auto roles, Announcements, XP leveling, Birthdays, & more. 
+                Professional tools to grow and protect your community.
               </motion.p>
               
-              <motion.div variants={itemVariants} className="flex flex-col sm:flex-row gap-4 justify-center items-center w-full max-w-md mx-auto sm:max-w-none">
+              <motion.div variants={itemVariants} className="flex flex-col sm:flex-row gap-4 justify-center items-center w-full max-w-md mx-auto sm:max-w-none mb-12">
                 <Link
                   href={user ? '/dashboard' : '/login'}
                   className="group relative w-full sm:w-auto px-8 py-3.5 bg-blue-600 rounded-full font-bold text-sm text-white transition-all duration-300 hover:bg-blue-500 hover:shadow-[0_0_20px_rgba(37,99,235,0.4)] hover:-translate-y-0.5 active:translate-y-0"
@@ -408,6 +409,16 @@ export default function Home() {
                 >
                   Add to Discord
                 </a>
+              </motion.div>
+
+              <motion.div 
+                variants={itemVariants} 
+                className="flex flex-col items-center justify-center space-y-4 opacity-50"
+              >
+                 <div className="h-px w-12 bg-gradient-to-r from-transparent via-blue-500/50 to-transparent" />
+                 <span className="text-[10px] font-black uppercase tracking-[0.2em] text-blue-400/80">
+                   Trusted by 12,000+ Communities
+                 </span>
               </motion.div>
             </motion.div>
 
