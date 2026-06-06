@@ -3,7 +3,7 @@
 ## Summary
 Implement a unified entitlement system that gates dashboard features by plan, supports one-time 24h trial per feature per guild, enforces access on backend + bot runtime, and shows a modern overlay on locked tabs with two actions: `Upgrade` and `Try 1 Day`.
 
-This plan is aligned to your current pricing stack (`free/starter/growth/pro`), existing quota system (translation/backups), and your requested locked features (`Birthdays`, `Cross-Server Bridge`, `XP Levels`) while keeping `Cleanup` free for all.
+This plan is aligned to your current pricing stack (`free/starter/growth/pro`), existing quota system (translation/backups), and your requested locked features (`Birthdays`, `Cross-Server Bridge`) while keeping `Cleanup` and `XP Levels` free for all.
 
 ## Key Implementation Changes
 
@@ -43,7 +43,7 @@ This plan is aligned to your current pricing stack (`free/starter/growth/pro`), 
 - `requireFeature(featureKey)` returning `403 FEATURE_LOCKED` when blocked
 - Apply guard to:
 - birthdays routes (`starter`)
-- levels routes (`starter`)
+- levels routes (`free`)
 - bridge routes (`growth`)
 - targeted moderation advanced endpoints (`growth`)
 - roles advanced workflow endpoints (`growth`) if action-level gating chosen
@@ -92,7 +92,7 @@ This plan is aligned to your current pricing stack (`free/starter/growth/pro`), 
 ## Test Plan
 - Entitlements:
 - free cannot use birthdays/levels/bridge unless trial active
-- starter can use birthdays/levels but not bridge
+- starter can use birthdays but not bridge; levels are free
 - growth/pro can use all gated features
 - Trial lifecycle:
 - first start succeeds with 24h expiry

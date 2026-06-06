@@ -92,8 +92,8 @@ The plan uses your existing pricing tiers and adds trial support per server, per
 
 ## Test Plan
 - Entitlement resolution:
-- Free guild cannot access `birthdays/levels/bridge` unless trial active.
-- Starter can access `birthdays/levels` but not `bridge`.
+- Free guild cannot access `birthdays/bridge` unless trial active.
+- Free and starter can access `levels`.
 - Growth/Pro can access all gated features.
 - Trial lifecycle:
 - start trial once -> access granted for 24h

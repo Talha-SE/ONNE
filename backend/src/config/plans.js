@@ -51,7 +51,7 @@ export const PLAN_CONFIG = {
 
 export const FEATURE_ACCESS = {
   birthdays: 'starter',
-  levels: 'starter',
+  levels: 'free',
   tickets: 'starter',
   polls: 'starter',
   announcements: 'starter',

@@ -652,39 +652,51 @@ export default function Announcements() {
                     <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-300">
                       <div>
                         <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-3">Target Channels</label>
-                        <div className="grid grid-cols-2 gap-2 max-h-48 overflow-y-auto p-1">
-                          {channels.map((ch: any) => (
-                            <button key={ch.id} onClick={() => {
-                              const exists = form.channelIds.includes(ch.id);
-                              setForm(f => ({ ...f, channelIds: exists ? f.channelIds.filter(id => id !== ch.id) : [...f.channelIds, ch.id] }));
-                            }} className={`flex items-center gap-2 p-2.5 rounded-xl text-left transition-all text-sm
-                              ${form.channelIds.includes(ch.id) ? 'bg-pink-500/10 border border-pink-500/30 text-pink-600' : 'hover:bg-gray-100 dark:hover:bg-white/5 border border-transparent'}`}>
-                              <div className={`w-4 h-4 rounded border flex items-center justify-center ${form.channelIds.includes(ch.id) ? 'bg-pink-500 border-pink-500 text-white' : 'border-gray-300'}`}>
-                                {form.channelIds.includes(ch.id) && <Check className="w-3 h-3" />}
-                              </div>
-                              <Hash className="w-3.5 h-3.5 text-gray-400" />
-                              <span className="font-bold truncate">{ch.name}</span>
-                            </button>
-                          ))}
-                        </div>
+                        {channels.length > 0 ? (
+                          <div className="grid grid-cols-2 gap-2 max-h-48 overflow-y-auto p-1">
+                            {channels.map((ch: any) => (
+                              <button key={ch.id} onClick={() => {
+                                const exists = form.channelIds.includes(ch.id);
+                                setForm(f => ({ ...f, channelIds: exists ? f.channelIds.filter(id => id !== ch.id) : [...f.channelIds, ch.id] }));
+                              }} className={`flex items-center gap-2 p-2.5 rounded-xl text-left transition-all text-sm
+                                ${form.channelIds.includes(ch.id) ? 'bg-pink-500/10 border border-pink-500/30 text-pink-600' : 'hover:bg-gray-100 dark:hover:bg-white/5 border border-transparent'}`}>
+                                <div className={`w-4 h-4 rounded border flex items-center justify-center ${form.channelIds.includes(ch.id) ? 'bg-pink-500 border-pink-500 text-white' : 'border-gray-300'}`}>
+                                  {form.channelIds.includes(ch.id) && <Check className="w-3 h-3" />}
+                                </div>
+                                <Hash className="w-3.5 h-3.5 text-gray-400" />
+                                <span className="font-bold truncate">{ch.name}</span>
+                              </button>
+                            ))}
+                          </div>
+                        ) : (
+                          <div className="p-4 rounded-xl border border-dashed border-gray-200 dark:border-white/10 text-sm text-gray-500 dark:text-gray-400 bg-gray-50/70 dark:bg-white/5">
+                            No text channels were returned for this server. If you expect channels here, refresh the dashboard or check the bot's guild access.
+                          </div>
+                        )}
                       </div>
                       <div>
                         <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-3">Role Mentions</label>
-                        <div className="grid grid-cols-2 gap-2 max-h-48 overflow-y-auto p-1">
-                          {roles.map((role: any) => (
-                            <button key={role.id} onClick={() => {
-                              const exists = form.mentions.includes(role.id);
-                              setForm(f => ({ ...f, mentions: exists ? f.mentions.filter(id => id !== role.id) : [...f.mentions, role.id] }));
-                            }} className={`flex items-center gap-2 p-2.5 rounded-xl text-left transition-all text-sm
-                              ${form.mentions.includes(role.id) ? 'bg-indigo-500/10 border border-indigo-500/30 text-indigo-600' : 'hover:bg-gray-100 dark:hover:bg-white/5 border border-transparent'}`}>
-                              <div className={`w-4 h-4 rounded border flex items-center justify-center ${form.mentions.includes(role.id) ? 'bg-indigo-500 border-indigo-500 text-white' : 'border-gray-300'}`}>
-                                {form.mentions.includes(role.id) && <Check className="w-3 h-3" />}
-                              </div>
-                              <div className="w-2 h-2 rounded-full" style={{ backgroundColor: role.color ? `#${role.color.toString(16)}` : '#99aab5' }} />
-                              <span className="font-bold truncate">{role.name}</span>
-                            </button>
-                          ))}
-                        </div>
+                        {roles.length > 0 ? (
+                          <div className="grid grid-cols-2 gap-2 max-h-48 overflow-y-auto p-1">
+                            {roles.map((role: any) => (
+                              <button key={role.id} onClick={() => {
+                                const exists = form.mentions.includes(role.id);
+                                setForm(f => ({ ...f, mentions: exists ? f.mentions.filter(id => id !== role.id) : [...f.mentions, role.id] }));
+                              }} className={`flex items-center gap-2 p-2.5 rounded-xl text-left transition-all text-sm
+                                ${form.mentions.includes(role.id) ? 'bg-indigo-500/10 border border-indigo-500/30 text-indigo-600' : 'hover:bg-gray-100 dark:hover:bg-white/5 border border-transparent'}`}>
+                                <div className={`w-4 h-4 rounded border flex items-center justify-center ${form.mentions.includes(role.id) ? 'bg-indigo-500 border-indigo-500 text-white' : 'border-gray-300'}`}>
+                                  {form.mentions.includes(role.id) && <Check className="w-3 h-3" />}
+                                </div>
+                                <div className="w-2 h-2 rounded-full" style={{ backgroundColor: role.color || '#99aab5' }} />
+                                <span className="font-bold truncate">{role.name}</span>
+                              </button>
+                            ))}
+                          </div>
+                        ) : (
+                          <div className="p-4 rounded-xl border border-dashed border-gray-200 dark:border-white/10 text-sm text-gray-500 dark:text-gray-400 bg-gray-50/70 dark:bg-white/5">
+                            No mentionable roles were returned for this server. Managed roles and @everyone are hidden.
+                          </div>
+                        )}
                       </div>
                     </div>
                   )}

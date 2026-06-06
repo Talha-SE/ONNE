@@ -384,7 +384,9 @@ router.get('/:guildId/channels', ...gate, async (req, res) => {
       return res.status(404).json({ error: 'Guild not found' });
     }
 
-    const channels = guild.channels.cache
+    const channels = await guild.channels.fetch().catch(() => guild.channels.cache);
+
+    const textChannels = channels
       .filter(c => c.isTextBased() && c.type !== ChannelType.GuildCategory)
       .map(c => ({
         id: c.id,
@@ -394,7 +396,7 @@ router.get('/:guildId/channels', ...gate, async (req, res) => {
       }))
       .sort((a, b) => a.name.localeCompare(b.name));
 
-    res.json(channels);
+    res.json(textChannels);
   } catch (error) {
     console.error('Error fetching channels:', error);
     res.status(500).json({ error: 'Failed to fetch channels' });
@@ -412,7 +414,10 @@ router.get('/:guildId/roles', ...gate, async (req, res) => {
       return res.status(404).json({ error: 'Guild not found' });
     }
 
-    const roles = guild.roles.cache
+    const roles = await guild.roles.fetch().catch(() => guild.roles.cache);
+
+    const visibleRoles = roles
+      .filter(r => r.id !== guild.id)
       .map(r => ({
         id: r.id,
         name: r.name,
@@ -423,7 +428,7 @@ router.get('/:guildId/roles', ...gate, async (req, res) => {
       }))
       .sort((a, b) => b.position - a.position);
 
-    res.json(roles);
+    res.json(visibleRoles);
   } catch (error) {
     console.error('Error fetching roles:', error);
     res.status(500).json({ error: 'Failed to fetch roles' });

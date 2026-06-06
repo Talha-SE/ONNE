@@ -128,15 +128,49 @@ const TEXTURES = [
   }
 ];
 
+const DEFAULT_LEVEL_SETTINGS = {
+  enabled: true,
+  xpRate: 1.0,
+  cooldown: 60,
+  levelUpChannelId: null,
+  levelUpMessage: '🎉 {user}, you just advanced to Level {level}!',
+  noXpChannels: [],
+  noXpRoles: [],
+  rankCard: {
+    background: '#23272a',
+    overlayOpacity: 0.7,
+    textColor: '#ffffff',
+    progressBarColor: '#5865F2',
+    template: 'classic',
+    backgroundTexture: null,
+    randomTexturePool: []
+  }
+};
+
+const normalizeLevelSettings = (data: any) => ({
+  ...DEFAULT_LEVEL_SETTINGS,
+  ...(data || {}),
+  noXpChannels: Array.isArray(data?.noXpChannels) ? data.noXpChannels : [],
+  noXpRoles: Array.isArray(data?.noXpRoles) ? data.noXpRoles : [],
+  rankCard: {
+    ...DEFAULT_LEVEL_SETTINGS.rankCard,
+    ...(data?.rankCard || {}),
+    randomTexturePool: Array.isArray(data?.rankCard?.randomTexturePool)
+      ? data.rankCard.randomTexturePool
+      : []
+  }
+});
+
 export default function Levels() {
   const selectedGuildId = typeof window !== 'undefined' ? localStorage.getItem('onne_selected_guild') : null;
   const [loading, setLoading] = useState(true);
+  const [dataReady, setDataReady] = useState(false);
   const [saving, setSaving] = useState(false);
   const [trialLoading, setTrialLoading] = useState(false);
   const [activeTab, setActiveTab] = useState<'leaderboard' | 'settings' | 'rankcard'>('rankcard');
   
   // Data States
-  const [settings, setSettings] = useState<any>(null);
+  const [settings, setSettings] = useState<any>(DEFAULT_LEVEL_SETTINGS);
   const [leaderboard, setLeaderboard] = useState<any[]>([]);
   const [channels, setChannels] = useState<any[]>([]);
   const [roles, setRoles] = useState<any[]>([]);
@@ -157,34 +191,58 @@ export default function Levels() {
     if (!savedGuildId) return;
     if (access && !access.allowed) {
       setLoading(false);
+      setDataReady(true);
       return;
     }
 
     try {
       setLoading(true);
-      const [settingsData, leaderboardData, channelsData, rolesData] = await Promise.all([
+      const [settingsData, leaderboardData, channelsData, rolesData] = await Promise.allSettled([
         fetchLevelSettings(savedGuildId),
         fetchLeaderboard(savedGuildId),
         fetchGuildChannels(savedGuildId),
         fetchGuildRoles(savedGuildId)
       ]);
       
-      if (settingsData.rankCard && !settingsData.rankCard.randomTexturePool) {
-        settingsData.rankCard.randomTexturePool = TEXTURES
-          .filter(t => t.id && t.id !== 'random')
-          .map(t => t.id);
+      if (settingsData.status === 'fulfilled') {
+        const nextSettings = normalizeLevelSettings(settingsData.value);
+        if (!nextSettings.rankCard.randomTexturePool.length) {
+          nextSettings.rankCard.randomTexturePool = TEXTURES
+            .filter(t => t.id && t.id !== 'random')
+            .map(t => t.id);
+        }
+        setSettings(nextSettings);
+      } else {
+        console.error('Error loading level settings:', settingsData.reason);
       }
-      setSettings(settingsData);
-      setLeaderboard(leaderboardData.data || []);
-      setPagination(leaderboardData.pagination || { page: 1, pages: 1, total: 0 });
-      setChannels(channelsData);
-      setRoles(rolesData);
+
+      if (leaderboardData.status === 'fulfilled') {
+        setLeaderboard(leaderboardData.value.data || []);
+        setPagination(leaderboardData.value.pagination || { page: 1, pages: 1, total: 0 });
+      } else {
+        console.error('Error loading leaderboard:', leaderboardData.reason);
+      }
+
+      if (channelsData.status === 'fulfilled') {
+        setChannels(channelsData.value || []);
+      } else {
+        console.error('Error loading guild channels:', channelsData.reason);
+        setChannels([]);
+      }
+
+      if (rolesData.status === 'fulfilled') {
+        setRoles(rolesData.value || []);
+      } else {
+        console.error('Error loading guild roles:', rolesData.reason);
+        setRoles([]);
+      }
     } catch (error: any) {
       if (error?.response?.data?.code !== 'FEATURE_LOCKED') {
         console.error('Error loading level data:', error);
       }
     } finally {
       setLoading(false);
+      setDataReady(true);
     }
   };
 
@@ -224,7 +282,7 @@ export default function Levels() {
     }
   };
 
-  if ((loading && !settings) || gateLoading) return <LoadingScreen />;
+  if ((loading && !dataReady) || gateLoading) return <LoadingScreen />;
 
   return (
     <DashboardLayout>
