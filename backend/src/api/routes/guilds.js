@@ -15,7 +15,7 @@ const checkGuildPermission = async (req, res, next) => {
   try {
     const { guildId } = req.params;
     const client = getClient();
-    const guild = client.guilds.cache.get(guildId);
+    const guild = await resolveGuild(client, guildId);
 
     if (!guild) {
       return res.status(404).json({ error: 'Guild not found' });
@@ -37,6 +37,19 @@ const checkGuildPermission = async (req, res, next) => {
   }
 };
 const gate = [authenticateToken, checkGuildPermission];
+
+async function resolveGuild(client, guildId) {
+  const cachedGuild = client.guilds.cache.get(guildId);
+  if (cachedGuild) {
+    return cachedGuild;
+  }
+
+  try {
+    return await client.guilds.fetch(guildId);
+  } catch {
+    return null;
+  }
+}
 
 // Get guild information
 router.get('/:guildId', ...gate, async (req, res) => {
@@ -378,7 +391,7 @@ router.get('/:guildId/channels', ...gate, async (req, res) => {
   try {
     const { guildId } = req.params;
     const client = getClient();
-    const guild = client.guilds.cache.get(guildId);
+    const guild = await resolveGuild(client, guildId);
     
     if (!guild) {
       return res.status(404).json({ error: 'Guild not found' });
@@ -408,7 +421,7 @@ router.get('/:guildId/roles', ...gate, async (req, res) => {
   try {
     const { guildId } = req.params;
     const client = getClient();
-    const guild = client.guilds.cache.get(guildId);
+    const guild = await resolveGuild(client, guildId);
     
     if (!guild) {
       return res.status(404).json({ error: 'Guild not found' });

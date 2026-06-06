@@ -116,6 +116,7 @@ export default function Announcements() {
   const [auditLog, setAuditLog] = useState<any[]>([]);
   const [showAudit, setShowAudit] = useState(false);
   const [showCalendar, setShowCalendar] = useState(false);
+  const [targetingLoadError, setTargetingLoadError] = useState<string | null>(null);
 
   const [form, setForm] = useState<AnnouncementForm>(emptyForm);
 
@@ -126,6 +127,7 @@ export default function Announcements() {
     if (!selectedGuildId) return;
     if (access && !access.allowed) { setLoading(false); return; }
     silent ? setRefreshing(true) : setLoading(true);
+    setTargetingLoadError(null);
     try {
       const [annData, chData, roleData, tplData] = await Promise.all([
         fetchAnnouncements(selectedGuildId, { limit: 100 }),
@@ -139,7 +141,10 @@ export default function Announcements() {
       setTemplates(tplData);
       setLastRefreshedAt(new Date());
     } catch (error: any) {
-      if (error?.response?.data?.code !== 'FEATURE_LOCKED') console.error(error);
+      if (error?.response?.data?.code !== 'FEATURE_LOCKED') {
+        console.error(error);
+        setTargetingLoadError(error?.response?.data?.error || error?.message || 'Failed to load channels and roles');
+      }
     } finally {
       silent ? setRefreshing(false) : setLoading(false);
     }
@@ -650,6 +655,14 @@ export default function Announcements() {
                   )}
                   {activeTab === 'targeting' && (
                     <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-300">
+                      {targetingLoadError && (
+                        <div className="flex items-center justify-between gap-3 p-3 rounded-xl border border-amber-500/20 bg-amber-500/10 text-amber-700 dark:text-amber-300 text-sm">
+                          <span>{targetingLoadError}</span>
+                          <button onClick={() => loadData(true)} className="shrink-0 px-3 py-1.5 rounded-lg bg-amber-500 text-white font-bold text-xs hover:bg-amber-600 transition-colors">
+                            Retry
+                          </button>
+                        </div>
+                      )}
                       <div>
                         <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-3">Target Channels</label>
                         {channels.length > 0 ? (
