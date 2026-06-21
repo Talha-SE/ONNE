@@ -82,7 +82,7 @@ export const AutoPostService = {
       const systemMsg = buildPostPrompt(task);
 
       const response = await mistral.chat({
-        model: 'mistral-small-latest',
+        model: 'mistral-small-2506',
         temperature: task.aiConfig?.tone === 'fun' ? 0.8 :
                      task.aiConfig?.tone === 'educational' ? 0.4 :
                      task.aiConfig?.tone === 'professional' ? 0.5 : 0.7,
@@ -143,7 +143,7 @@ export const AutoPostService = {
       const userText = message.content.replace(/<@!?\d+>/g, '').trim() || '[interaction]';
 
       const response = await mistral.chat({
-        model: 'mistral-small-latest',
+        model: 'mistral-small-2506',
         temperature: 0.65,
         messages: [
           { role: 'system', content: replyPrompt },

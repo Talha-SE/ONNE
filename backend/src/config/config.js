@@ -22,7 +22,7 @@ export const config = {
   },
   mistral: {
     apiKey: process.env.MISTRAL_API_KEY,
-    model: process.env.MISTRAL_MODEL || 'mistral-small-latest',
+    model: process.env.MISTRAL_MODEL || 'mistral-small-2506',
   },
   jwt: {
     secret: process.env.JWT_SECRET || 'your-secret-key-change-in-production',

@@ -47,7 +47,7 @@ Language: ${targetLanguage}
 Message:`;
 
     const response = await mistral.chat({
-      model: 'mistral-small-latest',
+      model: 'mistral-small-2506',
       messages: [{ role: 'user', content: prompt }],
       temperature: 0.7,
       max_tokens: 150,

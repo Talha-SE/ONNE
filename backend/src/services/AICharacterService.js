@@ -37,7 +37,7 @@ function pruneSettingsCache() {
 const DEFAULTS = {
   enabled: false,
   systemPrompt: `You are an AI with a personality. Keep responses concise, engaging, and in character.`,
-  model: 'mistral-small-latest',
+  model: 'mistral-small-2506',
   temperature: 0.7,
   maxTokens: 500,
   cooldownSeconds: 30,
@@ -539,7 +539,7 @@ export const AICharacterService = {
       messages.push({ role: 'user', content: userPrompt });
 
       const response = await mistral.chat({
-        model: 'mistral-small-latest',
+        model: 'mistral-small-2506',
         temperature:
           settings.tone === 'professional' ? 0.4 :
           settings.tone === 'assertive' ? 0.45 :
