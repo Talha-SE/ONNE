@@ -175,6 +175,36 @@ const getDashboardNavIndex = (path: string) => {
   return -1;
 };
 
+// Custom tooltip for collapsed navigation
+function NavTooltip({ children, content, visible }: { children: React.ReactNode; content: string; visible: boolean }) {
+  const [hovered, setHovered] = useState(false);
+  
+  if (!visible) return <>{children}</>;
+
+  return (
+    <div 
+      className="relative flex items-center w-full justify-center"
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+    >
+      {children}
+      <AnimatePresence>
+        {hovered && (
+          <motion.div
+            initial={{ opacity: 0, x: 10, scale: 0.95 }}
+            animate={{ opacity: 1, x: 0, scale: 1 }}
+            exit={{ opacity: 0, x: 10, scale: 0.95 }}
+            transition={{ type: "spring", stiffness: 500, damping: 30 }}
+            className="absolute left-full ml-4 z-[9999] px-3.5 py-2 bg-slate-950/95 dark:bg-slate-900/95 backdrop-blur-md text-white text-xs font-semibold rounded-xl shadow-[0_10px_30px_rgba(0,0,0,0.3)] pointer-events-none border border-white/[0.08] flex items-center gap-1.5 whitespace-nowrap"
+          >
+            <span>{content}</span>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
 export default function DashboardLayout({ children }: DashboardLayoutProps) {
   const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -240,7 +270,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
   }, []);
 
   useEffect(() => {
-    const userData = localStorage.getItem('onne_user');
+    const userData = localStorage.getItem('saya_user');
     if (userData) {
       setUser(JSON.parse(userData));
     }
@@ -251,10 +281,15 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
     }
     
     // Load selected guild from localStorage
-    const savedGuildId = localStorage.getItem('onne_selected_guild');
+    const savedGuildId = localStorage.getItem('saya_selected_guild');
     if (savedGuildId) {
       setSelectedGuildId(savedGuildId);
     }
+    
+    // Initialize theme state
+    const isDark = document.documentElement.classList.contains('dark') || 
+                   localStorage.getItem('theme') === 'dark';
+    setDarkMode(isDark);
     
     fetchGuilds();
   }, []);
@@ -268,7 +303,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
     const loadPlan = async () => {
       if (!selectedGuildId) return;
       try {
-        const token = localStorage.getItem('onne_token');
+        const token = localStorage.getItem('saya_token');
         const apiUrl = process.env.NEXT_PUBLIC_API_URL;
         if (!token || !apiUrl) return;
 
@@ -290,7 +325,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
 
   const fetchGuilds = async () => {
     try {
-      const token = localStorage.getItem('onne_token');
+      const token = localStorage.getItem('saya_token');
       if (!token) return;
 
       const apiUrl = process.env.NEXT_PUBLIC_API_URL;
@@ -305,14 +340,14 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
         setGuilds(data.guilds || []);
         
         // Auto-select first guild if none selected
-        const currentSelectedGuild = localStorage.getItem('onne_selected_guild');
+        const currentSelectedGuild = localStorage.getItem('saya_selected_guild');
         if (data.guilds.length > 0 && !currentSelectedGuild) {
           selectGuild(data.guilds[0].id);
         }
       } else if (response.status === 401 || response.status === 403) {
-        localStorage.removeItem('onne_token');
-        localStorage.removeItem('onne_user');
-        localStorage.removeItem('onne_selected_guild');
+        localStorage.removeItem('saya_token');
+        localStorage.removeItem('saya_user');
+        localStorage.removeItem('saya_selected_guild');
         router.push('/login');
       }
     } catch (error) {
@@ -325,7 +360,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
   const selectGuild = (guildId: string) => {
     persistSidebarScroll(selectedGuildId);
     setSelectedGuildId(guildId);
-    localStorage.setItem('onne_selected_guild', guildId);
+    localStorage.setItem('saya_selected_guild', guildId);
     window.dispatchEvent(new CustomEvent('guildChanged', { detail: { guildId } }));
     restoreSidebarScroll(guildId);
   };
@@ -444,8 +479,8 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
   };
 
   const handleLogout = () => {
-    localStorage.removeItem('onne_token');
-    localStorage.removeItem('onne_user');
+    localStorage.removeItem('saya_token');
+    localStorage.removeItem('saya_user');
     router.push('/login');
   };
 
@@ -487,13 +522,13 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
           stiffness: 400, 
           damping: 40,
         }}
-        className={`fixed left-0 top-0 bottom-0 bg-background/70 dark:bg-[#0b111e] backdrop-blur-2xl border-r border-border/50 dark:border-[#1e293b] z-50 shadow-2xl lg:shadow-none`}
+        className={`fixed left-0 top-0 bottom-0 bg-white/75 dark:bg-[#080d16]/80 backdrop-blur-3xl border-r border-border/50 dark:border-[#1e293b]/60 z-50 shadow-[4px_0_30px_rgba(0,0,0,0.03)] dark:shadow-[6px_0_40px_rgba(0,0,0,0.2)]`}
       >
         {/* Collapse Toggle Button */}
         {!isMobile && (
           <button
             onClick={() => setCollapsed(!collapsed)}
-            className="absolute -right-3 top-24 z-[60] flex items-center justify-center w-6 h-6 rounded-full bg-card border border-border/50 dark:border-white/10 shadow-md text-muted-foreground hover:text-primary transition-all duration-200 group"
+            className="absolute -right-3 top-24 z-[60] flex items-center justify-center w-6 h-6 rounded-full bg-card border border-border/50 dark:border-white/10 shadow-md text-muted-foreground hover:text-primary transition-all duration-200 group hover:scale-105"
           >
             <ChevronLeft className={`w-3.5 h-3.5 transition-transform duration-300 ${collapsed ? 'rotate-180' : ''}`} />
           </button>
@@ -501,9 +536,10 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
         <div className="flex flex-col h-full">
           {/* Logo Section */}
           <div className={`flex items-center h-20 ${collapsed && !isMobile ? 'justify-center px-3' : 'justify-between px-6'}`}>
-            <Link href="/" className={`flex items-center overflow-hidden group min-w-0 ${collapsed && !isMobile ? 'justify-center' : 'space-x-4'}`}>
-                  <div className="relative flex-shrink-0 transition-transform duration-300 group-hover:scale-110">
-                    <img src="/ONNElogo.png" alt="ONNE" className="relative w-12 h-12 md:w-14 md:h-14 object-contain scale-110" />
+            <Link href="/" className={`flex items-center overflow-hidden group min-w-0 ${collapsed && !isMobile ? 'justify-center' : 'space-x-3'}`}>
+                  <div className="relative flex-shrink-0 transition-all duration-300 group-hover:scale-105">
+                    <div className="absolute inset-0 bg-primary/20 dark:bg-primary/30 rounded-full blur-md opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+                    <img src="/Sayalogo.png" alt="Saya" className="relative w-11 h-11 object-contain" />
                   </div>
                   
                   <AnimatePresence>
@@ -513,9 +549,9 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
                         transition={{ duration: 0.18 }}
-                        className="notranslate text-xl md:text-3xl font-black tracking-tight bg-gradient-to-r from-blue-300 via-blue-400 to-blue-500 bg-clip-text text-transparent whitespace-nowrap"
+                        className="notranslate text-xl md:text-2xl font-black tracking-tight bg-gradient-to-r from-blue-400 via-sky-400 to-indigo-500 bg-clip-text text-transparent whitespace-nowrap"
                       >
-                        ONNE
+                        Saya
                       </motion.span>
                     )}
                   </AnimatePresence>
@@ -549,45 +585,50 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                  <div className="h-14 bg-gray-100 dark:bg-white/5 rounded-xl animate-pulse" />
               ) : (
                 <>
-                  <button
-                    onClick={() => setServerDropdownOpen(!serverDropdownOpen)}
-                    className={`server-selector-trigger w-full flex items-center p-2 rounded-xl border transition-all duration-300 ${
-                      serverDropdownOpen 
-                        ? 'border-sky-500/40 bg-sky-500/10 ring-2 ring-sky-500/20 shadow-lg shadow-sky-500/5' 
-                        : 'border-border/50 dark:border-white/[0.06] bg-card hover:bg-muted/50 dark:bg-white/[0.03] dark:hover:bg-white/[0.06] dark:hover:border-white/[0.1]'
-                    } ${(collapsed && !isMobile) ? 'justify-center' : ''}`}
+                  <NavTooltip
+                    content={(guilds.find(g => g.id === selectedGuildId) || guilds[0])?.name || 'Select Server'}
+                    visible={collapsed && !isMobile}
                   >
-                    {/* Selected Guild Icon */}
-                    <div className="relative flex-shrink-0">
-                       {(guilds.find(g => g.id === selectedGuildId) || guilds[0])?.icon ? (
-                         <img
-                           src={(guilds.find(g => g.id === selectedGuildId) || guilds[0])?.icon}
-                           alt="Server Icon"
-                           className="w-9 h-9 rounded-lg object-cover"
-                         />
-                       ) : (
-                         <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white font-bold text-sm">
-                           {(guilds.find(g => g.id === selectedGuildId) || guilds[0])?.name.charAt(0).toUpperCase() || 'S'}
-                         </div>
-                       )}
-                       <div className="absolute -bottom-1 -right-1 w-3.5 h-3.5 bg-green-500 border-2 border-white dark:border-background rounded-full" />
-                    </div>
-
-                    {(!collapsed || isMobile) && (
-                      <div className="ml-3 flex-1 text-left min-w-0">
-                        <p className="text-sm font-bold text-gray-900 dark:text-white truncate">
-                          {(guilds.find(g => g.id === selectedGuildId) || guilds[0])?.name || 'Select Server'}
-                        </p>
-                        <p className="text-[10px] text-gray-500 font-medium truncate">
-                           {currentPlan} Plan
-                        </p>
+                    <button
+                      onClick={() => setServerDropdownOpen(!serverDropdownOpen)}
+                      className={`server-selector-trigger w-full flex items-center p-2 rounded-xl border transition-all duration-300 ${
+                        serverDropdownOpen 
+                          ? 'border-sky-500/40 bg-sky-500/10 ring-2 ring-sky-500/20 shadow-lg shadow-sky-500/5' 
+                          : 'border-border/50 dark:border-white/[0.06] bg-card hover:bg-muted/50 dark:bg-white/[0.03] dark:hover:bg-white/[0.06] dark:hover:border-white/[0.1]'
+                      } ${(collapsed && !isMobile) ? 'justify-center' : ''}`}
+                    >
+                      {/* Selected Guild Icon */}
+                      <div className="relative flex-shrink-0">
+                         {(guilds.find(g => g.id === selectedGuildId) || guilds[0])?.icon ? (
+                           <img
+                             src={(guilds.find(g => g.id === selectedGuildId) || guilds[0])?.icon}
+                             alt="Server Icon"
+                             className="w-9 h-9 rounded-lg object-cover"
+                           />
+                         ) : (
+                           <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white font-bold text-sm">
+                             {(guilds.find(g => g.id === selectedGuildId) || guilds[0])?.name.charAt(0).toUpperCase() || 'S'}
+                           </div>
+                         )}
+                         <div className="absolute -bottom-1 -right-1 w-3.5 h-3.5 bg-green-500 border-2 border-white dark:border-background rounded-full" />
                       </div>
-                    )}
 
-                    {(!collapsed || isMobile) && (
-                       <ChevronDown className={`w-4 h-4 text-gray-400 transition-transform duration-300 ${serverDropdownOpen ? 'rotate-180' : ''}`} />
-                    )}
-                  </button>
+                      {(!collapsed || isMobile) && (
+                        <div className="ml-3 flex-1 text-left min-w-0">
+                          <p className="text-sm font-bold text-gray-900 dark:text-white truncate">
+                            {(guilds.find(g => g.id === selectedGuildId) || guilds[0])?.name || 'Select Server'}
+                          </p>
+                          <p className="text-[10px] text-gray-500 font-medium truncate">
+                             {currentPlan} Plan
+                          </p>
+                        </div>
+                      )}
+
+                      {(!collapsed || isMobile) && (
+                         <ChevronDown className={`w-4 h-4 text-gray-400 transition-transform duration-300 ${serverDropdownOpen ? 'rotate-180' : ''}`} />
+                      )}
+                    </button>
+                  </NavTooltip>
 
                   <AnimatePresence>
                     {serverDropdownOpen && (
@@ -596,7 +637,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: 8, scale: 0.95 }}
                         transition={{ duration: 0.2 }}
-                        className={`server-selector-dropdown absolute z-50 w-[280px] p-2 bg-card border border-border/50 dark:border-white/10 rounded-2xl shadow-2xl shadow-black/50 ${
+                        className={`server-selector-dropdown absolute z-50 w-[280px] p-2 bg-card border border-border/50 dark:border-white/10 rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.3)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.5)] dark:border-white/[0.08] ${
                           (collapsed && !isMobile) 
                             ? 'left-full top-0 ml-4' 
                             : 'top-full left-0 mt-2 w-full'
@@ -611,7 +652,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                                placeholder="Find a server..."
                                value={serverSearchQuery}
                                onChange={(e) => setServerSearchQuery(e.target.value)}
-                               className="w-full pl-9 pr-4 py-2 bg-muted/50 dark:bg-background border border-transparent focus:border-primary/50 rounded-xl text-sm outline-none text-foreground placeholder-muted-foreground"
+                               className="w-full pl-9 pr-4 py-2 bg-muted/50 dark:bg-background border border-transparent focus:border-primary/50 rounded-xl text-sm outline-none text-foreground placeholder-muted-foreground transition-all duration-300 focus:ring-2 focus:ring-primary/20"
                                autoFocus
                              />
                            </div>
@@ -675,15 +716,13 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
             <div ref={sidebarScrollRef} className="flex-1 overflow-y-auto overflow-x-hidden custom-scrollbar py-2">
             
             {/* Navigation Groups */}
-
-            {/* Navigation Groups */}
             {selectedGuildId && (
               <nav className="px-4 space-y-6">
                 <div className="h-px bg-gradient-to-r from-transparent via-gray-200/50 dark:via-white/[0.06] to-transparent mx-2" />
                 {navigationGroups.map((group) => (
                   <div key={group.title} className="space-y-1">
                     {(!collapsed || isMobile) && (
-                      <h3 className="px-3 mb-2 text-[10px] font-bold uppercase tracking-[0.2em] dark:text-transparent dark:bg-gradient-to-r dark:from-gray-400/70 dark:to-gray-500/50 dark:bg-clip-text text-gray-400">
+                      <h3 className="px-3 mb-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground/60">
                         {group.title}
                       </h3>
                     )}
@@ -692,86 +731,93 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                         const isActive = router.pathname === item.href;
                         const accent = navAccentByHref[item.href] || 'from-blue-500 to-indigo-600';
                         return (
-                          <Link
+                          <NavTooltip
                             key={item.name}
-                            href={item.href}
-                            scroll={false}
-                            className={`group relative flex items-center px-3 py-2.5 rounded-xl transition-all duration-300 overflow-hidden ${
-                              isActive
-                                ? 'bg-white/[0.04] dark:bg-white/[0.03] text-slate-900 dark:text-white font-bold shadow-lg dark:shadow-[0_4px_24px_rgba(0,0,0,0.3)] dark:ring-1 dark:ring-white/[0.04]'
-                                : 'text-muted-foreground hover:bg-white/[0.03] dark:hover:bg-white/[0.03] hover:text-foreground hover:translate-x-0.5 dark:hover:border-white/[0.04]'
-                            } ${(collapsed && !isMobile) ? 'justify-center' : ''}`}
-                            onClick={() => {
-                              if (typeof window === 'undefined') return;
-                              const currentIndex = getDashboardNavIndex(router.pathname);
-                              const targetIndex = getDashboardNavIndex(item.href);
-                              if (currentIndex !== -1 && targetIndex !== -1 && currentIndex !== targetIndex) {
-                                const direction: 1 | -1 = targetIndex > currentIndex ? 1 : -1;
-                                const shiftOffset = (currentIndex - targetIndex) * DASHBOARD_TAB_STRIDE;
-                                setNavDirection(direction);
-                                setNavShiftOffset(shiftOffset);
-                                sessionStorage.setItem(DASHBOARD_NAV_DIRECTION_KEY, String(direction));
-                                sessionStorage.setItem(DASHBOARD_NAV_SHIFT_KEY, String(shiftOffset));
-                              }
-                            }}
-                            title={(collapsed && !isMobile) ? item.name : undefined}
+                            content={item.name}
+                            visible={collapsed && !isMobile}
                           >
-                            {isActive && (
-                              <motion.div
-                                key={`dashboard-active-bg-${item.href}`}
-                                initial={{ opacity: 0, y: navShiftOffset }}
-                                className={`absolute inset-0 bg-gradient-to-r ${accent} opacity-[0.05] dark:opacity-[0.08]`}
-                                animate={{ opacity: 1, y: 0 }}
-                                exit={{ opacity: 0, y: navDirection > 0 ? -12 : 12 }}
-                                transition={{ type: 'spring', stiffness: 380, damping: 34 }}
-                              />
-                            )}
-
-                            <div
-                              className={`relative z-10 w-8 h-8 rounded-lg flex items-center justify-center transition-all duration-300 ${
+                            <Link
+                              href={item.href}
+                              scroll={false}
+                              className={`group relative flex items-center px-3 py-2.5 rounded-xl transition-all duration-300 overflow-hidden w-full ${
                                 isActive
-                                  ? `bg-gradient-to-br ${accent} text-white shadow-lg dark:shadow-[0_0_16px_rgba(56,189,248,0.15)]`
-                                  : 'bg-gray-100 dark:bg-white/[0.04] text-gray-500 dark:text-gray-400 group-hover:bg-gray-200 dark:group-hover:bg-white/[0.08] group-hover:text-gray-800 dark:group-hover:text-white group-hover:shadow-sm'
-                              }`}
+                                  ? 'bg-slate-100/55 dark:bg-white/[0.03] text-slate-900 dark:text-white font-bold shadow-sm dark:ring-1 dark:ring-white/[0.04]'
+                                  : 'text-muted-foreground hover:bg-slate-50 dark:hover:bg-white/[0.02] hover:text-foreground hover:translate-x-1'
+                              } ${(collapsed && !isMobile) ? 'justify-center' : ''}`}
+                              onClick={() => {
+                                if (isMobile) {
+                                  setSidebarOpen(false);
+                                }
+                                if (typeof window === 'undefined') return;
+                                const currentIndex = getDashboardNavIndex(router.pathname);
+                                const targetIndex = getDashboardNavIndex(item.href);
+                                if (currentIndex !== -1 && targetIndex !== -1 && currentIndex !== targetIndex) {
+                                  const direction: 1 | -1 = targetIndex > currentIndex ? 1 : -1;
+                                  const shiftOffset = (currentIndex - targetIndex) * DASHBOARD_TAB_STRIDE;
+                                  setNavDirection(direction);
+                                  setNavShiftOffset(shiftOffset);
+                                  sessionStorage.setItem(DASHBOARD_NAV_DIRECTION_KEY, String(direction));
+                                  sessionStorage.setItem(DASHBOARD_NAV_SHIFT_KEY, String(shiftOffset));
+                                }
+                              }}
                             >
                               {isActive && (
-                                <div className={`absolute inset-0 rounded-lg bg-gradient-to-br ${accent} opacity-20 blur-md animate-glow-pulse`} />
-                              )}
-                              <item.icon className={`relative z-10 w-4 h-4 transition-transform duration-300 ${isActive ? 'scale-105' : 'group-hover:scale-110'}`} />
-                              {item.premium && (collapsed && !isMobile) && (
-                                <span className="absolute -top-1 -right-1 ring-2 ring-background rounded-full">
-                                  <PremiumBadge compact />
-                                </span>
-                              )}
-                            </div>
-                            
-                            <AnimatePresence>
-                              {(!collapsed || isMobile) && (
                                 <motion.div
-                                  initial={{ opacity: 0, x: -10 }}
-                                  animate={{ opacity: 1, x: 0 }}
-                                  exit={{ opacity: 0, x: -10 }}
-                                  className="relative z-10 ml-3 text-sm flex items-center gap-2"
-                                >
-                                  <span>{item.name}</span>
-                                  {item.premium && (
-                                    <PremiumBadge />
-                                  )}
-                                </motion.div>
+                                  key={`dashboard-active-bg-${item.href}`}
+                                  initial={{ opacity: 0, y: navShiftOffset }}
+                                  className={`absolute inset-0 bg-gradient-to-r ${accent} opacity-[0.04] dark:opacity-[0.08]`}
+                                  animate={{ opacity: 1, y: 0 }}
+                                  exit={{ opacity: 0, y: navDirection > 0 ? -12 : 12 }}
+                                  transition={{ type: 'spring', stiffness: 380, damping: 34 }}
+                                />
                               )}
-                            </AnimatePresence>
 
-                            {isActive && (
-                              <motion.div
-                                key={`dashboard-active-indicator-${item.href}`}
-                                initial={{ opacity: 0, y: navShiftOffset }}
-                                className={`absolute right-2 w-1.5 h-5 rounded-full bg-gradient-to-b ${accent} dark:shadow-[0_0_12px_rgba(56,189,248,0.3)]`}
-                                animate={{ opacity: 1, y: 0 }}
-                                exit={{ opacity: 0, y: navDirection > 0 ? -14 : 14 }}
-                                transition={{ type: "spring", stiffness: 420, damping: 34 }}
-                              />
-                            )}
-                          </Link>
+                              <div
+                                className={`relative z-10 w-8 h-8 rounded-lg flex items-center justify-center transition-all duration-300 ${
+                                  isActive
+                                    ? `bg-gradient-to-br ${accent} text-white shadow-md shadow-sky-500/10`
+                                    : 'bg-gray-100/70 dark:bg-white/[0.04] text-gray-500 dark:text-gray-400 group-hover:bg-white dark:group-hover:bg-white/[0.08] group-hover:text-gray-800 dark:group-hover:text-white group-hover:shadow-sm border border-transparent dark:border-white/[0.02]'
+                                }`}
+                              >
+                                {isActive && (
+                                  <div className={`absolute inset-0 rounded-lg bg-gradient-to-br ${accent} opacity-30 blur-md animate-pulse`} />
+                                )}
+                                <item.icon className={`relative z-10 w-4 h-4 transition-transform duration-300 ${isActive ? 'scale-105' : 'group-hover:scale-110'}`} />
+                                {item.premium && (collapsed && !isMobile) && (
+                                  <span className="absolute -top-1 -right-1 ring-2 ring-background rounded-full">
+                                    <PremiumBadge compact />
+                                  </span>
+                                )}
+                              </div>
+                              
+                              <AnimatePresence>
+                                {(!collapsed || isMobile) && (
+                                  <motion.div
+                                    initial={{ opacity: 0, x: -10 }}
+                                    animate={{ opacity: 1, x: 0 }}
+                                    exit={{ opacity: 0, x: -10 }}
+                                    className="relative z-10 ml-3 text-sm flex items-center gap-2"
+                                  >
+                                    <span>{item.name}</span>
+                                    {item.premium && (
+                                      <PremiumBadge />
+                                    )}
+                                  </motion.div>
+                                )}
+                              </AnimatePresence>
+
+                              {isActive && (
+                                <motion.div
+                                  key={`dashboard-active-indicator-${item.href}`}
+                                  initial={{ opacity: 0, y: navShiftOffset, scaleY: 0.5 }}
+                                  className={`absolute left-0 w-1 h-6 rounded-r-full bg-gradient-to-b ${accent} shadow-[0_0_8px_rgba(56,189,248,0.5)]`}
+                                  animate={{ opacity: 1, y: 0, scaleY: 1 }}
+                                  exit={{ opacity: 0, y: navDirection > 0 ? -14 : 14, scaleY: 0.5 }}
+                                  transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                                />
+                              )}
+                            </Link>
+                          </NavTooltip>
                         );
                       })}
                     </div>
@@ -782,7 +828,48 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
             </div>
           </div>
 
-          {/* Footer Actions - Removed logout and collapse (moved to border) */}
+          {/* User Profile Footer */}
+          {user && (
+            <div className="p-4 border-t border-border/50 dark:border-white/5 bg-slate-50/50 dark:bg-white/[0.01] backdrop-blur-md">
+              <div className={`flex items-center ${collapsed && !isMobile ? 'justify-center' : 'justify-between'} gap-2`}>
+                <NavTooltip
+                  content={`${user.username} (Administrator)`}
+                  visible={collapsed && !isMobile}
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="relative flex-shrink-0 group cursor-pointer">
+                      <img 
+                        src={user.avatar || `https://cdn.discordapp.com/embed/avatars/0.png`}
+                        alt={user.username}
+                        className="w-10 h-10 rounded-xl object-cover ring-2 ring-primary/20 group-hover:ring-primary/40 transition-all duration-300"
+                      />
+                      <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-green-500 border-2 border-white dark:border-[#080d16] rounded-full"></div>
+                    </div>
+                    {(!collapsed || isMobile) && (
+                      <div className="flex flex-col min-w-0">
+                        <span className="text-sm font-bold text-gray-900 dark:text-white truncate">
+                          {user.username}
+                        </span>
+                        <span className="text-[10px] text-blue-600 dark:text-blue-400 font-bold uppercase tracking-wider leading-none mt-0.5">
+                          Admin
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                </NavTooltip>
+
+                {(!collapsed || isMobile) && (
+                  <button
+                    onClick={handleLogout}
+                    className="p-2 rounded-xl text-red-500 hover:bg-red-500/10 hover:text-red-600 transition-colors"
+                    title="Logout"
+                  >
+                    <LogOut className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
         </div>
       </motion.aside>
 
@@ -851,7 +938,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
             </button>
 
             {user && (
-              <>
+              <div className="hidden lg:flex items-center gap-4">
                 <div className="flex items-center gap-3 px-4 py-1.5 rounded-2xl bg-gray-50 dark:bg-white/[0.03] border border-gray-100 dark:border-white/[0.06]">
                   <div className="flex flex-col items-end hidden sm:flex">
                     <span className="text-sm font-bold text-gray-900 dark:text-white leading-none">
@@ -878,7 +965,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                 >
                   <LogOut className="w-5 h-5" />
                 </button>
-              </>
+              </div>
             )}
           </div>
         </header>

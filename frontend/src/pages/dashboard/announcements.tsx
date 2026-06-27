@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback, useMemo } from 'react';
+﻿import { useEffect, useState, useCallback, useMemo } from 'react';
 import Head from 'next/head';
 import DashboardLayout from '@/components/DashboardLayout';
 import LoadingScreen from '@/components/LoadingScreen';
@@ -129,30 +129,80 @@ export default function Announcements() {
     silent ? setRefreshing(true) : setLoading(true);
     setTargetingLoadError(null);
     try {
-      const [annData, chData, roleData, tplData] = await Promise.all([
+      const [annResult, chResult, roleResult, tplResult] = await Promise.allSettled([
         fetchAnnouncements(selectedGuildId, { limit: 100 }),
         fetchGuildChannels(selectedGuildId),
         fetchGuildRoles(selectedGuildId),
         fetchAnnouncementTemplates(),
       ]);
-      setAnnouncements(annData.announcements || annData);
-      setChannels(chData);
-      setRoles(roleData);
-      setTemplates(tplData);
+
+      // Announcements are critical Ã¢â‚¬â€ if this fails, show error
+      if (annResult.status === 'fulfilled') {
+        setAnnouncements(annResult.value?.announcements || annResult.value || []);
+      } else {
+        throw annResult.reason;
+      }
+
+      // Channels and roles are non-critical Ã¢â‚¬â€ load what we can, show error for failures
+      const targetingErrors: string[] = [];
+      if (chResult.status === 'fulfilled') {
+        setChannels(chResult.value || []);
+      } else {
+        console.error('Failed to load channels:', chResult.reason);
+        targetingErrors.push(chResult.reason?.response?.data?.error || chResult.reason?.message || 'Failed to load channels');
+      }
+      if (roleResult.status === 'fulfilled') {
+        setRoles(roleResult.value || []);
+      } else {
+        console.error('Failed to load roles:', roleResult.reason);
+        targetingErrors.push(roleResult.reason?.response?.data?.error || roleResult.reason?.message || 'Failed to load roles');
+      }
+      setTargetingLoadError(targetingErrors.length > 0 ? targetingErrors.join('; ') : null);
+
+      // Templates are non-critical
+      if (tplResult.status === 'fulfilled') {
+        setTemplates(tplResult.value || []);
+      }
+
       setLastRefreshedAt(new Date());
     } catch (error: any) {
       if (error?.response?.data?.code !== 'FEATURE_LOCKED') {
         console.error(error);
-        setTargetingLoadError(error?.response?.data?.error || error?.message || 'Failed to load channels and roles');
+        setTargetingLoadError(error?.response?.data?.error || error?.message || 'Failed to load announcements');
       }
     } finally {
       silent ? setRefreshing(false) : setLoading(false);
     }
   }, [selectedGuildId, access?.allowed]);
 
+  const retryTargeting = useCallback(async () => {
+    if (!selectedGuildId) return;
+    setTargetingLoadError(null);
+    try {
+      const [chResult, roleResult] = await Promise.allSettled([
+        fetchGuildChannels(selectedGuildId),
+        fetchGuildRoles(selectedGuildId),
+      ]);
+      const errors: string[] = [];
+      if (chResult.status === 'fulfilled') {
+        setChannels(chResult.value || []);
+      } else {
+        errors.push(chResult.reason?.response?.data?.error || chResult.reason?.message || 'Failed to load channels');
+      }
+      if (roleResult.status === 'fulfilled') {
+        setRoles(roleResult.value || []);
+      } else {
+        errors.push(roleResult.reason?.response?.data?.error || roleResult.reason?.message || 'Failed to load roles');
+      }
+      setTargetingLoadError(errors.length > 0 ? errors.join('; ') : null);
+    } catch (error: any) {
+      setTargetingLoadError(error?.response?.data?.error || error?.message || 'Failed to load channels and roles');
+    }
+  }, [selectedGuildId]);
+
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const sync = () => setSelectedGuildId(localStorage.getItem('onne_selected_guild'));
+    const sync = () => setSelectedGuildId(localStorage.getItem('saya_selected_guild'));
     sync();
     window.addEventListener('guildChanged', sync);
     return () => window.removeEventListener('guildChanged', sync);
@@ -300,7 +350,7 @@ export default function Announcements() {
 
   return (
     <DashboardLayout>
-      <Head><title>Announcements - ONNE</title></Head>
+      <Head><title>Announcements - Saya</title></Head>
       <div className={`${isLocked ? 'pointer-events-none select-none opacity-90' : ''}`}>
 
         {/* Header */}
@@ -658,7 +708,7 @@ export default function Announcements() {
                       {targetingLoadError && (
                         <div className="flex items-center justify-between gap-3 p-3 rounded-xl border border-amber-500/20 bg-amber-500/10 text-amber-700 dark:text-amber-300 text-sm">
                           <span>{targetingLoadError}</span>
-                          <button onClick={() => loadData(true)} className="shrink-0 px-3 py-1.5 rounded-lg bg-amber-500 text-white font-bold text-xs hover:bg-amber-600 transition-colors">
+                          <button onClick={() => retryTargeting()} className="shrink-0 px-3 py-1.5 rounded-lg bg-amber-500 text-white font-bold text-xs hover:bg-amber-600 transition-colors">
                             Retry
                           </button>
                         </div>

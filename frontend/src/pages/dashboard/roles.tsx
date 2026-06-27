@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
+﻿import { useEffect, useState, useCallback } from 'react';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
 import DashboardLayout from '@/components/DashboardLayout';
@@ -65,7 +65,7 @@ export default function Roles() {
   });
 
   const loadData = useCallback(async () => {
-    const savedGuildId = localStorage.getItem('onne_selected_guild');
+    const savedGuildId = localStorage.getItem('saya_selected_guild');
     if (!savedGuildId) return;
 
     setLoading(true);
@@ -102,7 +102,7 @@ export default function Roles() {
   }, [router.query]);
 
   const handleSaveSettings = async () => {
-    const savedGuildId = localStorage.getItem('onne_selected_guild');
+    const savedGuildId = localStorage.getItem('saya_selected_guild');
     if (!savedGuildId || !settings) return;
 
     setSavingSettings(true);
@@ -116,7 +116,7 @@ export default function Roles() {
   };
 
   const handleCreateRule = async () => {
-    const savedGuildId = localStorage.getItem('onne_selected_guild');
+    const savedGuildId = localStorage.getItem('saya_selected_guild');
     if (!savedGuildId) return;
 
     try {
@@ -129,7 +129,7 @@ export default function Roles() {
   };
 
   const handleCreateReactionRole = async () => {
-    const savedGuildId = localStorage.getItem('onne_selected_guild');
+    const savedGuildId = localStorage.getItem('saya_selected_guild');
     if (!savedGuildId) return;
     if (!newReactionData.channelId || !newReactionData.messageId) return;
 
@@ -170,7 +170,7 @@ export default function Roles() {
   };
 
   const handleCreateRole = async () => {
-    const savedGuildId = localStorage.getItem('onne_selected_guild');
+    const savedGuildId = localStorage.getItem('saya_selected_guild');
     if (!savedGuildId || !newRoleData.name) return;
 
     setCreatingRole(true);
@@ -187,7 +187,7 @@ export default function Roles() {
   };
 
   const handleDeleteGuildRole = async (roleId: string) => {
-    const savedGuildId = localStorage.getItem('onne_selected_guild');
+    const savedGuildId = localStorage.getItem('saya_selected_guild');
     if (!savedGuildId) return;
     if (!confirm('Are you sure you want to delete this Discord role? This will remove it from all members. This action cannot be undone.')) return;
 
@@ -201,7 +201,7 @@ export default function Roles() {
   };
 
   const handleDeleteRule = async (id: string) => {
-    const savedGuildId = localStorage.getItem('onne_selected_guild');
+    const savedGuildId = localStorage.getItem('saya_selected_guild');
     if (!savedGuildId) return;
     if (!confirm('Are you sure you want to delete this rule? This action cannot be undone.')) return;
 
@@ -214,7 +214,7 @@ export default function Roles() {
   };
 
   const handleDeleteGroup = async (rulesToDelete: any[]) => {
-    const savedGuildId = localStorage.getItem('onne_selected_guild');
+    const savedGuildId = localStorage.getItem('saya_selected_guild');
     if (!savedGuildId) return;
     if (!confirm(`Delete ${rulesToDelete.length} reaction roles for this message?`)) return;
 
@@ -314,7 +314,7 @@ export default function Roles() {
                          <input
                            type="text"
                            className="w-full px-3 py-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl outline-none dark:text-white text-center text-xl"
-                           placeholder="🔥"
+                           placeholder="Ã°Å¸â€Â¥"
                            value={pair.emoji}
                            onChange={e => {
                               const newPairs = [...newReactionData.pairs];
@@ -404,7 +404,7 @@ export default function Roles() {
   return (
     <DashboardLayout>
       <Head>
-        <title>Role Management - ONNE</title>
+        <title>Role Management - Saya</title>
       </Head>
 
       {/* Header */}
@@ -699,12 +699,12 @@ export default function Roles() {
                     </span>
                  </div>
                  <div className="text-sm text-gray-600 dark:text-gray-300 pl-1">
-                    {rule.type === 'time_in_server' && `📅 After ${rule.requirements.daysInServer} days`}
-                    {rule.type === 'message_count' && `💬 After ${rule.requirements.messagesCount} messages`}
-                    {rule.type === 'activity_level' && `⚡ At Level ${rule.requirements.minLevel}`}
+                    {rule.type === 'time_in_server' && `Ã°Å¸â€œâ€¦ After ${rule.requirements.daysInServer} days`}
+                    {rule.type === 'message_count' && `Ã°Å¸â€™Â¬ After ${rule.requirements.messagesCount} messages`}
+                    {rule.type === 'activity_level' && `Ã¢Å¡Â¡ At Level ${rule.requirements.minLevel}`}
                     {rule.type === 'workflow' && (
                        <span className="flex items-center gap-1">
-                          {rule.requirements.workflowType === 'reaction' ? '😊 Reaction' : '🔘 Button'} 
+                          {rule.requirements.workflowType === 'reaction' ? 'Ã°Å¸ËœÅ  Reaction' : 'Ã°Å¸â€Ëœ Button'} 
                           <span className="text-gray-400 text-xs">on msg {rule.requirements.messageId?.slice(-4)}</span>
                        </span>
                     )}
@@ -817,7 +817,7 @@ export default function Roles() {
                                 requirements: {...newRule.requirements, workflowType: 'reaction'}
                               })}
                             />
-                            <span>😊 Reaction</span>
+                            <span>Ã°Å¸ËœÅ  Reaction</span>
                           </label>
                           <label className={`flex-1 flex items-center justify-center gap-2 p-3 rounded-xl border cursor-pointer transition-all ${newRule.requirements.workflowType === 'button' ? 'bg-indigo-50 border-indigo-200 text-indigo-700' : 'bg-white border-gray-200 hover:bg-gray-50'}`}>
                             <input 
@@ -830,7 +830,7 @@ export default function Roles() {
                                 requirements: {...newRule.requirements, workflowType: 'button'}
                               })}
                             />
-                            <span>🔘 Button</span>
+                            <span>Ã°Å¸â€Ëœ Button</span>
                           </label>
                         </div>
                       </div>
@@ -888,7 +888,7 @@ export default function Roles() {
                           <input
                             type="text"
                             className="w-full p-2 text-sm border rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white"
-                            placeholder="🔥 or custom emoji ID"
+                            placeholder="Ã°Å¸â€Â¥ or custom emoji ID"
                             value={newRule.requirements.emoji}
                             onChange={e => setNewRule({
                               ...newRule, 

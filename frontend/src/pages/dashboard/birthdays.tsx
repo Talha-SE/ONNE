@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
+﻿import { useEffect, useState, useCallback } from 'react';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
 import DashboardLayout from '@/components/DashboardLayout';
@@ -134,9 +134,9 @@ export default function Birthdays() {
   const [sendingCollection, setSendingCollection] = useState(false);
   const [collectionMsg, setCollectionMsg] = useState({
     channelId: '',
-    embedTitle: '🎉 Share Your Birthday!',
+    embedTitle: 'Ã°Å¸Å½â€° Share Your Birthday!',
     embedDescription: 'Click the button below to set your birthday so we can celebrate with you!',
-    buttonText: 'Set Birthday 🎂'
+    buttonText: 'Set Birthday Ã°Å¸Å½â€š'
   });
 
   const [birthdays, setBirthdays] = useState<any[]>([]);
@@ -173,7 +173,7 @@ export default function Birthdays() {
         enabled: false,
         channelId: '',
         roleId: '',
-        message: 'Happy Birthday {user}! 🎂 Hope you have an amazing day!',
+        message: 'Happy Birthday {user}! Ã°Å¸Å½â€š Hope you have an amazing day!',
         time: '09:00',
         mentionRole: false
       };
@@ -210,7 +210,7 @@ export default function Birthdays() {
   };
 
   useEffect(() => {
-    const savedGuildId = localStorage.getItem('onne_selected_guild');
+    const savedGuildId = localStorage.getItem('saya_selected_guild');
     if (savedGuildId) {
       setSelectedGuildId(savedGuildId);
       loadData(savedGuildId);
@@ -300,7 +300,7 @@ export default function Birthdays() {
     try {
       const apiUrl = process.env.NEXT_PUBLIC_API_URL;
       const response = await fetch(`${apiUrl}/api/guilds/${selectedGuildId}/members`, {
-        headers: { 'Authorization': `Bearer ${localStorage.getItem('onne_token')}` }
+        headers: { 'Authorization': `Bearer ${localStorage.getItem('saya_token')}` }
       });
       if (response.ok) {
         const data = await response.json();
@@ -359,7 +359,7 @@ export default function Birthdays() {
   return (
     <DashboardLayout>
       <Head>
-        <title>Birthdays - ONNE</title>
+        <title>Birthdays - Saya</title>
       </Head>
 
       <div className="relative">
@@ -658,7 +658,7 @@ export default function Birthdays() {
                         value={collectionMsg.embedTitle}
                         onChange={(e) => setCollectionMsg({ ...collectionMsg, embedTitle: e.target.value })}
                         className="w-full px-4 py-3 bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-xl text-sm outline-none focus:ring-2 focus:ring-pink-500/20 dark:text-white"
-                        placeholder="e.g. 🎉 Share Your Birthday!"
+                        placeholder="e.g. Ã°Å¸Å½â€° Share Your Birthday!"
                       />
                     </div>
 
@@ -686,7 +686,7 @@ export default function Birthdays() {
                       value={collectionMsg.buttonText}
                       onChange={(e) => setCollectionMsg({ ...collectionMsg, buttonText: e.target.value })}
                       className="w-full px-4 py-3 bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-xl text-sm outline-none focus:ring-2 focus:ring-pink-500/20 dark:text-white"
-                      placeholder="e.g. Set Birthday 🎂"
+                      placeholder="e.g. Set Birthday Ã°Å¸Å½â€š"
                     />
                   </div>
 

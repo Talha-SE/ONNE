@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback, useRef } from 'react';
+﻿import { useEffect, useState, useCallback, useRef } from 'react';
 import Head from 'next/head';
 import DashboardLayout from '@/components/DashboardLayout';
 import LoadingScreen from '@/components/LoadingScreen';
@@ -224,7 +224,7 @@ export default function Automation() {
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const sync = () => setSelectedGuildId(localStorage.getItem('onne_selected_guild'));
+    const sync = () => setSelectedGuildId(localStorage.getItem('saya_selected_guild'));
     sync();
     window.addEventListener('guildChanged', sync);
     return () => window.removeEventListener('guildChanged', sync);
@@ -449,7 +449,7 @@ export default function Automation() {
 
   return (
     <DashboardLayout>
-      <Head><title>Auto Post - ONNE</title></Head>
+      <Head><title>Auto Post - Saya</title></Head>
       <div className={`${isLocked ? 'pointer-events-none select-none opacity-90' : ''}`}>
 
         <div className="mb-8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
@@ -592,7 +592,7 @@ export default function Automation() {
                                 <span className="inline-flex items-center text-xs text-gray-400">
                                   <Brain className="w-3 h-3 mr-1" />
                                   Tone: {task.aiConfig.tone}
-                                  {task.aiConfig?.replyEnabled && ' · Replies on'}
+                                  {task.aiConfig?.replyEnabled && ' Ã‚Â· Replies on'}
                                 </span>
                               )}
                             </div>

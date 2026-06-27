@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+﻿import { useState, useEffect } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
@@ -17,8 +17,8 @@ export default function TermsAndConditions() {
   return (
     <>
       <Head>
-        <title>Terms & Conditions | ONNE</title>
-        <meta name="description" content="Terms and Conditions for ONNE - Understand the rules and regulations for using our services." />
+        <title>Terms & Conditions | Saya</title>
+        <meta name="description" content="Terms and Conditions for Saya - Understand the rules and regulations for using our services." />
       </Head>
 
       <div className="relative min-h-screen bg-[#04060b] text-white selection:bg-blue-500/30 selection:text-blue-200 overflow-x-hidden">
@@ -45,10 +45,10 @@ export default function TermsAndConditions() {
               <div className="flex items-center justify-between h-20">
                 <Link href="/" className="flex items-center space-x-4 group cursor-pointer">
                   <div className="relative">
-                    <img src="/ONNElogo.png" alt="ONNE" className="relative w-12 h-12 md:w-16 md:h-16 object-contain scale-110" />
+                    <img src="/Sayalogo.png" alt="Saya" className="relative w-12 h-12 md:w-16 md:h-16 object-contain scale-110" />
                   </div>
                   <span className="notranslate text-2xl md:text-4xl font-black tracking-tighter bg-gradient-to-r from-white via-white to-blue-400 bg-[length:200%_auto] bg-clip-text text-transparent group-hover:bg-right transition-all duration-700">
-                    ONNE
+                    Saya
                   </span>
                 </Link>
                 
@@ -108,7 +108,7 @@ export default function TermsAndConditions() {
                       Acceptance of Terms
                     </h2>
                     <p className="text-gray-400 leading-relaxed">
-                      By accessing or using ONNE (the "Service"), you agree to be bound by these Terms and Conditions. 
+                      By accessing or using Saya (the "Service"), you agree to be bound by these Terms and Conditions. 
                       If you disagree with any part of the terms, you may not access the Service. These Terms apply to all visitors, users, and others who access or use the Service.
                     </p>
                   </section>
@@ -136,7 +136,7 @@ export default function TermsAndConditions() {
                       Intellectual Property
                     </h2>
                     <p className="text-gray-400 leading-relaxed">
-                      The Service and its original content, features, and functionality are and will remain the exclusive property of ONNE and its licensors. 
+                      The Service and its original content, features, and functionality are and will remain the exclusive property of Saya and its licensors. 
                       The Service is protected by copyright, trademark, and other laws of both the United States and foreign countries.
                     </p>
                   </section>
@@ -179,8 +179,8 @@ export default function TermsAndConditions() {
         <footer className="border-t border-white/5 py-12 bg-[#020305]">
           <div className="max-w-7xl mx-auto px-6 lg:px-12 flex flex-col md:flex-row justify-between items-center">
             <div className="flex items-center space-x-3 mb-4 md:mb-0">
-              <img src="/ONNElogo.png" alt="ONNE" className="w-12 h-12 object-contain opacity-50 scale-110" />
-              <span className="text-gray-500 font-bold tracking-widest text-sm">© 2026 ONNE</span>
+              <img src="/Sayalogo.png" alt="Saya" className="w-12 h-12 object-contain opacity-50 scale-110" />
+              <span className="text-gray-500 font-bold tracking-widest text-sm">Ã‚Â© 2026 Saya</span>
             </div>
             <div className="flex space-x-8 text-sm font-medium text-gray-500">
               <Link href="/privacy" className="hover:text-blue-400 transition-colors">Privacy Policy</Link>

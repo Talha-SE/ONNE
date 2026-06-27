@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+﻿import { useCallback, useEffect, useMemo, useState } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
@@ -146,7 +146,7 @@ export default function BusinessPage() {
 
   const syncGuild = useCallback(() => {
     if (typeof window === 'undefined') return;
-    setSelectedGuildId(localStorage.getItem('onne_selected_guild'));
+    setSelectedGuildId(localStorage.getItem('saya_selected_guild'));
   }, []);
 
   const loadOverviewAndCore = useCallback(async (guildId: string, silent = false) => {
@@ -497,7 +497,7 @@ export default function BusinessPage() {
   return (
     <DashboardLayout>
       <Head>
-        <title>Creator Business - ONNE</title>
+        <title>Creator Business - Saya</title>
       </Head>
       <div className="space-y-5">
         <motion.section
@@ -1025,7 +1025,7 @@ export default function BusinessPage() {
             {payoutLocked ? (
               <div className="rounded-3xl border border-indigo-400/30 bg-indigo-500/10 p-5">
                 <p className="text-sm font-bold text-indigo-800 dark:text-indigo-200">Payout ledger is available on Growth and Pro plans.</p>
-                <p className="mt-1 text-xs text-indigo-700 dark:text-indigo-300">Upgrade to manage payout approvals and paid-history in ONNE.</p>
+                <p className="mt-1 text-xs text-indigo-700 dark:text-indigo-300">Upgrade to manage payout approvals and paid-history in Saya.</p>
               </div>
             ) : (
               <>

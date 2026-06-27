@@ -1,4 +1,4 @@
-import { ChannelType, EmbedBuilder, PermissionFlagsBits } from 'discord.js';
+﻿import { ChannelType, EmbedBuilder, PermissionFlagsBits } from 'discord.js';
 import BridgeEvent from '../models/BridgeEvent.js';
 import bridgeService from './BridgeService.js';
 
@@ -68,7 +68,7 @@ class SchedulerService {
               { name: 'Category', value: event.category, inline: true }
             )
             .setColor(0xffcc00)
-            .setFooter({ text: 'ONNE Bridge Network' })],
+            .setFooter({ text: 'Saya Bridge Network' })],
         });
       } catch (err) {
         console.error(`Bridge notify failed for guild ${guildData.guildId}:`, err);
@@ -138,11 +138,11 @@ class SchedulerService {
         name: bridgeChannelName,
         type: ChannelType.GuildText,
         topic: `Bridge channel for ${event.title}. Messages are relayed between participant servers.`,
-        reason: 'ONNE Bridge event',
+        reason: 'Saya Bridge event',
       });
 
       const webhook = await channel.createWebhook({
-        name: 'ONNE Bridge Relay',
+        name: 'Saya Bridge Relay',
         avatar: client.user.displayAvatarURL(),
       });
 

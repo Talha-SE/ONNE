@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
+﻿import { useEffect, useState, useCallback } from 'react';
 import Head from 'next/head';
 import DashboardLayout from '@/components/DashboardLayout';
 import LoadingScreen from '@/components/LoadingScreen';
@@ -147,7 +147,7 @@ export default function Polls() {
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const syncSelectedGuild = () => {
-      setSelectedGuildId(localStorage.getItem('onne_selected_guild'));
+      setSelectedGuildId(localStorage.getItem('saya_selected_guild'));
     };
     syncSelectedGuild();
     window.addEventListener('guildChanged', syncSelectedGuild);
@@ -303,7 +303,7 @@ export default function Polls() {
   return (
     <DashboardLayout>
       <Head>
-        <title>Polls | ONNE Dashboard</title>
+        <title>Polls | Saya Dashboard</title>
       </Head>
 
       <div className="relative max-w-7xl mx-auto">

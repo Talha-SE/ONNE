@@ -175,6 +175,7 @@ class GrowthEngineService {
     let settings = await GuildSettings.findOne({ guildId });
     if (!settings) settings = new GuildSettings({ guildId });
     const growth = ensureGrowthEngineShape(settings);
+    settings.markModified('growthEngine');
     await settings.save();
     return { settings, growth };
   }
@@ -207,6 +208,7 @@ class GrowthEngineService {
       growth.weeklyReportHourUtc = Math.floor(parsed);
     }
 
+    settings.markModified('growthEngine');
     await settings.save();
 
     return {
@@ -414,6 +416,7 @@ class GrowthEngineService {
     }
 
     growth.lastWeeklyReportSentAt = new Date();
+    settings.markModified('growthEngine');
     await settings.save();
 
     return {
@@ -457,6 +460,7 @@ class GrowthEngineService {
       try {
         const growth = ensureGrowthEngineShape(doc);
         if (!this.isDueThisHour(growth, now)) continue;
+        doc.markModified('growthEngine');
         await doc.save();
         await this.sendHealthReportDM(client, doc.guildId, { force: false });
       } catch (error) {

@@ -1,10 +1,10 @@
-import { SlashCommandBuilder } from 'discord.js';
+﻿import { SlashCommandBuilder } from 'discord.js';
 import { GuildSettings } from '../../models/GuildSettings.js';
 import { getGuildSettingsFull, invalidateGuildSettings } from '../../services/cacheService.js';
 
 export const data = new SlashCommandBuilder()
   .setName('setup')
-  .setDescription('Configure ONNE for your server')
+  .setDescription('Configure Saya for your server')
   .setDefaultMemberPermissions(0x8) // Administrator only
   .addSubcommand(subcommand =>
     subcommand
@@ -75,7 +75,7 @@ export async function execute(interaction) {
 
         await interaction.reply({
           embeds: [{
-            title: '✅ Welcome Messages Configured',
+            title: 'âœ… Welcome Messages Configured',
             color: 0x00ff00,
             fields: [
               { name: 'Channel', value: channel.toString(), inline: true },
@@ -99,7 +99,7 @@ export async function execute(interaction) {
 
         await interaction.reply({
           embeds: [{
-            title: '✅ Auto-Role Added',
+            title: 'âœ… Auto-Role Added',
             description: `${role.toString()} will be automatically assigned to new members.`,
             color: 0x00ff00,
           }],
@@ -119,9 +119,9 @@ export async function execute(interaction) {
 
         await interaction.reply({
           embeds: [{
-            title: enabled ? '✅ Toxicity Detection Enabled' : '⚠️ Toxicity Detection Disabled',
+            title: enabled ? 'âœ… Toxicity Detection Enabled' : 'âš ï¸ Toxicity Detection Disabled',
             description: enabled 
-              ? 'ONNE will now detect and remove toxic messages.'
+              ? 'Saya will now detect and remove toxic messages.'
               : 'Toxicity detection has been disabled.',
             color: enabled ? 0x00ff00 : 0xffa500,
             fields: modlog ? [{ name: 'Mod Log Channel', value: modlog.toString() }] : [],
@@ -134,7 +134,7 @@ export async function execute(interaction) {
   } catch (error) {
     console.error('Error in setup command:', error);
     await interaction.reply({
-      content: '❌ An error occurred while updating settings.',
+      content: 'âŒ An error occurred while updating settings.',
       ephemeral: true,
     });
   }

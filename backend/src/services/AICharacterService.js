@@ -1,4 +1,4 @@
-import pg from 'pg';
+﻿import pg from 'pg';
 import Mistral from '@mistralai/mistralai';
 import { config } from '../config/config.js';
 import { EmbedBuilder } from 'discord.js';
@@ -66,7 +66,7 @@ async function ensureTables() {
     CREATE TABLE IF NOT EXISTS ai_character_settings (
       guild_id TEXT PRIMARY KEY,
       enabled BOOLEAN NOT NULL DEFAULT FALSE,
-      character_name TEXT NOT NULL DEFAULT 'ONNE Assistant',
+      character_name TEXT NOT NULL DEFAULT 'Saya Assistant',
       personality TEXT NOT NULL DEFAULT '',
       tone TEXT NOT NULL DEFAULT 'friendly',
       use_case TEXT NOT NULL DEFAULT 'hybrid',
@@ -489,7 +489,7 @@ export const AICharacterService = {
 
       if (!quota.allowed) {
         if (shouldSendAIMessageLimitNotice(guildSettings)) {
-          const frontendUrl = (config.api.frontendUrl || '').split(',')[0]?.trim() || 'https://onne.app';
+          const frontendUrl = (config.api.frontendUrl || '').split(',')[0]?.trim() || 'https://Saya.app';
           const limitText = quota.limit == null ? 'unlimited' : String(quota.limit);
 
           await message.reply({

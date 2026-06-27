@@ -1,12 +1,12 @@
-import { PermissionsBitField } from 'discord.js';
+﻿import { PermissionsBitField } from 'discord.js';
 import { GuildSettings } from '../models/GuildSettings.js';
 
 const BRANDING_CACHE_TTL_MS = 30 * 1000;
 const WEBHOOK_CACHE_TTL_MS = 5 * 60 * 1000;
 const BRANDING_CACHE_MAX_ENTRIES = 250;
 const WEBHOOK_CACHE_MAX_ENTRIES = 250;
-const BRAND_WEBHOOK_NAME = 'ONNE Branding';
-const DEFAULT_ONNE_COLOR = 0x5865f2;
+const BRAND_WEBHOOK_NAME = 'Saya Branding';
+const DEFAULT_Saya_COLOR = 0x5865f2;
 const WEBHOOK_MAX_AVATAR_URL_LENGTH = 2048;
 const WEBHOOK_MAX_USERNAME_LENGTH = 80;
 
@@ -100,14 +100,14 @@ function applyBrandingToEmbed(embed, branding) {
     ? hexToColorInt(out.color)
     : (Number.isFinite(Number(out.color)) ? Number(out.color) : null);
   const colorIsUnset = out.color === undefined || out.color === null;
-  const colorIsDefaultOnne = currentColor === DEFAULT_ONNE_COLOR;
-  if ((colorIsUnset || colorIsDefaultOnne) && branding.accentColor) {
+  const colorIsDefaultSaya = currentColor === DEFAULT_Saya_COLOR;
+  if ((colorIsUnset || colorIsDefaultSaya) && branding.accentColor) {
     const colorInt = hexToColorInt(branding.accentColor);
     if (Number.isFinite(colorInt)) out.color = colorInt;
   }
 
   const footerText = out.footer?.text || '';
-  const isDefaultFooter = /^powered by onne/i.test(String(footerText).trim());
+  const isDefaultFooter = /^powered by Saya/i.test(String(footerText).trim());
   if ((!footerText || isDefaultFooter) && branding.footerText) {
     out.footer = {
       ...(out.footer || {}),
@@ -116,14 +116,14 @@ function applyBrandingToEmbed(embed, branding) {
   }
 
   const authorName = out.author?.name || '';
-  const isDefaultAuthor = /^onne\b/i.test(String(authorName).trim());
+  const isDefaultAuthor = /^Saya\b/i.test(String(authorName).trim());
   if ((!authorName || isDefaultAuthor) && (branding.botDisplayName || branding.botAvatarUrl)) {
     const safeAuthorIcon = isValidHttpUrl(branding.botAvatarUrl)
       ? branding.botAvatarUrl
       : (isValidHttpUrl(out.author?.icon_url) ? out.author.icon_url : undefined);
     out.author = {
       ...(out.author || {}),
-      name: branding.botDisplayName || authorName || 'ONNE',
+      name: branding.botDisplayName || authorName || 'Saya',
       ...(safeAuthorIcon ? { icon_url: safeAuthorIcon } : {}),
     };
   }
@@ -166,7 +166,7 @@ async function getWebhookForChannel(channel) {
   if (!webhook) {
     webhook = await baseChannel.createWebhook({
       name: BRAND_WEBHOOK_NAME,
-      reason: 'ONNE per-guild branding output',
+      reason: 'Saya per-guild branding output',
     }).catch(() => null);
   }
 

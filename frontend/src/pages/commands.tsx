@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import Head from 'next/head';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
@@ -11,7 +11,9 @@ import {
   HelpCircle,
   ChevronRight,
   Copy,
-  Check
+  Check,
+  Trophy,
+  Globe
 } from 'lucide-react';
 import LanguageBanner from '@/components/LanguageBanner';
 import Link from 'next/link';
@@ -31,7 +33,7 @@ const commands = [
   },
   {
     name: 'appeal',
-    description: 'Submit an appeal for a recent moderation action.',
+    description: 'Submit an appeal for a recent moderation action if you believe it was a mistake.',
     usage: '/appeal reason: "I was misunderstood..."',
     category: 'General',
     permission: 'Everyone',
@@ -41,8 +43,19 @@ const commands = [
     borderColor: 'border-emerald-500/20'
   },
   {
+    name: 'rank',
+    description: 'Check your or another user\'s rank card with XP, level, and progress.',
+    usage: '/rank user: @User',
+    category: 'General',
+    permission: 'Everyone',
+    icon: Trophy,
+    color: 'text-yellow-400',
+    bgColor: 'bg-yellow-500/10',
+    borderColor: 'border-yellow-500/20'
+  },
+  {
     name: 'moderation',
-    description: 'Configure per-channel moderation settings (styles, toggles).',
+    description: 'Configure per-channel AI moderation settings powered by Mistral AI. Set styles, toggle safety, and manage channel rules.',
     usage: '/moderation setchannel channel: #general style: balanced',
     category: 'Moderation',
     permission: 'Manage Server',
@@ -51,15 +64,15 @@ const commands = [
     bgColor: 'bg-red-500/10',
     borderColor: 'border-red-500/20',
     subcommands: [
-      { name: 'setchannel', desc: 'Configure channel settings' },
-      { name: 'viewchannel', desc: 'View channel configuration' },
-      { name: 'toggle', desc: 'Enable/disable moderation' },
+      { name: 'setchannel', desc: 'Configure moderation for a specific channel' },
+      { name: 'viewchannel', desc: 'View moderation settings for a channel' },
+      { name: 'toggle', desc: 'Enable or disable moderation for a channel' },
       { name: 'list', desc: 'List all configured channels' }
     ]
   },
   {
     name: 'reviewappeal',
-    description: 'Review and process pending user appeals.',
+    description: 'Review and process pending user appeals. Approve, reject, or mark under review.',
     usage: '/reviewappeal appealid: 12345 decision: Approve',
     category: 'Moderation',
     permission: 'Moderate Members',
@@ -70,7 +83,7 @@ const commands = [
   },
   {
     name: 'role',
-    description: 'Manage user roles quickly and easily.',
+    description: 'Manage user roles quickly. Add or remove roles from any member.',
     usage: '/role add user: @User role: @Role',
     category: 'Management',
     permission: 'Manage Roles',
@@ -84,8 +97,26 @@ const commands = [
     ]
   },
   {
+    name: 'bridge',
+    description: 'Manage Cross-Server Bridge events. Connect servers, create events, and relay messages in real-time.',
+    usage: '/bridge create title: "Collab Event" description: "Let\'s vibe" category: Gaming duration: 60 starts_in: 10 max_participants: 5',
+    category: 'Social',
+    permission: 'Administrator',
+    icon: Globe,
+    color: 'text-cyan-400',
+    bgColor: 'bg-cyan-500/10',
+    borderColor: 'border-cyan-500/20',
+    subcommands: [
+      { name: 'profile', desc: 'View your server\'s bridge profile' },
+      { name: 'opt-in', desc: 'Join the Cross-Server Bridge network' },
+      { name: 'events', desc: 'List upcoming cross-server events' },
+      { name: 'join', desc: 'Join a cross-server event' },
+      { name: 'create', desc: 'Create a new cross-server event' }
+    ]
+  },
+  {
     name: 'setup',
-    description: 'Initialize server features like welcome messages and auto-roles.',
+    description: 'Initialize server features like welcome messages, auto-roles, and AI toxicity detection.',
     usage: '/setup welcome channel: #welcome message: "Hello!"',
     category: 'Admin',
     permission: 'Administrator',
@@ -94,25 +125,25 @@ const commands = [
     bgColor: 'bg-pink-500/10',
     borderColor: 'border-pink-500/20',
     subcommands: [
-      { name: 'welcome', desc: 'Set welcome channel & message' },
-      { name: 'autorole', desc: 'Set auto-assigned roles' },
-      { name: 'toxicity', desc: 'Configure AI safety settings' }
+      { name: 'welcome', desc: 'Set welcome channel and message' },
+      { name: 'autorole', desc: 'Set auto-assigned roles for new members' },
+      { name: 'toxicity', desc: 'Configure AI safety and toxicity settings' }
     ]
   },
   {
     name: 'stats',
-    description: 'View detailed server analytics for the last 30 days.',
+    description: 'View detailed server analytics including message counts, active users, and channel activity for the last 30 days.',
     usage: '/stats',
     category: 'Admin',
     permission: 'Administrator',
     icon: BarChart,
-    color: 'text-cyan-400',
-    bgColor: 'bg-cyan-500/10',
-    borderColor: 'border-cyan-500/20'
+    color: 'text-teal-400',
+    bgColor: 'bg-teal-500/10',
+    borderColor: 'border-teal-500/20'
   }
 ];
 
-const categories = ['All', 'General', 'Moderation', 'Management', 'Admin'];
+const categories = ['All', 'General', 'Moderation', 'Management', 'Social', 'Admin'];
 
 export default function CommandsPage() {
   const [activeCategory, setActiveCategory] = useState('All');
@@ -135,8 +166,8 @@ export default function CommandsPage() {
   return (
     <>
       <Head>
-        <title>Commands | ONNE Bot Reference</title>
-        <meta name="description" content="Complete documentation for ONNE bot commands. Learn how to use moderation, analytics, and setup features." />
+        <title>Commands | Saya Bot Reference</title>
+        <meta name="description" content="Complete documentation for Saya bot commands. Learn how to use moderation, analytics, and setup features." />
       </Head>
 
       <div className="min-h-screen bg-[#04060b] text-white selection:bg-blue-500/30 selection:text-blue-200">
@@ -149,10 +180,10 @@ export default function CommandsPage() {
                <div className="flex items-center justify-between h-20">
                  <Link href="/" className="flex items-center space-x-3 sm:space-x-4 group cursor-pointer">
                    <div className="relative">
-                     <img src="/ONNElogo.png" alt="ONNE" className="relative w-10 h-10 sm:w-12 sm:h-12 md:w-16 md:h-16 object-contain scale-110" />
+                     <img src="/Sayalogo.png" alt="Saya" className="relative w-10 h-10 sm:w-12 sm:h-12 md:w-16 md:h-16 object-contain scale-110" />
                    </div>
                    <span className="notranslate text-xl sm:text-2xl md:text-3xl font-black tracking-tighter bg-gradient-to-r from-blue-300 via-blue-400 to-blue-500 bg-clip-text text-transparent whitespace-nowrap group-hover:opacity-80 transition-opacity duration-300">
-                     ONNE
+                     Saya
                    </span>
                  </Link>
                  
@@ -333,7 +364,7 @@ export default function CommandsPage() {
         {/* Footer - Minimal */}
         <footer className="py-12 border-t border-white/5 text-center">
           <p className="text-gray-600 text-[10px] font-black tracking-[0.2em] uppercase">
-            © 2026 ONNE Bot. All systems operational.
+            Â© 2026 Saya Bot. All systems operational.
           </p>
         </footer>
 

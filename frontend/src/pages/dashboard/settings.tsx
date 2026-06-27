@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+﻿import { useState, useEffect, useCallback } from 'react';
 import Head from 'next/head';
 import DashboardLayout from '@/components/DashboardLayout';
 import SettingsSection from '@/components/SettingsSection';
@@ -39,7 +39,7 @@ export default function Settings() {
   }, []);
 
   useEffect(() => {
-    const savedGuildId = localStorage.getItem('onne_selected_guild');
+    const savedGuildId = localStorage.getItem('saya_selected_guild');
     if (savedGuildId) {
       setSelectedGuildId(savedGuildId);
       loadSettings(savedGuildId);
@@ -93,7 +93,7 @@ export default function Settings() {
   return (
     <>
       <Head>
-        <title>Settings - ONNE</title>
+        <title>Settings - Saya</title>
       </Head>
 
       <DashboardLayout>

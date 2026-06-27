@@ -1,47 +1,47 @@
-import { SlashCommandBuilder } from 'discord.js';
+﻿import { SlashCommandBuilder } from 'discord.js';
 
 export const data = new SlashCommandBuilder()
   .setName('help')
-  .setDescription('Get help with ONNE commands');
+  .setDescription('Get help with Saya commands');
 
 export async function execute(interaction) {
   await interaction.reply({
     embeds: [{
-      title: '🤖 ONNE Help',
+      title: 'ðŸŒ¸ Saya Help',
       description: 'A smart Discord bot with AI-powered moderation and analytics.',
       color: 0x5865f2,
       fields: [
         {
-          name: '⚙️ /setup',
-          value: '**Configure bot features**\n• `/setup welcome` - Set welcome messages\n• `/setup autorole` - Add auto-roles\n• `/setup toxicity` - Configure toxicity detection',
+          name: 'âš™ï¸ /setup',
+          value: '**Configure bot features**\nâ€¢ `/setup welcome` - Set welcome messages\nâ€¢ `/setup autorole` - Add auto-roles\nâ€¢ `/setup toxicity` - Configure toxicity detection',
         },
         {
-          name: '🛡️ /moderation',
-          value: '**AI-powered moderation (Mistral AI)**\n• `/moderation setchannel` - Configure per-channel settings\n• `/moderation viewchannel` - View channel settings\n• `/moderation toggle` - Enable/disable moderation\n• `/moderation list` - List all configured channels',
+          name: 'ðŸ›¡ï¸ /moderation',
+          value: '**AI-powered moderation (Mistral AI)**\nâ€¢ `/moderation setchannel` - Configure per-channel settings\nâ€¢ `/moderation viewchannel` - View channel settings\nâ€¢ `/moderation toggle` - Enable/disable moderation\nâ€¢ `/moderation list` - List all configured channels',
         },
         {
-          name: '📝 /appeal',
+          name: 'ðŸ“ /appeal',
           value: 'Appeal a moderation action if you believe it was incorrect.',
         },
         {
-          name: '👮 /reviewappeal',
+          name: 'ðŸ‘® /reviewappeal',
           value: '**Moderators only** - Review and process user appeals.',
         },
         {
-          name: '📊 /stats',
+          name: 'ðŸ“Š /stats',
           value: 'View detailed server statistics including active users and dead channels.',
         },
         {
-          name: '🌐 Dashboard',
+          name: 'ðŸŒ Dashboard',
           value: 'Visit the web dashboard for advanced management and analytics.',
         },
         {
-          name: '✨ Features',
-          value: '• Welcome messages with auto-roles\n• AI rewrite suggestions (Mistral AI)\n• Per-channel moderation styles\n• Appeals system for users\n• Active user tracking\n• Dead channel detection\n• Modern web dashboard',
+          name: 'âœ¨ Features',
+          value: 'â€¢ Welcome messages with auto-roles\nâ€¢ AI rewrite suggestions (Mistral AI)\nâ€¢ Per-channel moderation styles\nâ€¢ Appeals system for users\nâ€¢ Active user tracking\nâ€¢ Dead channel detection\nâ€¢ Modern web dashboard',
         },
       ],
       footer: {
-        text: 'ONNE | Powered by Mistral AI',
+        text: 'Saya | Powered by Mistral AI',
       },
       timestamp: new Date(),
     }],

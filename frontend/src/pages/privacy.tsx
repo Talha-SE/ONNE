@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+﻿import { useState, useEffect } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
@@ -49,11 +49,11 @@ export default function PrivacyPolicy() {
   return (
     <>
       <Head>
-        <title>Privacy Policy | ONNE</title>
-        <meta name="description" content="ONNE Privacy Policy — Learn how we collect, use, encrypt, store, and protect your data. GDPR, UK, Canada, and CCPA compliant." />
+        <title>Privacy Policy | Saya</title>
+        <meta name="description" content="Saya Privacy Policy Ã¢â‚¬â€ Learn how we collect, use, encrypt, store, and protect your data. GDPR, UK, Canada, and CCPA compliant." />
         <meta name="robots" content="index, follow" />
-        <meta property="og:title" content="Privacy Policy | ONNE" />
-        <meta property="og:description" content="Your privacy matters. Read how ONNE handles, encrypts, and protects your personal data across all regions." />
+        <meta property="og:title" content="Privacy Policy | Saya" />
+        <meta property="og:description" content="Your privacy matters. Read how Saya handles, encrypts, and protects your personal data across all regions." />
       </Head>
 
       <div className="relative min-h-screen bg-[#04060b] text-white selection:bg-blue-500/30 selection:text-blue-200 overflow-x-hidden">
@@ -89,10 +89,10 @@ export default function PrivacyPolicy() {
                 <Link href="/" className="flex items-center space-x-3 group cursor-pointer shrink-0">
                   <div className="relative">
                     <div className="absolute inset-0 bg-gradient-to-br from-blue-500/20 to-indigo-500/20 rounded-full blur-xl" />
-                    <img src="/ONNElogo.png" alt="ONNE" className="relative w-10 h-10 sm:w-12 sm:h-12 md:w-16 md:h-16 object-contain scale-110" />
+                    <img src="/Sayalogo.png" alt="Saya" className="relative w-10 h-10 sm:w-12 sm:h-12 md:w-16 md:h-16 object-contain scale-110" />
                   </div>
                   <span className="notranslate text-xl sm:text-2xl md:text-4xl font-black tracking-tighter bg-gradient-to-r from-white via-white to-blue-400 bg-[length:200%_auto] bg-clip-text text-transparent group-hover:bg-right transition-all duration-700">
-                    ONNE
+                    Saya
                   </span>
                 </Link>
 
@@ -196,13 +196,13 @@ export default function PrivacyPolicy() {
                   </div>
                   <div className="space-y-4 text-sm sm:text-base text-gray-400 leading-relaxed pl-0 sm:pl-16">
                     <p>
-                      At <strong className="text-white">ONNE</strong> (&quot;we,&quot; &quot;our,&quot; or &quot;us&quot;), protecting your privacy is a core part of our mission. This Privacy Policy explains how we collect, use, store, encrypt, share, and delete your personal information when you use our website, Discord bot, dashboard, and related services (collectively, the &quot;Service&quot;).
+                      At <strong className="text-white">Saya</strong> (&quot;we,&quot; &quot;our,&quot; or &quot;us&quot;), protecting your privacy is a core part of our mission. This Privacy Policy explains how we collect, use, store, encrypt, share, and delete your personal information when you use our website, Discord bot, dashboard, and related services (collectively, the &quot;Service&quot;).
                     </p>
                     <p>
                       This policy covers our practices under the <strong className="text-white">General Data Protection Regulation (GDPR)</strong> (EU), the <strong className="text-white">UK Data Protection Act 2018 / UK GDPR</strong>, <strong className="text-white">PIPEDA</strong> (Canada), the <strong className="text-white">California Consumer Privacy Act (CCPA/CPRA)</strong>, and other applicable privacy laws worldwide.
                     </p>
                     <p>
-                      By using ONNE, you acknowledge the practices described in this policy. If you do not agree, please discontinue use of the Service immediately.
+                      By using Saya, you acknowledge the practices described in this policy. If you do not agree, please discontinue use of the Service immediately.
                     </p>
                     <div className="bg-blue-500/5 border border-blue-500/10 rounded-xl p-4 mt-4">
                       <p className="text-xs sm:text-sm text-blue-300/80 flex items-start gap-2">
@@ -292,7 +292,7 @@ export default function PrivacyPolicy() {
                           <span className="text-blue-400 font-black text-sm">1</span>
                         </div>
                         <div>
-                          <strong className="text-white">Contractual Necessity (Art. 6(1)(b))</strong> — To provide the Service you requested, including bot functionality and dashboard access.
+                          <strong className="text-white">Contractual Necessity (Art. 6(1)(b))</strong> Ã¢â‚¬â€ To provide the Service you requested, including bot functionality and dashboard access.
                         </div>
                       </li>
                       <li className="flex items-start gap-3 bg-white/[0.02] border border-white/[0.04] rounded-xl p-4">
@@ -300,7 +300,7 @@ export default function PrivacyPolicy() {
                           <span className="text-green-400 font-black text-sm">2</span>
                         </div>
                         <div>
-                          <strong className="text-white">Consent (Art. 6(1)(a))</strong> — For optional features like email notifications, you can withdraw consent at any time.
+                          <strong className="text-white">Consent (Art. 6(1)(a))</strong> Ã¢â‚¬â€ For optional features like email notifications, you can withdraw consent at any time.
                         </div>
                       </li>
                       <li className="flex items-start gap-3 bg-white/[0.02] border border-white/[0.04] rounded-xl p-4">
@@ -308,7 +308,7 @@ export default function PrivacyPolicy() {
                           <span className="text-purple-400 font-black text-sm">3</span>
                         </div>
                         <div>
-                          <strong className="text-white">Legitimate Interests (Art. 6(1)(f))</strong> — For service improvement, security, fraud prevention, and analytics — where our interests do not override your rights.
+                          <strong className="text-white">Legitimate Interests (Art. 6(1)(f))</strong> Ã¢â‚¬â€ For service improvement, security, fraud prevention, and analytics Ã¢â‚¬â€ where our interests do not override your rights.
                         </div>
                       </li>
                       <li className="flex items-start gap-3 bg-white/[0.02] border border-white/[0.04] rounded-xl p-4">
@@ -316,7 +316,7 @@ export default function PrivacyPolicy() {
                           <span className="text-amber-400 font-black text-sm">4</span>
                         </div>
                         <div>
-                          <strong className="text-white">Legal Obligation (Art. 6(1)(c))</strong> — Where required by applicable law, such as tax records for payment transactions.
+                          <strong className="text-white">Legal Obligation (Art. 6(1)(c))</strong> Ã¢â‚¬â€ Where required by applicable law, such as tax records for payment transactions.
                         </div>
                       </li>
                     </ul>
@@ -432,7 +432,7 @@ export default function PrivacyPolicy() {
                       </div>
                       <div className="bg-white/[0.02] border border-white/[0.04] rounded-xl p-4">
                         <h3 className="font-bold text-white mb-1">Backup Data <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-green-500/10 border border-green-500/20 rounded-full text-[10px] font-black text-green-400 uppercase tracking-wider ml-2">User Controlled</span></h3>
-                        <p className="text-sm text-gray-500">Server backups are stored until you <strong className="text-white">manually delete them</strong> from the Backups dashboard page. You have full control — delete individual backups or all backups at any time. Deletion is immediate and irreversible.</p>
+                        <p className="text-sm text-gray-500">Server backups are stored until you <strong className="text-white">manually delete them</strong> from the Backups dashboard page. You have full control Ã¢â‚¬â€ delete individual backups or all backups at any time. Deletion is immediate and irreversible.</p>
                       </div>
                       <div className="bg-white/[0.02] border border-white/[0.04] rounded-xl p-4">
                         <h3 className="font-bold text-white mb-1">Vote & Transaction Records</h3>
@@ -451,7 +451,7 @@ export default function PrivacyPolicy() {
                       <ul className="space-y-2 text-sm">
                         <li className="flex items-start gap-2">
                           <ChevronRight className="w-3 h-3 text-blue-400 shrink-0 mt-1" />
-                          <span><strong className="text-white">Server backups:</strong> Go to Dashboard → Backups → Delete individual or all backups.</span>
+                          <span><strong className="text-white">Server backups:</strong> Go to Dashboard Ã¢â€ â€™ Backups Ã¢â€ â€™ Delete individual or all backups.</span>
                         </li>
                         <li className="flex items-start gap-2">
                           <ChevronRight className="w-3 h-3 text-blue-400 shrink-0 mt-1" />
@@ -574,11 +574,11 @@ export default function PrivacyPolicy() {
                     <ul className="space-y-2">
                       <li className="flex items-start gap-3 bg-white/[0.02] border border-white/[0.04] rounded-xl p-3.5">
                         <CheckCircle className="w-4 h-4 text-blue-400 shrink-0 mt-0.5" />
-                        <div><strong className="text-white">Standard Contractual Clauses (SCCs)</strong> — EU-approved model contracts that ensure adequate data protection.</div>
+                        <div><strong className="text-white">Standard Contractual Clauses (SCCs)</strong> Ã¢â‚¬â€ EU-approved model contracts that ensure adequate data protection.</div>
                       </li>
                       <li className="flex items-start gap-3 bg-white/[0.02] border border-white/[0.04] rounded-xl p-3.5">
                         <CheckCircle className="w-4 h-4 text-blue-400 shrink-0 mt-0.5" />
-                        <div><strong className="text-white">Data Processing Agreements (DPAs)</strong> — Signed with all sub-processors (MongoDB, Supabase, Stripe, etc.).</div>
+                        <div><strong className="text-white">Data Processing Agreements (DPAs)</strong> Ã¢â‚¬â€ Signed with all sub-processors (MongoDB, Supabase, Stripe, etc.).</div>
                       </li>
                     </ul>
                     <div className="bg-indigo-500/5 border border-indigo-500/10 rounded-xl p-4">
@@ -611,7 +611,7 @@ export default function PrivacyPolicy() {
                     <div className="bg-pink-500/5 border border-pink-500/10 rounded-xl p-4">
                       <p className="text-sm text-pink-300/80 flex items-start gap-2">
                         <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-                        <span><strong className="text-white">COPPA Compliance:</strong> ONNE complies with the Children&apos;s Online Privacy Protection Act (COPPA) in the United States. We do not knowingly collect information from children under 13.</span>
+                        <span><strong className="text-white">COPPA Compliance:</strong> Saya complies with the Children&apos;s Online Privacy Protection Act (COPPA) in the United States. We do not knowingly collect information from children under 13.</span>
                       </p>
                     </div>
                   </div>
@@ -633,15 +633,15 @@ export default function PrivacyPolicy() {
                     <ul className="space-y-2">
                       <li className="flex items-start gap-3 bg-white/[0.02] border border-white/[0.04] rounded-xl p-3.5">
                         <CheckCircle className="w-4 h-4 text-green-400 shrink-0 mt-0.5" />
-                        <div><strong className="text-white">Authentication Tokens</strong> — JWT tokens stored in localStorage to keep you logged in. No third-party tracking cookies.</div>
+                        <div><strong className="text-white">Authentication Tokens</strong> Ã¢â‚¬â€ JWT tokens stored in localStorage to keep you logged in. No third-party tracking cookies.</div>
                       </li>
                       <li className="flex items-start gap-3 bg-white/[0.02] border border-white/[0.04] rounded-xl p-3.5">
                         <CheckCircle className="w-4 h-4 text-green-400 shrink-0 mt-0.5" />
-                        <div><strong className="text-white">Theme Preference</strong> — localStorage item to remember your dark/light mode preference.</div>
+                        <div><strong className="text-white">Theme Preference</strong> Ã¢â‚¬â€ localStorage item to remember your dark/light mode preference.</div>
                       </li>
                       <li className="flex items-start gap-3 bg-white/[0.02] border border-white/[0.04] rounded-xl p-3.5">
                         <CheckCircle className="w-4 h-4 text-green-400 shrink-0 mt-0.5" />
-                        <div><strong className="text-white">No third-party analytics cookies</strong> — We do not use Google Analytics, Facebook pixels, or any ad tracking.</div>
+                        <div><strong className="text-white">No third-party analytics cookies</strong> Ã¢â‚¬â€ We do not use Google Analytics, Facebook pixels, or any ad tracking.</div>
                       </li>
                     </ul>
                     <p className="text-sm text-gray-500 mt-4">
@@ -668,7 +668,7 @@ export default function PrivacyPolicy() {
                     </p>
                     <p>
                       The &quot;Effective Date&quot; at the top of this page indicates when the policy was last revised. 
-                      Your continued use of ONNE after changes constitutes acceptance of the updated policy.
+                      Your continued use of Saya after changes constitutes acceptance of the updated policy.
                     </p>
                   </div>
                 </section>
@@ -730,8 +730,8 @@ export default function PrivacyPolicy() {
         <footer className="border-t border-white/5 py-8 sm:py-12 bg-[#020305] relative z-10">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-12 flex flex-col sm:flex-row justify-between items-center gap-4">
             <div className="flex items-center space-x-3">
-              <img src="/ONNElogo.png" alt="ONNE" className="w-10 h-10 sm:w-12 sm:h-12 object-contain opacity-50 scale-110" />
-              <span className="text-gray-500 font-bold tracking-widest text-xs sm:text-sm">&copy; {new Date().getFullYear()} ONNE</span>
+              <img src="/Sayalogo.png" alt="Saya" className="w-10 h-10 sm:w-12 sm:h-12 object-contain opacity-50 scale-110" />
+              <span className="text-gray-500 font-bold tracking-widest text-xs sm:text-sm">&copy; {new Date().getFullYear()} Saya</span>
             </div>
             <div className="flex flex-wrap justify-center gap-4 sm:gap-8 text-xs sm:text-sm font-medium text-gray-500">
               <Link href="/privacy" className="hover:text-blue-400 transition-colors">Privacy Policy</Link>

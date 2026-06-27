@@ -1,4 +1,4 @@
-import BridgeProfile from '../models/BridgeProfile.js';
+﻿import BridgeProfile from '../models/BridgeProfile.js';
 import BridgeEvent from '../models/BridgeEvent.js';
 import { getClient } from '../bot/index.js';
 import {
@@ -262,7 +262,7 @@ class BridgeService {
 
     const guild = client.guilds.cache.get(guildId) || await client.guilds.fetch(guildId).catch(() => null);
     if (!guild) {
-      throw new BridgeServiceError('Bot is not in this server. Invite ONNE to both servers before bridging.', 400, 'BOT_NOT_IN_GUILD');
+      throw new BridgeServiceError('Bot is not in this server. Invite Saya to both servers before bridging.', 400, 'BOT_NOT_IN_GUILD');
     }
 
     return guild;

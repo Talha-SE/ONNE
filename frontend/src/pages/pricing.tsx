@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+﻿import { useMemo, useState } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
 import { CheckCircle2, ArrowRight, Sparkles, Search, X, Check, Loader2 } from 'lucide-react';
@@ -39,7 +39,7 @@ export default function PricingPage() {
   };
 
   const handleBuyClick = async (planId: string) => {
-    const token = localStorage.getItem('onne_token');
+    const token = localStorage.getItem('saya_token');
     if (!token) {
       toast.error('Please login with Discord first');
       openLogin();
@@ -113,7 +113,7 @@ export default function PricingPage() {
   return (
     <>
       <Head>
-        <title>Pricing | ONNE</title>
+        <title>Pricing | Saya</title>
       </Head>
 
       <div className="min-h-screen bg-[#04060b] text-white">
@@ -122,8 +122,8 @@ export default function PricingPage() {
           <nav className="w-full border-b border-white/5 bg-[#04060b]/70 backdrop-blur-2xl">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-12 h-20 flex items-center justify-between">
               <Link href="/" className="flex items-center gap-3">
-                <img src="/ONNElogo.png" alt="ONNE" className="w-10 h-10 object-contain" />
-                <span className="notranslate text-xl font-black bg-gradient-to-r from-blue-300 via-blue-400 to-blue-500 bg-clip-text text-transparent">ONNE</span>
+                <img src="/Sayalogo.png" alt="Saya" className="w-10 h-10 object-contain" />
+                <span className="notranslate text-xl font-black bg-gradient-to-r from-blue-300 via-blue-400 to-blue-500 bg-clip-text text-transparent">Saya</span>
               </Link>
               <div className="hidden md:flex items-center gap-8 text-xs font-bold uppercase tracking-widest text-gray-400">
                 <Link href="/commands" className="hover:text-blue-400 transition-colors">Commands</Link>

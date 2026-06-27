@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+﻿import { useState, useEffect, useCallback } from 'react';
 import Head from 'next/head';
 import DashboardLayout from '@/components/DashboardLayout';
 import InfoPopover from '@/components/InfoPopover';
@@ -41,7 +41,7 @@ export default function Maintenance() {
   }, []);
 
   useEffect(() => {
-    const savedGuildId = localStorage.getItem('onne_selected_guild');
+    const savedGuildId = localStorage.getItem('saya_selected_guild');
     if (savedGuildId) {
       setSelectedGuildId(savedGuildId);
       loadData(savedGuildId);
@@ -119,7 +119,7 @@ export default function Maintenance() {
   return (
     <DashboardLayout>
       <Head>
-        <title>Server Maintenance - ONNE</title>
+        <title>Server Maintenance - Saya</title>
       </Head>
 
       <div className="max-w-7xl mx-auto space-y-8">

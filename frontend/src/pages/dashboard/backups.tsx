@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+﻿import { useState, useEffect } from 'react';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
 import DashboardLayout from '../../components/DashboardLayout';
@@ -78,7 +78,7 @@ export default function BackupsPage() {
       if (router.query.guildId) {
         setGuildId(router.query.guildId as string);
       } else {
-        const saved = localStorage.getItem('onne_selected_guild');
+        const saved = localStorage.getItem('saya_selected_guild');
         if (saved) setGuildId(saved);
       }
   }, [router.query.guildId]);
@@ -218,7 +218,7 @@ export default function BackupsPage() {
   return (
     <DashboardLayout>
       <Head>
-        <title>Backups & Restore | ONNE</title>
+        <title>Backups & Restore | Saya</title>
       </Head>
 
       <div className="max-w-6xl mx-auto px-4 lg:px-8 py-8">
@@ -356,7 +356,7 @@ export default function BackupsPage() {
                         className="w-full py-2.5 flex items-center justify-center gap-2 bg-gray-900 dark:bg-white text-white dark:text-black rounded-xl font-bold hover:opacity-90 transition-opacity disabled:opacity-50"
                       >
                         {restoring ? (
-                          <span className="animate-spin">⌛</span>
+                          <span className="animate-spin">Ã¢Å’â€º</span>
                         ) : (
                           <RotateCcw className="w-4 h-4" />
                         )}
@@ -470,7 +470,7 @@ export default function BackupsPage() {
                           disabled={savingSchedule}
                           className="px-8 py-3 bg-blue-600 text-white font-bold rounded-xl shadow-lg hover:bg-blue-700 transition-all flex items-center gap-2"
                       >
-                          {savingSchedule ? <span className="animate-spin">⌛</span> : <Save className="w-5 h-5" />}
+                          {savingSchedule ? <span className="animate-spin">Ã¢Å’â€º</span> : <Save className="w-5 h-5" />}
                           Save Automation Settings
                       </button>
                   </div>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+﻿import { useCallback, useEffect, useMemo, useState } from 'react';
 import Head from 'next/head';
 import {
   Clock3,
@@ -125,7 +125,7 @@ export default function VotingDashboardPage() {
 
   const syncGuild = useCallback(() => {
     if (typeof window === 'undefined') return;
-    setSelectedGuildId(localStorage.getItem('onne_selected_guild'));
+    setSelectedGuildId(localStorage.getItem('saya_selected_guild'));
   }, []);
 
   const loadData = useCallback(async (silent = false) => {
@@ -279,7 +279,7 @@ export default function VotingDashboardPage() {
   return (
     <DashboardLayout>
       <Head>
-        <title>Vote Rewards - ONNE</title>
+        <title>Vote Rewards - Saya</title>
       </Head>
 
       <div className="space-y-6">
@@ -334,7 +334,7 @@ export default function VotingDashboardPage() {
             </div>
             <p className="mt-2 text-sm font-bold text-gray-900 dark:text-white">
               {data?.voteBoost?.active
-                ? `Active · ${data.voteBoost.remainingHours}h left`
+                ? `Active Ã‚Â· ${data.voteBoost.remainingHours}h left`
                 : 'Inactive'}
             </p>
             <p className="mt-1 text-xs text-gray-500">
@@ -451,7 +451,7 @@ export default function VotingDashboardPage() {
                 ))}
               </div>
               <div className="mt-4 inline-flex rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-bold">
-                {data?.fixedCardCopy?.ctaLabel || 'Vote ONNE on Top.gg'}
+                {data?.fixedCardCopy?.ctaLabel || 'Vote Saya on Top.gg'}
               </div>
               <p className="mt-3 text-[11px] text-slate-300">{data?.fixedCardCopy?.footer}</p>
             </div>

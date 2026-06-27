@@ -1,14 +1,14 @@
-# Onne Dashboard
+﻿# Saya Dashboard
 
-Modern web dashboard for Onne Discord bot.
+Modern web dashboard for Saya Discord bot.
 
 ## Features
 
-- 📊 Real-time server analytics
-- ⚙️ Bot configuration interface
-- 📈 Interactive charts and statistics
-- 🎨 Modern, responsive design
-- 🌓 Light/dark mode support
+- ðŸ“Š Real-time server analytics
+- âš™ï¸ Bot configuration interface
+- ðŸ“ˆ Interactive charts and statistics
+- ðŸŽ¨ Modern, responsive design
+- ðŸŒ“ Light/dark mode support
 
 ## Setup
 

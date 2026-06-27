@@ -1,4 +1,4 @@
-import express from 'express';
+﻿import express from 'express';
 import { PermissionFlagsBits } from 'discord.js';
 import bridgeService, { BridgeServiceError } from '../../services/BridgeService.js';
 import SchedulerService from '../../services/SchedulerService.js';
@@ -30,7 +30,7 @@ async function ensureGuildManagerAccess(req, guildId) {
   const guild = client.guilds.cache.get(normalizedGuildId)
     || await client.guilds.fetch(normalizedGuildId).catch(() => null);
   if (!guild) {
-    throw new BridgeServiceError('Bot is not in this server. Invite ONNE first.', 400, 'BOT_NOT_IN_GUILD');
+    throw new BridgeServiceError('Bot is not in this server. Invite Saya first.', 400, 'BOT_NOT_IN_GUILD');
   }
 
   const member = await guild.members.fetch(req.user.id).catch(() => null);

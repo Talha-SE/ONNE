@@ -1,7 +1,7 @@
-{
-  "name": "onne-backend",
+﻿{
+  "name": "Saya-backend",
   "version": "1.0.0",
-  "description": "Onne Discord Bot Backend",
+  "description": "Saya Discord Bot Backend",
   "main": "src/index.js",
   "type": "module",
   "scripts": {

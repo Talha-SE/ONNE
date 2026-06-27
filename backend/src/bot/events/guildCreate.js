@@ -1,4 +1,4 @@
-import { ChannelType, PermissionFlagsBits, ActionRowBuilder, ButtonBuilder, ButtonStyle, ComponentType } from 'discord.js';
+﻿import { ChannelType, PermissionFlagsBits, ActionRowBuilder, ButtonBuilder, ButtonStyle, ComponentType } from 'discord.js';
 import { config } from '../../config/config.js';
 
 export const name = 'guildCreate';
@@ -6,108 +6,108 @@ export const once = false;
 
 const translations = {
   en: {
-    flag: '🇺🇸',
+    flag: 'ðŸ‡ºðŸ‡¸',
     label: 'English',
     title: 'Thanks For Inviting {botName}!',
-    desc: 'Nearly every setting can be configured per-server with absolutely zero paywalls!\n\n**⚙️ Web Dashboard**\nFull control over your server settings via our [dashboard]({dashboardUrl}).\n\n**🛡️ AI Moderation & Security**\nAdvanced auto-mod, anti-raid, toxicity detection, and logging.\n\n**� Leveling & Social**\nXP system, rank cards, leaderboards, and reputation tracking.\n\n**🎫 Support Tickets**\nCustomizable ticket panels, transcripts, and support team management.\n\n**👋 Welcome & Birthdays**\nCustomizable welcome cards, auto-roles, and birthday celebrations.\n\n**📊 Engagement Tools**\nPolls, giveaways, suggestions, and activity analytics.\n\n**🌍 Utilities & Translation**\nReal-time message translation, server backups, and more.\n\n**❓ Need Help?**\nJoin our [Support Server]({supportUrl}) or use `/help`.',
-    footer: 'ServerIQ • Powering Modern Communities',
+    desc: 'Nearly every setting can be configured per-server with absolutely zero paywalls!\n\n**âš™ï¸ Web Dashboard**\nFull control over your server settings via our [dashboard]({dashboardUrl}).\n\n**ðŸ›¡ï¸ AI Moderation & Security**\nAdvanced auto-mod, anti-raid, toxicity detection, and logging.\n\n**ï¿½ Leveling & Social**\nXP system, rank cards, leaderboards, and reputation tracking.\n\n**ðŸŽ« Support Tickets**\nCustomizable ticket panels, transcripts, and support team management.\n\n**ðŸ‘‹ Welcome & Birthdays**\nCustomizable welcome cards, auto-roles, and birthday celebrations.\n\n**ðŸ“Š Engagement Tools**\nPolls, giveaways, suggestions, and activity analytics.\n\n**ðŸŒ Utilities & Translation**\nReal-time message translation, server backups, and more.\n\n**â“ Need Help?**\nJoin our [Support Server]({supportUrl}) or use `/help`.',
+    footer: 'ServerIQ â€¢ Powering Modern Communities',
     dashboard: 'Dashboard',
     support: 'Support Server'
   },
   es: {
-    flag: '🇪🇸',
-    label: 'Español',
-    title: '¡Gracias por invitar a {botName}!',
-    desc: '¡Casi todas las configuraciones se pueden ajustar por servidor sin ningún muro de pago!\n\n**⚙️ Panel Web**\nControl total sobre la configuración de tu servidor a través de nuestro [panel]({dashboardUrl}).\n\n**🛡️ Moderación IA y Seguridad**\nAuto-mod avanzado, anti-raid, detección de toxicidad y registros.\n\n**📈 Niveles y Social**\nSistema de XP, tarjetas de rango, tablas de clasificación y reputación.\n\n**🎫 Tickets de Soporte**\nPaneles de tickets personalizables, transcripciones y gestión de equipos.\n\n**👋 Bienvenida y Cumpleaños**\nTarjetas de bienvenida, auto-roles y celebraciones de cumpleaños.\n\n**📊 Herramientas de Participación**\nEncuestas, sorteos, sugerencias y análisis de actividad.\n\n**🌍 Utilidades y Traducción**\nTraducción en tiempo real, copias de seguridad del servidor y más.\n\n**❓ ¿Necesitas ayuda?**\nÚnete a nuestro [Servidor de Soporte]({supportUrl}) o usa `/help`.',
-    footer: 'ServerIQ • Impulsando Comunidades Modernas',
+    flag: 'ðŸ‡ªðŸ‡¸',
+    label: 'EspaÃ±ol',
+    title: 'Â¡Gracias por invitar a {botName}!',
+    desc: 'Â¡Casi todas las configuraciones se pueden ajustar por servidor sin ningÃºn muro de pago!\n\n**âš™ï¸ Panel Web**\nControl total sobre la configuraciÃ³n de tu servidor a travÃ©s de nuestro [panel]({dashboardUrl}).\n\n**ðŸ›¡ï¸ ModeraciÃ³n IA y Seguridad**\nAuto-mod avanzado, anti-raid, detecciÃ³n de toxicidad y registros.\n\n**ðŸ“ˆ Niveles y Social**\nSistema de XP, tarjetas de rango, tablas de clasificaciÃ³n y reputaciÃ³n.\n\n**ðŸŽ« Tickets de Soporte**\nPaneles de tickets personalizables, transcripciones y gestiÃ³n de equipos.\n\n**ðŸ‘‹ Bienvenida y CumpleaÃ±os**\nTarjetas de bienvenida, auto-roles y celebraciones de cumpleaÃ±os.\n\n**ðŸ“Š Herramientas de ParticipaciÃ³n**\nEncuestas, sorteos, sugerencias y anÃ¡lisis de actividad.\n\n**ðŸŒ Utilidades y TraducciÃ³n**\nTraducciÃ³n en tiempo real, copias de seguridad del servidor y mÃ¡s.\n\n**â“ Â¿Necesitas ayuda?**\nÃšnete a nuestro [Servidor de Soporte]({supportUrl}) o usa `/help`.',
+    footer: 'ServerIQ â€¢ Impulsando Comunidades Modernas',
     dashboard: 'Panel de Control',
     support: 'Servidor de Soporte'
   },
   fr: {
-    flag: '🇫🇷',
-    label: 'Français',
-    title: 'Merci d\'avoir invité {botName} !',
-    desc: 'Presque tous les paramètres peuvent être configurés par serveur sans aucun paywall !\n\n**⚙️ Tableau de bord Web**\nContrôle total via notre [tableau de bord]({dashboardUrl}).\n\n**🛡️ Modération IA & Sécurité**\nAuto-mod avancé, anti-raid, détection de toxicidad et journaux.\n\n**� Niveaux & Social**\nSystème d\'XP, cartes de rang, classements et réputation.\n\n**🎫 Tickets de Support**\nPanneaux de tickets personnalisables, transcriptions et gestion d\'équipe.\n\n**👋 Bienvenue & Anniversaires**\nCartes de bienvenue, rôles automatiques et anniversaires.\n\n**📊 Outils d\'Engagement**\nSondages, concours, suggestions et analyses d\'activité.\n\n**🌍 Utilitaires & Traduction**\nTraduction en temps réel, sauvegardes de serveur et plus.\n\n**❓ Besoin d\'aide ?**\nRejoignez notre [Serveur de Support]({supportUrl}) ou utilisez `/help`.',
-    footer: 'ServerIQ • Propulser les Communautés Modernes',
+    flag: 'ðŸ‡«ðŸ‡·',
+    label: 'FranÃ§ais',
+    title: 'Merci d\'avoir invitÃ© {botName} !',
+    desc: 'Presque tous les paramÃ¨tres peuvent Ãªtre configurÃ©s par serveur sans aucun paywall !\n\n**âš™ï¸ Tableau de bord Web**\nContrÃ´le total via notre [tableau de bord]({dashboardUrl}).\n\n**ðŸ›¡ï¸ ModÃ©ration IA & SÃ©curitÃ©**\nAuto-mod avancÃ©, anti-raid, dÃ©tection de toxicidad et journaux.\n\n**ï¿½ Niveaux & Social**\nSystÃ¨me d\'XP, cartes de rang, classements et rÃ©putation.\n\n**ðŸŽ« Tickets de Support**\nPanneaux de tickets personnalisables, transcriptions et gestion d\'Ã©quipe.\n\n**ðŸ‘‹ Bienvenue & Anniversaires**\nCartes de bienvenue, rÃ´les automatiques et anniversaires.\n\n**ðŸ“Š Outils d\'Engagement**\nSondages, concours, suggestions et analyses d\'activitÃ©.\n\n**ðŸŒ Utilitaires & Traduction**\nTraduction en temps rÃ©el, sauvegardes de serveur et plus.\n\n**â“ Besoin d\'aide ?**\nRejoignez notre [Serveur de Support]({supportUrl}) ou utilisez `/help`.',
+    footer: 'ServerIQ â€¢ Propulser les CommunautÃ©s Modernes',
     dashboard: 'Tableau de Bord',
     support: 'Serveur de Support'
   },
   de: {
-    flag: '🇩🇪',
+    flag: 'ðŸ‡©ðŸ‡ª',
     label: 'Deutsch',
     title: 'Danke, dass du {botName} eingeladen hast!',
-    desc: 'Fast jede Einstellung kann pro Server konfiguriert werden – absolut ohne Paywalls!\n\n**⚙️ Web-Dashboard**\nVolle Kontrolle über dein [Dashboard]({dashboardUrl}).\n\n**🛡️ KI-Moderation & Sicherheit**\nErweiterter Auto-Mod, Anti-Raid, Toxizitätserkennung und Logs.\n\n**� Leveling & Soziales**\nXP-System, Ranglisten und Reputationsverfolgung.\n\n**🎫 Support-Tickets**\nAnpassbare Ticket-Panels, Transkripte und Team-Management.\n\n**👋 Willkommen & Geburtstage**\nWillkommenskarten, Auto-Rollen und Geburtstagsfeiern.\n\n**📊 Engagement-Tools**\nUmfragen, Gewinnspiele, Vorschläge und Aktivitätsanalysen.\n\n**🌍 Dienstprogramme & Übersetzung**\nEchtzeit-Übersetzung, Server-Backups und mehr.\n\n**❓ Brauchst du Hilfe?**\nTritt unserem [Support-Server]({supportUrl}) bei oder nutze `/help`.',
-    footer: 'ServerIQ • Moderne Communities stärken',
+    desc: 'Fast jede Einstellung kann pro Server konfiguriert werden â€“ absolut ohne Paywalls!\n\n**âš™ï¸ Web-Dashboard**\nVolle Kontrolle Ã¼ber dein [Dashboard]({dashboardUrl}).\n\n**ðŸ›¡ï¸ KI-Moderation & Sicherheit**\nErweiterter Auto-Mod, Anti-Raid, ToxizitÃ¤tserkennung und Logs.\n\n**ï¿½ Leveling & Soziales**\nXP-System, Ranglisten und Reputationsverfolgung.\n\n**ðŸŽ« Support-Tickets**\nAnpassbare Ticket-Panels, Transkripte und Team-Management.\n\n**ðŸ‘‹ Willkommen & Geburtstage**\nWillkommenskarten, Auto-Rollen und Geburtstagsfeiern.\n\n**ðŸ“Š Engagement-Tools**\nUmfragen, Gewinnspiele, VorschlÃ¤ge und AktivitÃ¤tsanalysen.\n\n**ðŸŒ Dienstprogramme & Ãœbersetzung**\nEchtzeit-Ãœbersetzung, Server-Backups und mehr.\n\n**â“ Brauchst du Hilfe?**\nTritt unserem [Support-Server]({supportUrl}) bei oder nutze `/help`.',
+    footer: 'ServerIQ â€¢ Moderne Communities stÃ¤rken',
     dashboard: 'Dashboard',
     support: 'Support-Server'
   },
   it: {
-    flag: '🇮🇹',
+    flag: 'ðŸ‡®ðŸ‡¹',
     label: 'Italiano',
     title: 'Grazie per aver invitato {botName}!',
-    desc: 'Quasi ogni impostazione può essere configurata per server senza alcun paywall!\n\n**⚙️ Dashboard Web**\nControllo completo tramite la nostra [dashboard]({dashboardUrl}).\n\n**🛡️ Moderazione IA & Sicurezza**\nAuto-mod avanzato, anti-raid, rilevamento tossicità e log.\n\n**� Livelli & Social**\nSistema XP, carte rango, classifiche e reputazione.\n\n**🎫 Ticket di Supporto**\nPannelli ticket personalizzabili, trascrizioni e gestione team.\n\n**👋 Benvenuto & Compleanni**\nCartoline di benvenuto, ruoli automatici e compleanni.\n\n**📊 Strumenti di Coinvolgimento**\nSondaggi, giveaway, suggerimenti e analisi attività.\n\n**🌍 Utilità & Traduzione**\nTraduzione in tempo reale, backup del server e altro.\n\n**❓ Serve aiuto?**\nUnisciti al nostro [Server di Supporto]({supportUrl}) o usa `/help`.',
-    footer: 'ServerIQ • Potenziare le Comunità Moderne',
+    desc: 'Quasi ogni impostazione puÃ² essere configurata per server senza alcun paywall!\n\n**âš™ï¸ Dashboard Web**\nControllo completo tramite la nostra [dashboard]({dashboardUrl}).\n\n**ðŸ›¡ï¸ Moderazione IA & Sicurezza**\nAuto-mod avanzato, anti-raid, rilevamento tossicitÃ  e log.\n\n**ï¿½ Livelli & Social**\nSistema XP, carte rango, classifiche e reputazione.\n\n**ðŸŽ« Ticket di Supporto**\nPannelli ticket personalizzabili, trascrizioni e gestione team.\n\n**ðŸ‘‹ Benvenuto & Compleanni**\nCartoline di benvenuto, ruoli automatici e compleanni.\n\n**ðŸ“Š Strumenti di Coinvolgimento**\nSondaggi, giveaway, suggerimenti e analisi attivitÃ .\n\n**ðŸŒ UtilitÃ  & Traduzione**\nTraduzione in tempo reale, backup del server e altro.\n\n**â“ Serve aiuto?**\nUnisciti al nostro [Server di Supporto]({supportUrl}) o usa `/help`.',
+    footer: 'ServerIQ â€¢ Potenziare le ComunitÃ  Moderne',
     dashboard: 'Dashboard',
     support: 'Server di Supporto'
   },
   pt: {
-    flag: '🇧🇷',
-    label: 'Português',
+    flag: 'ðŸ‡§ðŸ‡·',
+    label: 'PortuguÃªs',
     title: 'Obrigado por convidar o {botName}!',
-    desc: 'Quase todas as configurações podem ser ajustadas por servidor sem nenhum paywall!\n\n**⚙️ Painel Web**\nControle total através do nosso [painel]({dashboardUrl}).\n\n**🛡️ Moderação IA & Segurança**\nAuto-mod avançado, anti-raid, detecção de toxicidade e logs.\n\n**� Níveis & Social**\nSistema de XP, cartões de rank, placares e reputação.\n\n**🎫 Tickets de Suporte**\nPainéis de tickets personalizáveis, transcrições e gestão de equipe.\n\n**👋 Boas-vindas & Aniversários**\nCartões de boas-vindas, auto-cargos e aniversários.\n\n**📊 Ferramentas de Engajamento**\nEnquetes, sorteios, sugestões e análise de atividade.\n\n**🌍 Utilitários & Tradução**\nTradução em tempo real, backups de servidor e mais.\n\n**❓ Precisa de ajuda?**\nEntre em nosso [Servidor de Suporte]({supportUrl}) ou use `/help`.',
-    footer: 'ServerIQ • Impulsionando Comunidades Modernas',
+    desc: 'Quase todas as configuraÃ§Ãµes podem ser ajustadas por servidor sem nenhum paywall!\n\n**âš™ï¸ Painel Web**\nControle total atravÃ©s do nosso [painel]({dashboardUrl}).\n\n**ðŸ›¡ï¸ ModeraÃ§Ã£o IA & SeguranÃ§a**\nAuto-mod avanÃ§ado, anti-raid, detecÃ§Ã£o de toxicidade e logs.\n\n**ï¿½ NÃ­veis & Social**\nSistema de XP, cartÃµes de rank, placares e reputaÃ§Ã£o.\n\n**ðŸŽ« Tickets de Suporte**\nPainÃ©is de tickets personalizÃ¡veis, transcriÃ§Ãµes e gestÃ£o de equipe.\n\n**ðŸ‘‹ Boas-vindas & AniversÃ¡rios**\nCartÃµes de boas-vindas, auto-cargos e aniversÃ¡rios.\n\n**ðŸ“Š Ferramentas de Engajamento**\nEnquetes, sorteios, sugestÃµes e anÃ¡lise de atividade.\n\n**ðŸŒ UtilitÃ¡rios & TraduÃ§Ã£o**\nTraduÃ§Ã£o em tempo real, backups de servidor e mais.\n\n**â“ Precisa de ajuda?**\nEntre em nosso [Servidor de Suporte]({supportUrl}) ou use `/help`.',
+    footer: 'ServerIQ â€¢ Impulsionando Comunidades Modernas',
     dashboard: 'Painel de Controle',
     support: 'Servidor de Suporte'
   },
   ru: {
-    flag: '🇷🇺',
-    label: 'Русский',
-    title: 'Спасибо за приглашение {botName}!',
-    desc: 'Почти все настройки бесплатны для каждого сервера!\n\n**⚙️ Веб-панель**\nПолный контроль через нашу [панель]({dashboardUrl}).\n\n**🛡️ ИИ Модерация и Защита**\nАвто-мод, анти-рейд, фильтр токсичности и логи.\n\n**� Уровни и Рейтинг**\nСистема XP, карточки рангов и таблицы лидеров.\n\n**🎫 Тикеты Поддержки**\nНастраиваемые панели тикетов, транскрипты и управление.\n\n**👋 Приветствия и Дни Рождения**\nКарточки приветствия, авто-роли и поздравления.\n\n**📊 Вовлечение**\nОпросы, розыгрыши, предложения и аналитика.\n\n**🌍 Утилиты и Перевод**\nПеревод в реальном времени, бэкапы и многое другое.\n\n**❓ Нужна помощь?**\nЗаходите на [Сервер Поддержки]({supportUrl}) или пишите `/help`.',
-    footer: 'ServerIQ • Создание современных сообществ',
-    dashboard: 'Панель управления',
-    support: 'Сервер поддержки'
+    flag: 'ðŸ‡·ðŸ‡º',
+    label: 'Ð ÑƒÑÑÐºÐ¸Ð¹',
+    title: 'Ð¡Ð¿Ð°ÑÐ¸Ð±Ð¾ Ð·Ð° Ð¿Ñ€Ð¸Ð³Ð»Ð°ÑˆÐµÐ½Ð¸Ðµ {botName}!',
+    desc: 'ÐŸÐ¾Ñ‡Ñ‚Ð¸ Ð²ÑÐµ Ð½Ð°ÑÑ‚Ñ€Ð¾Ð¹ÐºÐ¸ Ð±ÐµÑÐ¿Ð»Ð°Ñ‚Ð½Ñ‹ Ð´Ð»Ñ ÐºÐ°Ð¶Ð´Ð¾Ð³Ð¾ ÑÐµÑ€Ð²ÐµÑ€Ð°!\n\n**âš™ï¸ Ð’ÐµÐ±-Ð¿Ð°Ð½ÐµÐ»ÑŒ**\nÐŸÐ¾Ð»Ð½Ñ‹Ð¹ ÐºÐ¾Ð½Ñ‚Ñ€Ð¾Ð»ÑŒ Ñ‡ÐµÑ€ÐµÐ· Ð½Ð°ÑˆÑƒ [Ð¿Ð°Ð½ÐµÐ»ÑŒ]({dashboardUrl}).\n\n**ðŸ›¡ï¸ Ð˜Ð˜ ÐœÐ¾Ð´ÐµÑ€Ð°Ñ†Ð¸Ñ Ð¸ Ð—Ð°Ñ‰Ð¸Ñ‚Ð°**\nÐÐ²Ñ‚Ð¾-Ð¼Ð¾Ð´, Ð°Ð½Ñ‚Ð¸-Ñ€ÐµÐ¹Ð´, Ñ„Ð¸Ð»ÑŒÑ‚Ñ€ Ñ‚Ð¾ÐºÑÐ¸Ñ‡Ð½Ð¾ÑÑ‚Ð¸ Ð¸ Ð»Ð¾Ð³Ð¸.\n\n**ï¿½ Ð£Ñ€Ð¾Ð²Ð½Ð¸ Ð¸ Ð ÐµÐ¹Ñ‚Ð¸Ð½Ð³**\nÐ¡Ð¸ÑÑ‚ÐµÐ¼Ð° XP, ÐºÐ°Ñ€Ñ‚Ð¾Ñ‡ÐºÐ¸ Ñ€Ð°Ð½Ð³Ð¾Ð² Ð¸ Ñ‚Ð°Ð±Ð»Ð¸Ñ†Ñ‹ Ð»Ð¸Ð´ÐµÑ€Ð¾Ð².\n\n**ðŸŽ« Ð¢Ð¸ÐºÐµÑ‚Ñ‹ ÐŸÐ¾Ð´Ð´ÐµÑ€Ð¶ÐºÐ¸**\nÐÐ°ÑÑ‚Ñ€Ð°Ð¸Ð²Ð°ÐµÐ¼Ñ‹Ðµ Ð¿Ð°Ð½ÐµÐ»Ð¸ Ñ‚Ð¸ÐºÐµÑ‚Ð¾Ð², Ñ‚Ñ€Ð°Ð½ÑÐºÑ€Ð¸Ð¿Ñ‚Ñ‹ Ð¸ ÑƒÐ¿Ñ€Ð°Ð²Ð»ÐµÐ½Ð¸Ðµ.\n\n**ðŸ‘‹ ÐŸÑ€Ð¸Ð²ÐµÑ‚ÑÑ‚Ð²Ð¸Ñ Ð¸ Ð”Ð½Ð¸ Ð Ð¾Ð¶Ð´ÐµÐ½Ð¸Ñ**\nÐšÐ°Ñ€Ñ‚Ð¾Ñ‡ÐºÐ¸ Ð¿Ñ€Ð¸Ð²ÐµÑ‚ÑÑ‚Ð²Ð¸Ñ, Ð°Ð²Ñ‚Ð¾-Ñ€Ð¾Ð»Ð¸ Ð¸ Ð¿Ð¾Ð·Ð´Ñ€Ð°Ð²Ð»ÐµÐ½Ð¸Ñ.\n\n**ðŸ“Š Ð’Ð¾Ð²Ð»ÐµÑ‡ÐµÐ½Ð¸Ðµ**\nÐžÐ¿Ñ€Ð¾ÑÑ‹, Ñ€Ð¾Ð·Ñ‹Ð³Ñ€Ñ‹ÑˆÐ¸, Ð¿Ñ€ÐµÐ´Ð»Ð¾Ð¶ÐµÐ½Ð¸Ñ Ð¸ Ð°Ð½Ð°Ð»Ð¸Ñ‚Ð¸ÐºÐ°.\n\n**ðŸŒ Ð£Ñ‚Ð¸Ð»Ð¸Ñ‚Ñ‹ Ð¸ ÐŸÐµÑ€ÐµÐ²Ð¾Ð´**\nÐŸÐµÑ€ÐµÐ²Ð¾Ð´ Ð² Ñ€ÐµÐ°Ð»ÑŒÐ½Ð¾Ð¼ Ð²Ñ€ÐµÐ¼ÐµÐ½Ð¸, Ð±ÑÐºÐ°Ð¿Ñ‹ Ð¸ Ð¼Ð½Ð¾Ð³Ð¾Ðµ Ð´Ñ€ÑƒÐ³Ð¾Ðµ.\n\n**â“ ÐÑƒÐ¶Ð½Ð° Ð¿Ð¾Ð¼Ð¾Ñ‰ÑŒ?**\nÐ—Ð°Ñ…Ð¾Ð´Ð¸Ñ‚Ðµ Ð½Ð° [Ð¡ÐµÑ€Ð²ÐµÑ€ ÐŸÐ¾Ð´Ð´ÐµÑ€Ð¶ÐºÐ¸]({supportUrl}) Ð¸Ð»Ð¸ Ð¿Ð¸ÑˆÐ¸Ñ‚Ðµ `/help`.',
+    footer: 'ServerIQ â€¢ Ð¡Ð¾Ð·Ð´Ð°Ð½Ð¸Ðµ ÑÐ¾Ð²Ñ€ÐµÐ¼ÐµÐ½Ð½Ñ‹Ñ… ÑÐ¾Ð¾Ð±Ñ‰ÐµÑÑ‚Ð²',
+    dashboard: 'ÐŸÐ°Ð½ÐµÐ»ÑŒ ÑƒÐ¿Ñ€Ð°Ð²Ð»ÐµÐ½Ð¸Ñ',
+    support: 'Ð¡ÐµÑ€Ð²ÐµÑ€ Ð¿Ð¾Ð´Ð´ÐµÑ€Ð¶ÐºÐ¸'
   },
   ja: {
-    flag: '🇯🇵',
-    label: '日本語',
-    title: '{botName}を招待していただきありがとうございます！',
-    desc: 'ほぼすべての設定をサーバーごとに無料で設定できます！\n\n**⚙️ ウェブダッシュボード**\n[ダッシュボード]({dashboardUrl})ですべての設定を管理。\n\n**🛡️ AIモデレーション＆セキュリティ**\n高度な自動モデレーション、アンチレイド、毒性検知。\n\n**📈 レベル＆ソーシャル**\nXPシステム、ランクカード、リーダーボード。\n\n**🎫 サポートチケット**\nカスタマイズ可能なチケットパネル、ログ保存、チーム管理。\n\n**👋 ウェルカム＆誕生日**\nウェルカムカード、自動ロール、誕生日のお祝い。\n\n**📊 エンゲージメントツール**\n投票、プレゼント企画、提案、アクティビティ分析。\n\n**🌍 ユーティリティ＆翻訳**\nリアルタイム翻訳、サーバーバックアップなど。\n\n**❓ ヘルプが必要ですか？**\n[サポートサーバー]({supportUrl})に参加するか、`/help`を使用してください。',
-    footer: 'ServerIQ • 現代のコミュニティを支援',
-    dashboard: 'ダッシュボード',
-    support: 'サポートサーバー'
+    flag: 'ðŸ‡¯ðŸ‡µ',
+    label: 'æ—¥æœ¬èªž',
+    title: '{botName}ã‚’æ‹›å¾…ã—ã¦ã„ãŸã ãã‚ã‚ŠãŒã¨ã†ã”ã–ã„ã¾ã™ï¼',
+    desc: 'ã»ã¼ã™ã¹ã¦ã®è¨­å®šã‚’ã‚µãƒ¼ãƒãƒ¼ã”ã¨ã«ç„¡æ–™ã§è¨­å®šã§ãã¾ã™ï¼\n\n**âš™ï¸ ã‚¦ã‚§ãƒ–ãƒ€ãƒƒã‚·ãƒ¥ãƒœãƒ¼ãƒ‰**\n[ãƒ€ãƒƒã‚·ãƒ¥ãƒœãƒ¼ãƒ‰]({dashboardUrl})ã§ã™ã¹ã¦ã®è¨­å®šã‚’ç®¡ç†ã€‚\n\n**ðŸ›¡ï¸ AIãƒ¢ãƒ‡ãƒ¬ãƒ¼ã‚·ãƒ§ãƒ³ï¼†ã‚»ã‚­ãƒ¥ãƒªãƒ†ã‚£**\né«˜åº¦ãªè‡ªå‹•ãƒ¢ãƒ‡ãƒ¬ãƒ¼ã‚·ãƒ§ãƒ³ã€ã‚¢ãƒ³ãƒãƒ¬ã‚¤ãƒ‰ã€æ¯’æ€§æ¤œçŸ¥ã€‚\n\n**ðŸ“ˆ ãƒ¬ãƒ™ãƒ«ï¼†ã‚½ãƒ¼ã‚·ãƒ£ãƒ«**\nXPã‚·ã‚¹ãƒ†ãƒ ã€ãƒ©ãƒ³ã‚¯ã‚«ãƒ¼ãƒ‰ã€ãƒªãƒ¼ãƒ€ãƒ¼ãƒœãƒ¼ãƒ‰ã€‚\n\n**ðŸŽ« ã‚µãƒãƒ¼ãƒˆãƒã‚±ãƒƒãƒˆ**\nã‚«ã‚¹ã‚¿ãƒžã‚¤ã‚ºå¯èƒ½ãªãƒã‚±ãƒƒãƒˆãƒ‘ãƒãƒ«ã€ãƒ­ã‚°ä¿å­˜ã€ãƒãƒ¼ãƒ ç®¡ç†ã€‚\n\n**ðŸ‘‹ ã‚¦ã‚§ãƒ«ã‚«ãƒ ï¼†èª•ç”Ÿæ—¥**\nã‚¦ã‚§ãƒ«ã‚«ãƒ ã‚«ãƒ¼ãƒ‰ã€è‡ªå‹•ãƒ­ãƒ¼ãƒ«ã€èª•ç”Ÿæ—¥ã®ãŠç¥ã„ã€‚\n\n**ðŸ“Š ã‚¨ãƒ³ã‚²ãƒ¼ã‚¸ãƒ¡ãƒ³ãƒˆãƒ„ãƒ¼ãƒ«**\næŠ•ç¥¨ã€ãƒ—ãƒ¬ã‚¼ãƒ³ãƒˆä¼ç”»ã€ææ¡ˆã€ã‚¢ã‚¯ãƒ†ã‚£ãƒ“ãƒ†ã‚£åˆ†æžã€‚\n\n**ðŸŒ ãƒ¦ãƒ¼ãƒ†ã‚£ãƒªãƒ†ã‚£ï¼†ç¿»è¨³**\nãƒªã‚¢ãƒ«ã‚¿ã‚¤ãƒ ç¿»è¨³ã€ã‚µãƒ¼ãƒãƒ¼ãƒãƒƒã‚¯ã‚¢ãƒƒãƒ—ãªã©ã€‚\n\n**â“ ãƒ˜ãƒ«ãƒ—ãŒå¿…è¦ã§ã™ã‹ï¼Ÿ**\n[ã‚µãƒãƒ¼ãƒˆã‚µãƒ¼ãƒãƒ¼]({supportUrl})ã«å‚åŠ ã™ã‚‹ã‹ã€`/help`ã‚’ä½¿ç”¨ã—ã¦ãã ã•ã„ã€‚',
+    footer: 'ServerIQ â€¢ ç¾ä»£ã®ã‚³ãƒŸãƒ¥ãƒ‹ãƒ†ã‚£ã‚’æ”¯æ´',
+    dashboard: 'ãƒ€ãƒƒã‚·ãƒ¥ãƒœãƒ¼ãƒ‰',
+    support: 'ã‚µãƒãƒ¼ãƒˆã‚µãƒ¼ãƒãƒ¼'
   },
   ko: {
-    flag: '🇰🇷',
-    label: '한국어',
-    title: '{botName}를 초대해 주셔서 감사합니다!',
-    desc: '거의 모든 설정을 무료로 서버별로 구성할 수 있습니다!\n\n**⚙️ 웹 대시보드**\n[대시보드]({dashboardUrl})를 통해 서버 설정을 완벽하게 제어하세요.\n\n**🛡️ AI 중재 및 보안**\n고급 자동 중재, 안티 레이드, 독성 감지 및 로깅.\n\n**📈 레벨링 및 소셜**\nXP 시스템, 랭크 카드, 리더보드 및 평판.\n\n**🎫 지원 티켓**\n사용자 정의 가능한 티켓 패널, 기록 및 팀 관리.\n\n**👋 환영 및 생일**\n환영 카드, 자동 역할 및 생일 축하.\n\n**📊 참여 도구**\n투표, 경품, 제안 및 활동 분석.\n\n**🌍 유틸리티 및 번역**\n실시간 번역, 서버 백업 및 기타.\n\n**❓ 도움이 필요하신가요?**\n[지원 서버]({supportUrl})에 참여하거나 `/help`를 사용하세요.',
-    footer: 'ServerIQ • 현대 커뮤니티 강화',
-    dashboard: '대시보드',
-    support: '지원 서버'
+    flag: 'ðŸ‡°ðŸ‡·',
+    label: 'í•œêµ­ì–´',
+    title: '{botName}ë¥¼ ì´ˆëŒ€í•´ ì£¼ì…”ì„œ ê°ì‚¬í•©ë‹ˆë‹¤!',
+    desc: 'ê±°ì˜ ëª¨ë“  ì„¤ì •ì„ ë¬´ë£Œë¡œ ì„œë²„ë³„ë¡œ êµ¬ì„±í•  ìˆ˜ ìžˆìŠµë‹ˆë‹¤!\n\n**âš™ï¸ ì›¹ ëŒ€ì‹œë³´ë“œ**\n[ëŒ€ì‹œë³´ë“œ]({dashboardUrl})ë¥¼ í†µí•´ ì„œë²„ ì„¤ì •ì„ ì™„ë²½í•˜ê²Œ ì œì–´í•˜ì„¸ìš”.\n\n**ðŸ›¡ï¸ AI ì¤‘ìž¬ ë° ë³´ì•ˆ**\nê³ ê¸‰ ìžë™ ì¤‘ìž¬, ì•ˆí‹° ë ˆì´ë“œ, ë…ì„± ê°ì§€ ë° ë¡œê¹….\n\n**ðŸ“ˆ ë ˆë²¨ë§ ë° ì†Œì…œ**\nXP ì‹œìŠ¤í…œ, ëž­í¬ ì¹´ë“œ, ë¦¬ë”ë³´ë“œ ë° í‰íŒ.\n\n**ðŸŽ« ì§€ì› í‹°ì¼“**\nì‚¬ìš©ìž ì •ì˜ ê°€ëŠ¥í•œ í‹°ì¼“ íŒ¨ë„, ê¸°ë¡ ë° íŒ€ ê´€ë¦¬.\n\n**ðŸ‘‹ í™˜ì˜ ë° ìƒì¼**\ní™˜ì˜ ì¹´ë“œ, ìžë™ ì—­í•  ë° ìƒì¼ ì¶•í•˜.\n\n**ðŸ“Š ì°¸ì—¬ ë„êµ¬**\níˆ¬í‘œ, ê²½í’ˆ, ì œì•ˆ ë° í™œë™ ë¶„ì„.\n\n**ðŸŒ ìœ í‹¸ë¦¬í‹° ë° ë²ˆì—­**\nì‹¤ì‹œê°„ ë²ˆì—­, ì„œë²„ ë°±ì—… ë° ê¸°íƒ€.\n\n**â“ ë„ì›€ì´ í•„ìš”í•˜ì‹ ê°€ìš”?**\n[ì§€ì› ì„œë²„]({supportUrl})ì— ì°¸ì—¬í•˜ê±°ë‚˜ `/help`ë¥¼ ì‚¬ìš©í•˜ì„¸ìš”.',
+    footer: 'ServerIQ â€¢ í˜„ëŒ€ ì»¤ë®¤ë‹ˆí‹° ê°•í™”',
+    dashboard: 'ëŒ€ì‹œë³´ë“œ',
+    support: 'ì§€ì› ì„œë²„'
   },
   zh: {
-    flag: '🇨🇳',
-    label: '中文',
-    title: '感谢您邀请 {botName}！',
-    desc: '几乎所有设置都可以按服务器免费配置！\n\n**⚙️ 网页仪表板**\n通过我们的[仪表板]({dashboardUrl})完全控制您的设置。\n\n**🛡️ AI 审核与安全**\n高级自动审核、反袭击、毒性检测和日志记录。\n\n**📈 等级与社交**\nXP 系统、等级卡、排行榜和声望。\n\n**🎫 支持工单**\n可自定义的工单面板、记录和团队管理。\n\n**👋 欢迎与生日**\n欢迎卡、自动角色和生日庆祝。\n\n**📊 互动工具**\n投票、赠品、建议和活动分析。\n\n**🌍 实用工具与翻译**\n实时翻译、服务器备份等。\n\n**❓ 需要帮助？**\n加入我们的 [支持服务器]({supportUrl}) 或使用 `/help`。',
-    footer: 'ServerIQ •以此构建现代社区',
-    dashboard: '仪表板',
-    support: '支持服务器'
+    flag: 'ðŸ‡¨ðŸ‡³',
+    label: 'ä¸­æ–‡',
+    title: 'æ„Ÿè°¢æ‚¨é‚€è¯· {botName}ï¼',
+    desc: 'å‡ ä¹Žæ‰€æœ‰è®¾ç½®éƒ½å¯ä»¥æŒ‰æœåŠ¡å™¨å…è´¹é…ç½®ï¼\n\n**âš™ï¸ ç½‘é¡µä»ªè¡¨æ¿**\né€šè¿‡æˆ‘ä»¬çš„[ä»ªè¡¨æ¿]({dashboardUrl})å®Œå…¨æŽ§åˆ¶æ‚¨çš„è®¾ç½®ã€‚\n\n**ðŸ›¡ï¸ AI å®¡æ ¸ä¸Žå®‰å…¨**\né«˜çº§è‡ªåŠ¨å®¡æ ¸ã€åè¢­å‡»ã€æ¯’æ€§æ£€æµ‹å’Œæ—¥å¿—è®°å½•ã€‚\n\n**ðŸ“ˆ ç­‰çº§ä¸Žç¤¾äº¤**\nXP ç³»ç»Ÿã€ç­‰çº§å¡ã€æŽ’è¡Œæ¦œå’Œå£°æœ›ã€‚\n\n**ðŸŽ« æ”¯æŒå·¥å•**\nå¯è‡ªå®šä¹‰çš„å·¥å•é¢æ¿ã€è®°å½•å’Œå›¢é˜Ÿç®¡ç†ã€‚\n\n**ðŸ‘‹ æ¬¢è¿Žä¸Žç”Ÿæ—¥**\næ¬¢è¿Žå¡ã€è‡ªåŠ¨è§’è‰²å’Œç”Ÿæ—¥åº†ç¥ã€‚\n\n**ðŸ“Š äº’åŠ¨å·¥å…·**\næŠ•ç¥¨ã€èµ å“ã€å»ºè®®å’Œæ´»åŠ¨åˆ†æžã€‚\n\n**ðŸŒ å®žç”¨å·¥å…·ä¸Žç¿»è¯‘**\nå®žæ—¶ç¿»è¯‘ã€æœåŠ¡å™¨å¤‡ä»½ç­‰ã€‚\n\n**â“ éœ€è¦å¸®åŠ©ï¼Ÿ**\nåŠ å…¥æˆ‘ä»¬çš„ [æ”¯æŒæœåŠ¡å™¨]({supportUrl}) æˆ–ä½¿ç”¨ `/help`ã€‚',
+    footer: 'ServerIQ â€¢ä»¥æ­¤æž„å»ºçŽ°ä»£ç¤¾åŒº',
+    dashboard: 'ä»ªè¡¨æ¿',
+    support: 'æ”¯æŒæœåŠ¡å™¨'
   },
   hi: {
-    flag: '🇮🇳',
-    label: 'हिन्दी',
-    title: '{botName} को आमंत्रित करने के लिए धन्यवाद!',
-    desc: 'लगभग हर सेटिंग को बिना किसी शुल्क के कॉन्फ़िगर किया जा सकता है!\n\n**⚙️ वेब डैशबोर्ड**\nहमारे [डैशबोर्ड]({dashboardUrl}) के माध्यम से पूर्ण नियंत्रण।\n\n**🛡️ AI मॉडरेशन और सुरक्षा**\nउन्नत ऑटो-मॉड, एंटी-रेड, विषाक्तता का पता लगाना और लॉग।\n\n**📈 लेवलिंग और सोशल**\nXP सिस्टम, रैंक कार्ड, लीडरबोर्ड और प्रतिष्ठा।\n\n**🎫 सपोर्ट टिकट**\nअनुकूलन योग्य टिकट पैनल, टेप और टीम प्रबंधन।\n\n**👋 स्वागत और जन्मदिन**\nस्वागत कार्ड, ऑटो-रोल और जन्मदिन समारोह।\n\n**📊 एंगेजमेंट टूल्स**\nपोल, गिवअवे, सुझाव और गतिविधि विश्लेषण।\n\n**🌍 उपयोगिताएँ और अनुवाद**\nरीयल-टाइम अनुवाद, सर्वर बैकअप और बहुत कुछ।\n\n**❓ मदद चाहिए?**\nहमारे [सपोर्ट सर्वर]({supportUrl}) से जुड़ें या `/help` का उपयोग करें।',
-    footer: 'ServerIQ • आधुनिक समुदायों को सशक्त बनाना',
-    dashboard: 'डैशबोर्ड',
-    support: 'सपोर्ट सर्वर'
+    flag: 'ðŸ‡®ðŸ‡³',
+    label: 'à¤¹à¤¿à¤¨à¥à¤¦à¥€',
+    title: '{botName} à¤•à¥‹ à¤†à¤®à¤‚à¤¤à¥à¤°à¤¿à¤¤ à¤•à¤°à¤¨à¥‡ à¤•à¥‡ à¤²à¤¿à¤ à¤§à¤¨à¥à¤¯à¤µà¤¾à¤¦!',
+    desc: 'à¤²à¤—à¤­à¤— à¤¹à¤° à¤¸à¥‡à¤Ÿà¤¿à¤‚à¤— à¤•à¥‹ à¤¬à¤¿à¤¨à¤¾ à¤•à¤¿à¤¸à¥€ à¤¶à¥à¤²à¥à¤• à¤•à¥‡ à¤•à¥‰à¤¨à¥à¤«à¤¼à¤¿à¤—à¤° à¤•à¤¿à¤¯à¤¾ à¤œà¤¾ à¤¸à¤•à¤¤à¤¾ à¤¹à¥ˆ!\n\n**âš™ï¸ à¤µà¥‡à¤¬ à¤¡à¥ˆà¤¶à¤¬à¥‹à¤°à¥à¤¡**\nà¤¹à¤®à¤¾à¤°à¥‡ [à¤¡à¥ˆà¤¶à¤¬à¥‹à¤°à¥à¤¡]({dashboardUrl}) à¤•à¥‡ à¤®à¤¾à¤§à¥à¤¯à¤® à¤¸à¥‡ à¤ªà¥‚à¤°à¥à¤£ à¤¨à¤¿à¤¯à¤‚à¤¤à¥à¤°à¤£à¥¤\n\n**ðŸ›¡ï¸ AI à¤®à¥‰à¤¡à¤°à¥‡à¤¶à¤¨ à¤”à¤° à¤¸à¥à¤°à¤•à¥à¤·à¤¾**\nà¤‰à¤¨à¥à¤¨à¤¤ à¤‘à¤Ÿà¥‹-à¤®à¥‰à¤¡, à¤à¤‚à¤Ÿà¥€-à¤°à¥‡à¤¡, à¤µà¤¿à¤·à¤¾à¤•à¥à¤¤à¤¤à¤¾ à¤•à¤¾ à¤ªà¤¤à¤¾ à¤²à¤—à¤¾à¤¨à¤¾ à¤”à¤° à¤²à¥‰à¤—à¥¤\n\n**ðŸ“ˆ à¤²à¥‡à¤µà¤²à¤¿à¤‚à¤— à¤”à¤° à¤¸à¥‹à¤¶à¤²**\nXP à¤¸à¤¿à¤¸à¥à¤Ÿà¤®, à¤°à¥ˆà¤‚à¤• à¤•à¤¾à¤°à¥à¤¡, à¤²à¥€à¤¡à¤°à¤¬à¥‹à¤°à¥à¤¡ à¤”à¤° à¤ªà¥à¤°à¤¤à¤¿à¤·à¥à¤ à¤¾à¥¤\n\n**ðŸŽ« à¤¸à¤ªà¥‹à¤°à¥à¤Ÿ à¤Ÿà¤¿à¤•à¤Ÿ**\nà¤…à¤¨à¥à¤•à¥‚à¤²à¤¨ à¤¯à¥‹à¤—à¥à¤¯ à¤Ÿà¤¿à¤•à¤Ÿ à¤ªà¥ˆà¤¨à¤², à¤Ÿà¥‡à¤ª à¤”à¤° à¤Ÿà¥€à¤® à¤ªà¥à¤°à¤¬à¤‚à¤§à¤¨à¥¤\n\n**ðŸ‘‹ à¤¸à¥à¤µà¤¾à¤—à¤¤ à¤”à¤° à¤œà¤¨à¥à¤®à¤¦à¤¿à¤¨**\nà¤¸à¥à¤µà¤¾à¤—à¤¤ à¤•à¤¾à¤°à¥à¤¡, à¤‘à¤Ÿà¥‹-à¤°à¥‹à¤² à¤”à¤° à¤œà¤¨à¥à¤®à¤¦à¤¿à¤¨ à¤¸à¤®à¤¾à¤°à¥‹à¤¹à¥¤\n\n**ðŸ“Š à¤à¤‚à¤—à¥‡à¤œà¤®à¥‡à¤‚à¤Ÿ à¤Ÿà¥‚à¤²à¥à¤¸**\nà¤ªà¥‹à¤², à¤—à¤¿à¤µà¤…à¤µà¥‡, à¤¸à¥à¤à¤¾à¤µ à¤”à¤° à¤—à¤¤à¤¿à¤µà¤¿à¤§à¤¿ à¤µà¤¿à¤¶à¥à¤²à¥‡à¤·à¤£à¥¤\n\n**ðŸŒ à¤‰à¤ªà¤¯à¥‹à¤—à¤¿à¤¤à¤¾à¤à¤ à¤”à¤° à¤…à¤¨à¥à¤µà¤¾à¤¦**\nà¤°à¥€à¤¯à¤²-à¤Ÿà¤¾à¤‡à¤® à¤…à¤¨à¥à¤µà¤¾à¤¦, à¤¸à¤°à¥à¤µà¤° à¤¬à¥ˆà¤•à¤…à¤ª à¤”à¤° à¤¬à¤¹à¥à¤¤ à¤•à¥à¤›à¥¤\n\n**â“ à¤®à¤¦à¤¦ à¤šà¤¾à¤¹à¤¿à¤?**\nà¤¹à¤®à¤¾à¤°à¥‡ [à¤¸à¤ªà¥‹à¤°à¥à¤Ÿ à¤¸à¤°à¥à¤µà¤°]({supportUrl}) à¤¸à¥‡ à¤œà¥à¤¡à¤¼à¥‡à¤‚ à¤¯à¤¾ `/help` à¤•à¤¾ à¤‰à¤ªà¤¯à¥‹à¤— à¤•à¤°à¥‡à¤‚à¥¤',
+    footer: 'ServerIQ â€¢ à¤†à¤§à¥à¤¨à¤¿à¤• à¤¸à¤®à¥à¤¦à¤¾à¤¯à¥‹à¤‚ à¤•à¥‹ à¤¸à¤¶à¤•à¥à¤¤ à¤¬à¤¨à¤¾à¤¨à¤¾',
+    dashboard: 'à¤¡à¥ˆà¤¶à¤¬à¥‹à¤°à¥à¤¡',
+    support: 'à¤¸à¤ªà¥‹à¤°à¥à¤Ÿ à¤¸à¤°à¥à¤µà¤°'
   }
 };
 
 export async function execute(guild) {
-  console.log(`✨ Joined new server: ${guild.name} (${guild.id})`);
+  console.log(`âœ¨ Joined new server: ${guild.name} (${guild.id})`);
 
   // Find a suitable channel to send the welcome message
   let targetChannel = null;
@@ -128,13 +128,13 @@ export async function execute(guild) {
   }
 
   if (!targetChannel) {
-    console.log(`⚠️ Could not find a channel to send welcome message in ${guild.name}`);
+    console.log(`âš ï¸ Could not find a channel to send welcome message in ${guild.name}`);
     return;
   }
 
   // Send welcome message
   try {
-    const dashboardUrl = 'https://onne.brevios.com/dashboard';
+    const dashboardUrl = 'https://Saya.brevios.com/dashboard';
     const supportUrl = 'https://discord.gg/serveriq';
 
     const getWelcomePayload = (langCode) => {
@@ -156,12 +156,12 @@ export async function execute(guild) {
           .setLabel(t.dashboard)
           .setURL(dashboardUrl)
           .setStyle(ButtonStyle.Link)
-          .setEmoji('⚙️'),
+          .setEmoji('âš™ï¸'),
         new ButtonBuilder()
           .setLabel(t.support)
           .setURL(supportUrl)
           .setStyle(ButtonStyle.Link)
-          .setEmoji('🛡️')
+          .setEmoji('ðŸ›¡ï¸')
       );
       rows.push(mainRow);
 
@@ -222,11 +222,11 @@ export async function execute(guild) {
       }
     });
 
-    console.log(`✅ Sent welcome message to ${guild.name}`);
+    console.log(`âœ… Sent welcome message to ${guild.name}`);
   } catch (error) {
-    console.error(`❌ Failed to send welcome message to ${guild.name}:`, error);
+    console.error(`âŒ Failed to send welcome message to ${guild.name}:`, error);
   }
 
   // Log the guild count
-  console.log(`📊 Now serving ${guild.client.guilds.cache.size} servers`);
+  console.log(`ðŸ“Š Now serving ${guild.client.guilds.cache.size} servers`);
 }

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+﻿import { useState, useEffect, useCallback } from 'react';
 import Head from 'next/head';
 import DashboardLayout from '@/components/DashboardLayout';
 import LoadingScreen from '@/components/LoadingScreen';
@@ -31,7 +31,7 @@ export default function Members() {
   const [processing, setProcessing] = useState(false);
 
   const loadMembers = useCallback(async (page = 1, searchQuery = '', filterType: 'all' | 'members' | 'bots' | 'banned' | 'kicked' = 'all') => {
-    const savedGuildId = localStorage.getItem('onne_selected_guild');
+    const savedGuildId = localStorage.getItem('saya_selected_guild');
     if (!savedGuildId) return;
 
     setLoading(true);
@@ -72,7 +72,7 @@ export default function Members() {
   const handleAction = async () => {
     if (!selectedMember || !actionType) return;
     
-    const savedGuildId = localStorage.getItem('onne_selected_guild');
+    const savedGuildId = localStorage.getItem('saya_selected_guild');
     if (!savedGuildId) return;
 
     setProcessing(true);

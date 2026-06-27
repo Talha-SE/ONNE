@@ -1,4 +1,4 @@
-export const config = {
+﻿export const config = {
   discord: {
     token: process.env.DISCORD_TOKEN,
     clientId: process.env.DISCORD_CLIENT_ID,
@@ -28,7 +28,7 @@ export const config = {
     secret: process.env.JWT_SECRET || 'your-secret-key-change-in-production',
   },
   admin: {
-    email: process.env.ADMIN_EMAIL || 'admin@onne.com',
+    email: process.env.ADMIN_EMAIL || 'admin@Saya.com',
     password: process.env.ADMIN_PASSWORD || 'admin',
   },
   topgg: {

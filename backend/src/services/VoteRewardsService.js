@@ -1,4 +1,4 @@
-import crypto from 'crypto';
+﻿import crypto from 'crypto';
 import {
   ActionRowBuilder,
   ButtonBuilder,
@@ -27,13 +27,13 @@ const LEGACY_DEDUPE_WINDOW_MS = 11 * 60 * 60 * 1000;
 const DEFAULT_REMINDER_BATCH_LIMIT = 10;
 
 const FIXED_CARD_COPY = {
-  title: 'Vote ONNE and unlock premium for your whole server',
+  title: 'Vote Saya and unlock premium for your whole server',
   body: [
     `Each confirmed Top.gg vote gives this server **${VOTE_POINTS_PER_WEIGHT} points**.`,
     'Points are pooled and can be redeemed for free Starter premium time.',
     'Every member can vote every 12 hours, so small consistent voting wins long-term.',
   ],
-  ctaLabel: 'Vote ONNE on Top.gg',
+  ctaLabel: 'Vote Saya on Top.gg',
   footer: 'Voting is tracked by webhook confirmation only.',
 };
 
@@ -64,7 +64,7 @@ export function buildVoteUrl(guildId) {
 
   const params = new URLSearchParams({
     guildId,
-    source: 'onne_vote_card',
+    source: 'Saya_vote_card',
   });
 
   return `https://top.gg/bot/${botId}/vote?${params.toString()}`;
@@ -137,7 +137,7 @@ function buildVoteCardPayload(guildId) {
     .addFields(
       {
         name: 'Reward packs',
-        value: VOTE_REDEMPTION_OPTIONS.map((option) => `• **${option.pointsCost} pts** → ${option.durationDays} days Starter`).join('\n'),
+        value: VOTE_REDEMPTION_OPTIONS.map((option) => `â€¢ **${option.pointsCost} pts** â†’ ${option.durationDays} days Starter`).join('\n'),
       },
       {
         name: 'Reminder',

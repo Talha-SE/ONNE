@@ -1,5 +1,5 @@
-# Start Frontend Script
-Write-Host "🌐 Starting ONNE Dashboard..." -ForegroundColor Cyan
+﻿# Start Frontend Script
+Write-Host "ðŸŒ Starting Saya Dashboard..." -ForegroundColor Cyan
 Write-Host ""
 
 Set-Location frontend

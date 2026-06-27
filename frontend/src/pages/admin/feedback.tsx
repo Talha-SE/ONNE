@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+﻿import { useState, useEffect } from 'react';
 import Head from 'next/head';
 import AdminLayout from '@/components/AdminLayout';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -117,7 +117,7 @@ export default function AdminFeedbackPage() {
   return (
     <AdminLayout>
       <Head>
-        <title>Feedback Management | Onne Admin</title>
+        <title>Feedback Management | Saya Admin</title>
       </Head>
 
       <div className="p-6 max-w-7xl mx-auto h-[calc(100vh-80px)] flex flex-col">

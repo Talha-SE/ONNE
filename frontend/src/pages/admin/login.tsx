@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { useRouter } from 'next/router';
 import { adminLogin } from '../../utils/api';
 import { Lock, Mail } from 'lucide-react';
@@ -39,7 +39,7 @@ export default function AdminLogin() {
       <div className="max-w-md w-full bg-card rounded-2xl shadow-2xl p-8 border border-border/50 relative z-10 backdrop-blur-xl bg-card/80">
         <div className="text-center mb-8">
             <div className="inline-flex items-center justify-center w-24 h-24 md:w-32 md:h-32 mb-6 group">
-              <img src="/ONNElogo.png" alt="ONNE" className="w-full h-full object-contain transition-transform group-hover:scale-110 scale-110" />
+              <img src="/Sayalogo.png" alt="Saya" className="w-full h-full object-contain transition-transform group-hover:scale-110 scale-110" />
             </div>
             <h1 className="text-4xl md:text-5xl font-black bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 dark:from-blue-400 dark:via-indigo-400 dark:to-violet-400 bg-clip-text text-transparent">
               Admin Access
@@ -82,7 +82,7 @@ export default function AdminLogin() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className="block w-full pl-10 bg-white/5 dark:bg-white/5 border border-border/50 rounded-xl py-3 text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
-                placeholder="••••••••"
+                placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢"
                 required
               />
             </div>

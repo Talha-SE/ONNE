@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
+﻿import { useEffect, useState, useCallback } from 'react';
 import Head from 'next/head';
 import DashboardLayout from '@/components/DashboardLayout';
 import StatsCard from '@/components/StatsCard';
@@ -35,7 +35,7 @@ export default function Analytics() {
   const loadAnalytics = useCallback(async (guildId: string) => {
     setLoading(true);
     try {
-      const token = localStorage.getItem('onne_token');
+      const token = localStorage.getItem('saya_token');
       const daysMap: any = { '24h': 1, '7d': 7, '30d': 30, '90d': 90 };
       const days = daysMap[timeRange] || 7;
       
@@ -146,7 +146,7 @@ export default function Analytics() {
   };
 
   useEffect(() => {
-    const savedGuildId = localStorage.getItem('onne_selected_guild');
+    const savedGuildId = localStorage.getItem('saya_selected_guild');
     if (savedGuildId) {
       setSelectedGuildId(savedGuildId);
       loadAnalytics(savedGuildId);
@@ -209,7 +209,7 @@ export default function Analytics() {
   return (
     <DashboardLayout>
       <Head>
-        <title>Analytics - ONNE</title>
+        <title>Analytics - Saya</title>
       </Head>
 
       <div className="space-y-4 sm:space-y-6">
@@ -250,7 +250,7 @@ export default function Analytics() {
                 <div className="text-xs text-gray-500 dark:text-gray-400">Loading report...</div>
               ) : (
                 <span className={`inline-flex items-center px-3 py-1 rounded-full border text-xs font-bold uppercase ${churnRiskTone}`}>
-                  {churnRisk?.level || 'low'} risk • {churnRisk?.score ?? 0}/100
+                  {churnRisk?.level || 'low'} risk Ã¢â‚¬Â¢ {churnRisk?.score ?? 0}/100
                 </span>
               )}
             </div>

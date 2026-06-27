@@ -69,6 +69,7 @@ class BusinessReportService {
     let settings = await GuildSettings.findOne({ guildId });
     if (!settings) settings = new GuildSettings({ guildId });
     const businessEngine = ensureBusinessEngineShape(settings);
+    settings.markModified('businessEngine');
     await settings.save();
     return { settings, businessEngine };
   }
@@ -101,6 +102,7 @@ class BusinessReportService {
       businessEngine.weeklyReportHourUtc = Math.floor(parsed);
     }
 
+    settings.markModified('businessEngine');
     await settings.save();
     return businessEngine;
   }
@@ -341,6 +343,7 @@ class BusinessReportService {
     }
 
     businessEngine.lastWeeklyReportSentAt = new Date();
+    settings.markModified('businessEngine');
     await settings.save();
 
     const cadence = accessContext.limits.reportCadenceDays >= 30 ? 'monthly' : 'weekly';
@@ -385,6 +388,7 @@ class BusinessReportService {
     for (const doc of docs) {
       try {
         const businessEngine = ensureBusinessEngineShape(doc);
+        doc.markModified('businessEngine');
         await doc.save();
 
         const accessContext = await creatorBusinessAccessService.getGuildAccess(doc.guildId);

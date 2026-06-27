@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
@@ -40,7 +40,7 @@ export default function Login() {
     const redirectPath = getSafeRedirectPath();
 
     // Check if already logged in
-    const token = localStorage.getItem('onne_token');
+    const token = localStorage.getItem('saya_token');
     if (token) {
       router.push(redirectPath);
       return;
@@ -68,8 +68,8 @@ export default function Login() {
       const data = await response.json();
       
       if (data.token) {
-        localStorage.setItem('onne_token', data.token);
-        localStorage.setItem('onne_user', JSON.stringify(data.user));
+        localStorage.setItem('saya_token', data.token);
+        localStorage.setItem('saya_user', JSON.stringify(data.user));
         if (joinServer) {
           window.open(SUPPORT_INVITE, '_blank', 'noopener,noreferrer');
         }
@@ -100,8 +100,8 @@ export default function Login() {
   return (
     <>
       <Head>
-        <title>Login - ONNE</title>
-        <meta name="description" content="Sign in to ONNE — premium Discord AI management platform." />
+        <title>Login - Saya</title>
+        <meta name="description" content="Sign in to Saya Ã¢â‚¬â€ premium Discord AI management platform." />
       </Head>
 
       <div className="relative min-h-screen bg-[#02040a] text-white selection:bg-blue-500/30 selection:text-blue-200 overflow-x-hidden font-sans flex items-center justify-center p-4">
@@ -197,10 +197,10 @@ export default function Login() {
               {/* Logo & Title */}
               <div className="text-center mb-8">
                 <Link href="/" className="inline-flex items-center justify-center w-20 h-20 sm:w-24 sm:h-24 mb-5 cursor-pointer hover:opacity-80 transition-opacity">
-                  <img src="/ONNElogo.png" alt="ONNE" className="w-full h-full object-contain scale-110" />
+                  <img src="/Sayalogo.png" alt="Saya" className="w-full h-full object-contain scale-110" />
                 </Link>
                 <h1 className="notranslate text-2xl sm:text-3xl font-black mb-2 bg-gradient-to-r from-blue-300 via-blue-400 to-blue-500 bg-clip-text text-transparent">
-                  ONNE
+                  Saya
                 </h1>
                 <p className="text-gray-400 text-sm sm:text-base">
                   Sign in to access your dashboard
@@ -250,7 +250,7 @@ export default function Login() {
                   </svg>
                 </div>
                 <span className="text-sm text-gray-400 group-hover:text-gray-200 transition-colors duration-300">
-                  Join the official ONNE support server
+                  Join the official Saya support server
                 </span>
               </label>
 
@@ -283,7 +283,7 @@ export default function Login() {
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
                   <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-blue-500"></span>
                 </span>
-                You'll be redirected to Discord to authorize ONNE
+                  You'll be redirected to Discord to authorize Saya
               </p>
             </div>
           </div>
@@ -294,7 +294,7 @@ export default function Login() {
               href="/"
               className="group relative inline-flex items-center text-sm text-gray-500 hover:text-blue-400 transition-colors duration-300"
             >
-              <span className="mr-1.5 group-hover:-translate-x-1 transition-transform duration-300">←</span>
+              <span className="mr-1.5 group-hover:-translate-x-1 transition-transform duration-300">Ã¢â€ Â</span>
               Back to home
               <span className="absolute -bottom-0.5 left-0 w-0 h-[1px] bg-gradient-to-r from-blue-400 to-indigo-500 group-hover:w-full transition-all duration-500 ease-out rounded-full" />
             </Link>

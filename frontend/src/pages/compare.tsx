@@ -1,4 +1,4 @@
-import Head from 'next/head';
+﻿import Head from 'next/head';
 import Link from 'next/link';
 import { ArrowRight, Check, Info, X } from 'lucide-react';
 import LanguageBanner from '@/components/LanguageBanner';
@@ -7,7 +7,7 @@ const rows = [
   {
     feature: 'AI Moderation',
     note: 'Uses AI to help catch bad messages faster.',
-    onne: true,
+    Saya: true,
     mee6: true,
     arcane: false,
     probot: false,
@@ -16,7 +16,7 @@ const rows = [
   {
     feature: 'Translation Automation',
     note: 'Translates chat automatically inside your server.',
-    onne: true,
+    Saya: true,
     mee6: false,
     arcane: false,
     probot: false,
@@ -25,7 +25,7 @@ const rows = [
   {
     feature: 'Backups + Restore',
     note: 'Saves your server setup so you can restore it later.',
-    onne: true,
+    Saya: true,
     mee6: false,
     arcane: false,
     probot: false,
@@ -33,8 +33,8 @@ const rows = [
   },
   {
     feature: 'Bridge / Cross-Server',
-    note: 'Lets communities connect across different servers.',
-    onne: true,
+    note: 'Lets communities cSayact across different servers.',
+    Saya: true,
     mee6: false,
     arcane: false,
     probot: false,
@@ -43,7 +43,7 @@ const rows = [
   {
     feature: 'Web Dashboard Depth',
     note: 'How much control and setup you get in the dashboard.',
-    onne: 'Advanced',
+    Saya: 'Advanced',
     mee6: 'Medium',
     arcane: 'Basic',
     probot: 'Medium',
@@ -52,7 +52,7 @@ const rows = [
   {
     feature: 'Starting Price',
     note: 'The usual entry price for the main paid plan.',
-    onne: '$3.99',
+    Saya: '$3.99',
     mee6: '$11.95',
     arcane: '$7',
     probot: '$5',
@@ -87,7 +87,7 @@ export default function ComparePage() {
   return (
     <>
       <Head>
-        <title>Compare | ONNE</title>
+        <title>Compare | Saya</title>
       </Head>
 
       <div className="min-h-screen bg-[#04060b] text-white">
@@ -96,8 +96,8 @@ export default function ComparePage() {
           <nav className="w-full border-b border-white/5 bg-[#04060b]/70 backdrop-blur-2xl">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-12 h-20 flex items-center justify-between">
               <Link href="/" className="flex items-center gap-3">
-                <img src="/ONNElogo.png" alt="ONNE" className="w-10 h-10 object-contain" />
-                <span className="notranslate text-xl font-black bg-gradient-to-r from-blue-300 via-blue-400 to-blue-500 bg-clip-text text-transparent">ONNE</span>
+                <img src="/Sayalogo.png" alt="Saya" className="w-10 h-10 object-contain" />
+                <span className="notranslate text-xl font-black bg-gradient-to-r from-blue-300 via-blue-400 to-blue-500 bg-clip-text text-transparent">Saya</span>
               </Link>
               <div className="hidden md:flex items-center gap-8 text-xs font-bold uppercase tracking-widest text-gray-400">
                 <Link href="/commands" className="hover:text-blue-400 transition-colors">Commands</Link>
@@ -114,8 +114,8 @@ export default function ComparePage() {
 
         <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-12 pt-40 pb-24">
           <div className="text-center mb-10">
-            <h1 className="text-4xl md:text-6xl font-black mb-4">Why ONNE Wins</h1>
-            <p className="text-gray-400 max-w-3xl mx-auto">A clear comparison against popular Discord bots. ONNE is designed for stronger value at lower entry cost.</p>
+            <h1 className="text-4xl md:text-6xl font-black mb-4">Why Saya Wins</h1>
+            <p className="text-gray-400 max-w-3xl mx-auto">A clear comparison against popular Discord bots. Saya is designed for stronger value at lower entry cost.</p>
           </div>
 
           <div className="overflow-x-auto rounded-3xl border border-white/10 bg-white/[0.03] backdrop-blur-sm">
@@ -123,7 +123,7 @@ export default function ComparePage() {
               <thead>
                 <tr className="border-b border-white/10">
                   <th className="text-left p-4 text-xs uppercase tracking-widest text-gray-400">Feature</th>
-                  <th className="p-4 text-sm font-black text-blue-300">ONNE</th>
+                  <th className="p-4 text-sm font-black text-blue-300">Saya</th>
                   <th className="p-4 text-sm font-black">MEE6</th>
                   <th className="p-4 text-sm font-black">Arcane</th>
                   <th className="p-4 text-sm font-black">ProBot</th>
@@ -134,7 +134,7 @@ export default function ComparePage() {
                 {rows.map((row) => (
                   <tr key={row.feature} className="border-b border-white/5 last:border-none">
                     <td className="p-4 align-top">{renderFeature(row.feature, row.note)}</td>
-                    <td className="p-4 text-center">{renderCell(row.onne)}</td>
+                    <td className="p-4 text-center">{renderCell(row.Saya)}</td>
                     <td className="p-4 text-center">{renderCell(row.mee6)}</td>
                     <td className="p-4 text-center">{renderCell(row.arcane)}</td>
                     <td className="p-4 text-center">{renderCell(row.probot)}</td>

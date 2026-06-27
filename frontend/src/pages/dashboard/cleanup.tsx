@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useCallback } from 'react';
+﻿import { useEffect, useMemo, useState, useCallback } from 'react';
 import Head from 'next/head';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'react-hot-toast';
@@ -104,10 +104,10 @@ export default function MessageCleanupPage() {
     return JSON.stringify(settings) !== JSON.stringify(initialSettings);
   }, [settings, initialSettings]);
 
-  const selectedGuildId = typeof window !== 'undefined' ? localStorage.getItem('onne_selected_guild') : null;
+  const selectedGuildId = typeof window !== 'undefined' ? localStorage.getItem('saya_selected_guild') : null;
 
   const loadData = useCallback(async () => {
-    const guildId = localStorage.getItem('onne_selected_guild');
+    const guildId = localStorage.getItem('saya_selected_guild');
     if (!guildId) return;
 
     setLoading(true);
@@ -326,7 +326,7 @@ export default function MessageCleanupPage() {
   return (
     <DashboardLayout>
       <Head>
-        <title>Message Cleanup | ONNE Dashboard</title>
+        <title>Message Cleanup | Saya Dashboard</title>
       </Head>
 
       <div className="p-3 sm:p-6 lg:p-8 max-w-6xl mx-auto space-y-6 sm:space-y-8 pb-24 sm:pb-8">

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+﻿import { useCallback, useEffect, useState } from 'react';
 import Head from 'next/head';
 import DashboardLayout from '@/components/DashboardLayout';
 import LoadingScreen from '@/components/LoadingScreen';
@@ -31,7 +31,7 @@ type CharacterSettings = {
 
 const defaults: CharacterSettings = {
   enabled: false,
-  characterName: 'ONNE Assistant',
+  characterName: 'Saya Assistant',
   personality: 'Helpful, concise, friendly, and practical. Prioritize clear guidance and actionable steps.',
   tone: 'friendly',
   useCase: 'hybrid',
@@ -125,7 +125,7 @@ export default function AICharacterPage() {
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const syncGuild = () => setSelectedGuildId(localStorage.getItem('onne_selected_guild'));
+    const syncGuild = () => setSelectedGuildId(localStorage.getItem('saya_selected_guild'));
     syncGuild();
     window.addEventListener('guildChanged', syncGuild);
     return () => window.removeEventListener('guildChanged', syncGuild);
@@ -189,7 +189,7 @@ export default function AICharacterPage() {
   return (
     <DashboardLayout>
       <Head>
-        <title>AI Character - ONNE</title>
+        <title>AI Character - Saya</title>
       </Head>
 
       <div className="max-w-7xl mx-auto space-y-6">
@@ -580,12 +580,12 @@ export default function AICharacterPage() {
                     <Wand2 className="w-5 h-5" />
                   </div>
                   <div>
-                    <div className="font-black text-white">{settings.characterName || 'ONNE Assistant'}</div>
-                    <div className="text-xs text-white/70 capitalize">{settings.tone} • {settings.useCase}</div>
+                    <div className="font-black text-white">{settings.characterName || 'Saya Assistant'}</div>
+                    <div className="text-xs text-white/70 capitalize">{settings.tone} Ã¢â‚¬Â¢ {settings.useCase}</div>
                   </div>
                 </div>
                 <div className="mt-3 text-sm text-white/90 leading-relaxed">
-                  “I can help with {settings.useCase === 'support'
+                  Ã¢â‚¬Å“I can help with {settings.useCase === 'support'
                     ? 'support requests and issue resolution'
                     : settings.useCase === 'community'
                       ? 'community chat and Q&A'
@@ -602,7 +602,7 @@ export default function AICharacterPage() {
                     ? ` Use ${settings.prefix || '!ai'} to talk to me.`
                     : settings.interactionMode === 'all'
                       ? ` Mention me, reply to me, or use ${settings.prefix || '!ai'}.`
-                      : ' Mention me or reply to my message to continue.'}”
+                      : ' Mention me or reply to my message to continue.'}Ã¢â‚¬Â
                 </div>
               </div>
             </div>
@@ -636,7 +636,7 @@ export default function AICharacterPage() {
               </div>
               <div className="text-[11px] text-emerald-700/80 dark:text-emerald-200 mt-2 flex items-center gap-1">
                 <Brain className="w-3.5 h-3.5" />
-                Runs on ONNE’s AI stack automatically.
+                Runs on SayaÃ¢â‚¬â„¢s AI stack automatically.
               </div>
             </div>
           </motion.div>

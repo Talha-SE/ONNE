@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
+﻿import { useEffect, useState, useCallback } from 'react';
 import Head from 'next/head';
 import DashboardLayout from '@/components/DashboardLayout';
 import LoadingScreen from '@/components/LoadingScreen';
@@ -43,7 +43,7 @@ export default function Tickets() {
     embedDescription: 'Click the button below to open a support ticket.',
     embedColor: '#5865F2',
     buttonText: 'Open Ticket',
-    buttonEmoji: '🎫',
+    buttonEmoji: 'Ã°Å¸Å½Â«',
     buttonStyle: 'Primary',
     supportRoleId: '',
     ticketCategory: '',
@@ -55,7 +55,7 @@ export default function Tickets() {
     if (typeof window === 'undefined') return;
 
     const syncSelectedGuild = () => {
-      setSelectedGuildId(localStorage.getItem('onne_selected_guild'));
+      setSelectedGuildId(localStorage.getItem('saya_selected_guild'));
     };
 
     syncSelectedGuild();
@@ -113,7 +113,7 @@ export default function Tickets() {
   };
 
   const handleCreate = async () => {
-    const savedGuildId = localStorage.getItem('onne_selected_guild');
+    const savedGuildId = localStorage.getItem('saya_selected_guild');
     if (!savedGuildId) return;
 
     if (!newPanel.name || !newPanel.channelId) {
@@ -132,7 +132,7 @@ export default function Tickets() {
         embedDescription: 'Click the button below to open a support ticket.',
         embedColor: '#5865F2',
         buttonText: 'Open Ticket',
-        buttonEmoji: '🎫',
+        buttonEmoji: 'Ã°Å¸Å½Â«',
         buttonStyle: 'Primary',
         supportRoleId: '',
         ticketCategory: '',
@@ -148,7 +148,7 @@ export default function Tickets() {
   };
 
   const handleDelete = async (panelId: string) => {
-    const savedGuildId = localStorage.getItem('onne_selected_guild');
+    const savedGuildId = localStorage.getItem('saya_selected_guild');
     if (!savedGuildId) return;
 
     if (!confirm('Are you sure you want to delete this ticket panel? This will also try to delete the message in Discord.')) return;
@@ -164,7 +164,7 @@ export default function Tickets() {
   };
 
   const handleCloseTicket = async (ticketId: string) => {
-    const savedGuildId = localStorage.getItem('onne_selected_guild');
+    const savedGuildId = localStorage.getItem('saya_selected_guild');
     if (!savedGuildId) return;
     if (!confirm('Are you sure you want to force close this ticket? This will delete the channel and save a transcript.')) return;
 
@@ -190,7 +190,7 @@ export default function Tickets() {
   return (
     <DashboardLayout>
       <Head>
-        <title>Tickets | ONNE Dashboard</title>
+        <title>Tickets | Saya Dashboard</title>
       </Head>
 
       <div className="relative max-w-7xl mx-auto">
@@ -301,7 +301,7 @@ export default function Tickets() {
                       <div className="w-10 h-10 rounded-full bg-blue-500 shrink-0"></div>
                       <div className="flex-1">
                         <div className="flex items-baseline gap-2">
-                           <span className="font-semibold text-white">ONNE</span>
+                           <span className="font-semibold text-white">Saya</span>
                            <span className="text-xs text-gray-400">BOT</span>
                         </div>
                         <div className="mt-1 bg-[#2f3136] rounded border-l-4 p-3" style={{ borderLeftColor: panel.embedColor }}>
@@ -629,7 +629,7 @@ export default function Tickets() {
                       <div className="w-10 h-10 rounded-full bg-blue-500 shrink-0"></div>
                       <div className="flex-1">
                         <div className="flex items-baseline gap-2">
-                           <span className="font-semibold text-white">ONNE</span>
+                           <span className="font-semibold text-white">Saya</span>
                            <span className="text-xs text-gray-400">BOT</span>
                            <span className="text-xs text-gray-400">Today at 12:00 PM</span>
                         </div>

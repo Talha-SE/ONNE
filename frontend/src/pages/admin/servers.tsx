@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+﻿import { useState, useEffect, useMemo } from 'react';
 import AdminLayout from '../../components/AdminLayout';
 import Modal from '../../components/Modal';
 import { fetchAdminServers, deleteAdminServer, fetchServerMembers } from '../../utils/api';
@@ -298,7 +298,7 @@ export default function AdminServers() {
                                 {server.name?.[0] || '?'}
                               </div>
                             )}
-                            <div className="absolute -bottom-1 -right-1 w-5 h-5 bg-green-500 border-4 border-background rounded-full shadow-[0_0_10px_rgba(34,197,94,0.5)]" title="Connected" />
+                            <div className="absolute -bottom-1 -right-1 w-5 h-5 bg-green-500 border-4 border-background rounded-full shadow-[0_0_10px_rgba(34,197,94,0.5)]" title="CSayacted" />
                           </div>
                           <div className="flex flex-col min-w-0">
                             <span className="font-black text-foreground text-lg truncate group-hover:text-primary transition-colors">{server.name || 'Unknown Server'}</span>

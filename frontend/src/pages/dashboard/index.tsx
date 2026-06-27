@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
+﻿import { useEffect, useState, useCallback } from 'react';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
@@ -36,7 +36,7 @@ export default function Dashboard() {
   const [greeting, setGreeting] = useState('Welcome back');
 
   useEffect(() => {
-    const userData = localStorage.getItem('onne_user');
+    const userData = localStorage.getItem('saya_user');
     if (userData) {
       setUser(JSON.parse(userData));
     }
@@ -48,7 +48,7 @@ export default function Dashboard() {
   }, []);
 
   const loadStats = useCallback(async () => {
-    const savedGuildId = localStorage.getItem('onne_selected_guild');
+    const savedGuildId = localStorage.getItem('saya_selected_guild');
     if (!savedGuildId) {
       setError('no-guild');
       setLoading(false);
@@ -74,8 +74,8 @@ export default function Dashboard() {
   }, []);
 
   const checkAuth = useCallback(async () => {
-    const token = localStorage.getItem('onne_token');
-    const userData = localStorage.getItem('onne_user');
+    const token = localStorage.getItem('saya_token');
+    const userData = localStorage.getItem('saya_user');
     
     if (!token || !userData) {
       setLoading(false);
@@ -118,7 +118,7 @@ export default function Dashboard() {
     return (
       <>
         <Head>
-          <title>Dashboard - ONNE</title>
+          <title>Dashboard - Saya</title>
         </Head>
 
         <DashboardLayout>
@@ -180,9 +180,9 @@ export default function Dashboard() {
                 <div className="w-20 h-20 bg-primary/10 dark:bg-primary/20 rounded-2xl flex items-center justify-center mx-auto mb-6">
                   <Sparkles className="w-10 h-10 text-primary" />
                 </div>
-                <h2 className="text-3xl font-bold mb-4 text-foreground">Get Started with ONNE</h2>
+                <h2 className="text-3xl font-bold mb-4 text-foreground">Get Started with Saya</h2>
                 <p className="text-muted-foreground mb-8 text-lg">
-                  Add the ONNE bot to your Discord server to unlock powerful analytics, moderation, and automation tools.
+                  Add the Saya bot to your Discord server to unlock powerful analytics, moderation, and automation tools.
                 </p>
                 <a
                   href="https://discord.com/api/oauth2/authorize?client_id=1469661728190234736&permissions=8&scope=bot%20applications.commands"
@@ -216,7 +216,7 @@ export default function Dashboard() {
   return (
     <>
       <Head>
-        <title>Dashboard - ONNE</title>
+        <title>Dashboard - Saya</title>
       </Head>
 
       <DashboardLayout>
@@ -353,7 +353,7 @@ export default function Dashboard() {
               <Bot className="w-16 h-16 text-muted-foreground mb-4" />
               <h3 className="text-xl font-bold text-foreground">No Data Available</h3>
               <p className="text-muted-foreground max-w-md mt-2">
-                Connect your bot to a server and start chatting to see analytics appear here.
+                CSayact your bot to a server and start chatting to see analytics appear here.
               </p>
             </div>
           )}

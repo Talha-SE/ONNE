@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
+﻿import { useEffect, useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { createPortal } from 'react-dom';
 import Head from 'next/head';
@@ -459,7 +459,7 @@ export default function Moderation() {
   }, []);
 
   useEffect(() => {
-    const savedGuildId = localStorage.getItem('onne_selected_guild');
+    const savedGuildId = localStorage.getItem('saya_selected_guild');
     if (savedGuildId) {
       setSelectedGuildId(savedGuildId);
       loadData(savedGuildId);
@@ -576,7 +576,7 @@ export default function Moderation() {
   return (
     <DashboardLayout>
       <Head>
-        <title>Moderation - ONNE</title>
+        <title>Moderation - Saya</title>
       </Head>
 
       <div className="space-y-6">
@@ -753,7 +753,7 @@ export default function Moderation() {
                     <SettingsIcon className="w-6 h-6 text-primary" />
                     Moderation Settings
                   </h2>
-                  <p className="text-sm text-muted-foreground dark:text-gray-400">Configure how ONNE handles server security</p>
+                  <p className="text-sm text-muted-foreground dark:text-gray-400">Configure how Saya handles server security</p>
                 </div>
                 <button
                   onClick={handleSaveSettings}

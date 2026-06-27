@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+﻿import { useState, useEffect } from 'react';
 import Head from 'next/head';
 import DashboardLayout from '@/components/DashboardLayout';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -74,7 +74,7 @@ export default function FeedbackPage() {
   useEffect(() => {
     // Decode user from token or get from localStorage
     // This is a simplified approach. Ideally use a context or proper auth hook.
-    const token = localStorage.getItem('onne_token');
+    const token = localStorage.getItem('saya_token');
     if (token) {
       try {
         const base64Url = token.split('.')[1];
@@ -163,7 +163,7 @@ export default function FeedbackPage() {
   return (
     <DashboardLayout>
       <Head>
-        <title>Feedback & Requests | Onne</title>
+        <title>Feedback & Requests | Saya</title>
       </Head>
 
       <div className="p-4 sm:p-6 max-w-7xl mx-auto space-y-8">
@@ -174,7 +174,7 @@ export default function FeedbackPage() {
               Feedback & Requests
             </h1>
             <p className="text-muted-foreground">
-              Help us improve Onne by sharing your ideas or reporting issues.
+              Help us improve Saya by sharing your ideas or reporting issues.
             </p>
           </div>
           

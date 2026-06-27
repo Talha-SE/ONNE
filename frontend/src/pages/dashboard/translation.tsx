@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
+﻿import { useEffect, useState, useCallback } from 'react';
 import Head from 'next/head';
 import DashboardLayout from '@/components/DashboardLayout';
 import LoadingScreen from '@/components/LoadingScreen';
@@ -145,7 +145,7 @@ export default function AITranslation() {
   ];
 
   const loadData = useCallback(async () => {
-    const savedGuildId = localStorage.getItem('onne_selected_guild');
+    const savedGuildId = localStorage.getItem('saya_selected_guild');
     if (!savedGuildId) return;
 
     setLoading(true);
@@ -200,7 +200,7 @@ export default function AITranslation() {
   }, [loadData]);
 
   const handleSave = async () => {
-    const savedGuildId = localStorage.getItem('onne_selected_guild');
+    const savedGuildId = localStorage.getItem('saya_selected_guild');
     if (!savedGuildId) return;
 
     setSaving(true);
@@ -242,7 +242,7 @@ export default function AITranslation() {
   return (
     <DashboardLayout>
       <Head>
-        <title>AI Translation | ONNE Dashboard</title>
+        <title>AI Translation | Saya Dashboard</title>
       </Head>
 
       <div className="p-3 sm:p-6 lg:p-8 max-w-6xl mx-auto space-y-4 sm:space-y-8 pb-24 sm:pb-8">

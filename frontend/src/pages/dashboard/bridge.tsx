@@ -102,7 +102,7 @@ export default function BridgePage() {
   });
 
   useEffect(() => {
-    const selectedGuild = localStorage.getItem('onne_selected_guild') || '';
+    const selectedGuild = localStorage.getItem('saya_selected_guild') || '';
     setGuildId(selectedGuild);
   }, []);
 
@@ -255,7 +255,7 @@ export default function BridgePage() {
   return (
     <DashboardLayout>
       <Head>
-        <title>Bridge | ONNE Dashboard</title>
+        <title>Bridge | Saya Dashboard</title>
       </Head>
 
       <div className="relative">
@@ -271,8 +271,8 @@ export default function BridgePage() {
                 Cross-Server Bridge
               </h1>
               <p className="text-gray-400 mt-2 max-w-3xl">
-                Create temporary cross-server events where messages are relayed in real-time through ONNE bridge channels.
-                Both servers must have ONNE and both server admins must opt in / join the same event.
+                Create temporary cross-server events where messages are relayed in real-time through Saya bridge channels.
+                Both servers must have Saya and both server admins must opt in / join the same event.
               </p>
             </div>
 
@@ -375,7 +375,7 @@ export default function BridgePage() {
               <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-5 md:p-7">
                 <h2 className="text-xl md:text-2xl font-black text-white mb-2">Enable Bridge for This Server</h2>
                 <p className="text-gray-400 mb-5">
-                  Bridge only works when both server admins opt in and ONNE is present in both servers.
+                  Bridge only works when both server admins opt in and Saya is present in both servers.
                 </p>
 
                 <div className="grid md:grid-cols-2 gap-4">
@@ -519,19 +519,19 @@ export default function BridgePage() {
                             {match.riskLevel || 'low'} risk
                           </span>
                         </div>
-                        <div className="text-xs text-gray-400 mt-1">{match.category} • {match.audienceSize}</div>
+                        <div className="text-xs text-gray-400 mt-1">{match.category} â€¢ {match.audienceSize}</div>
                         <div className="mt-2 text-sm text-blue-300 font-bold">Match: {match.matchScore ?? '--'}%</div>
                         <div className="text-xs text-gray-300 mt-1">
                           Trust {match.trustScore}% | Partner {match.partnerQualityScore ?? '--'}% | Reliability {match.reliabilityScore ?? '--'}%
                         </div>
                         {Array.isArray(match.reasons) && match.reasons.length > 0 && (
                           <div className="mt-2 text-xs text-emerald-300">
-                            {match.reasons.slice(0, 2).join(' • ')}
+                            {match.reasons.slice(0, 2).join(' â€¢ ')}
                           </div>
                         )}
                         {Array.isArray(match.riskFlags) && match.riskFlags.length > 0 && (
                           <div className="mt-1 text-xs text-amber-300">
-                            {match.riskFlags.slice(0, 2).join(' • ')}
+                            {match.riskFlags.slice(0, 2).join(' â€¢ ')}
                           </div>
                         )}
                       </div>
@@ -635,7 +635,7 @@ function TutorialModal({ open, onClose }: { open: boolean; onClose: () => void }
               <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
                 <div className="text-blue-300 font-bold mb-2">1. Prerequisites</div>
                 <p className="text-gray-300 text-sm">
-                  ONNE must be invited in every server that wants to bridge. Server admin must have Manage Server permissions.
+                  Saya must be invited in every server that wants to bridge. Server admin must have Manage Server permissions.
                 </p>
               </div>
               <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
@@ -653,7 +653,7 @@ function TutorialModal({ open, onClose }: { open: boolean; onClose: () => void }
               <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
                 <div className="text-blue-300 font-bold mb-2">4. Live Bridge</div>
                 <p className="text-gray-300 text-sm">
-                  At start time, ONNE creates temporary bridge channels and relays messages safely between participant servers.
+                  At start time, Saya creates temporary bridge channels and relays messages safely between participant servers.
                 </p>
               </div>
               <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4 md:col-span-2">
@@ -793,7 +793,7 @@ function CreateEventModal({
 
         <div className="mt-5 p-3 rounded-xl border border-blue-500/30 bg-blue-500/10 text-blue-200 text-sm flex items-start gap-2">
           <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
-          Both servers need ONNE installed and admins must join the same event to bridge successfully.
+          Both servers need Saya installed and admins must join the same event to bridge successfully.
         </div>
 
         <div className="mt-5 flex justify-end gap-3">

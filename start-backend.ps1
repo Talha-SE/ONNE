@@ -1,5 +1,5 @@
-# Start Backend Script
-Write-Host "🤖 Starting ONNE Backend..." -ForegroundColor Cyan
+﻿# Start Backend Script
+Write-Host "ðŸ¤– Starting Saya Backend..." -ForegroundColor Cyan
 Write-Host ""
 
 # Check if .env exists and has token
@@ -7,7 +7,7 @@ $envPath = "backend\.env"
 if (Test-Path $envPath) {
     $envContent = Get-Content $envPath -Raw
     if ($envContent -match "DISCORD_TOKEN=your_discord_bot_token_here") {
-        Write-Host "⚠️  WARNING: You haven't set your Discord bot token!" -ForegroundColor Yellow
+        Write-Host "âš ï¸  WARNING: You haven't set your Discord bot token!" -ForegroundColor Yellow
         Write-Host ""
         Write-Host "Please edit backend\.env and add:" -ForegroundColor Cyan
         Write-Host "  DISCORD_TOKEN=your_actual_token_here" -ForegroundColor White
@@ -22,7 +22,7 @@ if (Test-Path $envPath) {
         }
     }
 } else {
-    Write-Host "❌ .env file not found!" -ForegroundColor Red
+    Write-Host "âŒ .env file not found!" -ForegroundColor Red
     Write-Host "Please copy .env.example to .env and configure it" -ForegroundColor Yellow
     exit 1
 }

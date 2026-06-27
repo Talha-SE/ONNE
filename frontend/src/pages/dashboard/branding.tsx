@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Head from 'next/head';
 import { motion } from 'framer-motion';
 import { Crown, Gem, ImagePlus, Save, Sparkles, Wand2 } from 'lucide-react';
@@ -157,7 +157,7 @@ export default function BrandingPage() {
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const syncSelectedGuild = () => setSelectedGuildId(localStorage.getItem('onne_selected_guild'));
+    const syncSelectedGuild = () => setSelectedGuildId(localStorage.getItem('saya_selected_guild'));
     syncSelectedGuild();
     window.addEventListener('guildChanged', syncSelectedGuild);
     return () => window.removeEventListener('guildChanged', syncSelectedGuild);
@@ -252,9 +252,9 @@ export default function BrandingPage() {
     }
   };
 
-  const previewName = useMemo(() => branding.botDisplayName || 'ONNE Premium', [branding.botDisplayName]);
+  const previewName = useMemo(() => branding.botDisplayName || 'Saya Premium', [branding.botDisplayName]);
   const previewTag = useMemo(() => branding.headerTagline || 'Modern automation, fully branded.', [branding.headerTagline]);
-  const previewFooter = useMemo(() => branding.footerText || 'Powered by ONNE Brand Studio', [branding.footerText]);
+  const previewFooter = useMemo(() => branding.footerText || 'Powered by Saya Brand Studio', [branding.footerText]);
   const avatarStatus = useMemo(() => getAvatarStatus(branding.botAvatarUrl), [branding.botAvatarUrl]);
 
   if (loading || gateLoading) {
@@ -268,7 +268,7 @@ export default function BrandingPage() {
   return (
     <DashboardLayout>
       <Head>
-        <title>Branding Studio - ONNE</title>
+        <title>Branding Studio - Saya</title>
       </Head>
 
       <div className="relative">
@@ -299,7 +299,7 @@ export default function BrandingPage() {
                 <div className="md:col-span-2 flex items-center justify-between p-4 rounded-2xl border border-gray-200 dark:border-white/10 bg-gray-50/80 dark:bg-white/[0.03]">
                   <div>
                     <div className="font-bold text-gray-900 dark:text-white">Enable Custom Branding</div>
-                    <div className="text-xs text-gray-500 mt-1">Applies this brand profile to premium-ready ONNE experiences.</div>
+                    <div className="text-xs text-gray-500 mt-1">Applies this brand profile to premium-ready Saya experiences.</div>
                   </div>
                   <button
                     onClick={() => setBranding((s) => ({ ...s, enabled: !s.enabled }))}
@@ -473,7 +473,7 @@ export default function BrandingPage() {
                   </div>
 
                   <div className="mt-4 p-3 rounded-xl bg-white/5 border border-white/10 text-white/90 text-sm leading-relaxed">
-                    Branded response card preview. Accent, avatar, and identity settings will render in compatible ONNE modules.
+                    Branded response card preview. Accent, avatar, and identity settings will render in compatible Saya modules.
                   </div>
 
                   <div className="mt-4 flex items-center justify-between">

@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react';
+﻿import { useState, useMemo, useEffect } from 'react';
 import AdminLayout from '../../components/AdminLayout';
 import Modal from '../../components/Modal';
 import { sendAdminBroadcast, fetchAdminServers } from '../../utils/api';
@@ -42,7 +42,7 @@ const TEMPLATES = [
     color: 'text-blue-500',
     bgColor: 'bg-blue-500/10',
     description: 'Announce a new capability or update.',
-    content: '**[New Feature Release]**\n\nWe\'ve just launched **[Feature Name]**! 🚀\n\nYou can now **[Brief Description]**, helping you manage your server more efficiently. Check it out now in your dashboard!\n\n*Onne Team*'
+    content: '**[New Feature Release]**\n\nWe\'ve just launched **[Feature Name]**! Ã°Å¸Å¡â‚¬\n\nYou can now **[Brief Description]**, helping you manage your server more efficiently. Check it out now in your dashboard!\n\n*Saya Team*'
   },
   {
     id: 'security',
@@ -60,7 +60,7 @@ const TEMPLATES = [
     color: 'text-violet-500',
     bgColor: 'bg-violet-500/10',
     description: 'Celebrate community achievements.',
-    content: '**[Community Milestone Reached!]** 🏆\n\nOnne has officially reached **[Number]** servers! \n\nThank you to our amazing community for the continued trust and support. We have massive updates coming soon to celebrate this journey together!'
+    content: '**[Community Milestone Reached!]** Ã°Å¸Ââ€ \n\nSaya has officially reached **[Number]** servers! \n\nThank you to our amazing community for the continued trust and support. We have massive updates coming soon to celebrate this journey together!'
   }
 ];
 
@@ -344,7 +344,7 @@ export default function AdminBroadcast() {
             {broadcastType === 'all' && (
               <div className="py-8 text-center bg-muted/20 rounded-2xl border border-dashed border-border/50">
                 <Globe className="w-8 h-8 text-muted-foreground mx-auto mb-2 opacity-20" />
-                <p className="text-xs font-bold text-muted-foreground">Broadcasting to all connected servers</p>
+                <p className="text-xs font-bold text-muted-foreground">Broadcasting to all cSayacted servers</p>
               </div>
             )}
           </div>
@@ -435,7 +435,7 @@ export default function AdminBroadcast() {
                           </div>
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center space-x-2 mb-1">
-                              <span className="font-bold text-white text-sm">Onne</span>
+                              <span className="font-bold text-white text-sm">Saya</span>
                               <span className="bg-[#5865f2] text-white text-[10px] px-1 rounded font-medium uppercase">Bot</span>
                             </div>
                             <div 
@@ -468,10 +468,10 @@ export default function AdminBroadcast() {
         description={
           deliveryType === 'dm'
             ? (broadcastType === 'all' 
-                ? "This will send a Private Message to the owners of ALL connected servers." 
+                ? "This will send a Private Message to the owners of ALL cSayacted servers." 
                 : `This will send a Private Message to the owners of ${selectedServers.length} selected server(s).`)
             : (broadcastType === 'all' 
-                ? "This will instantly broadcast your message to ALL connected servers. This action cannot be revoked."
+                ? "This will instantly broadcast your message to ALL cSayacted servers. This action cannot be revoked."
                 : `This will broadcast your message to ${selectedServers.length} selected server(s).`)
         }
       >
@@ -482,7 +482,7 @@ export default function AdminBroadcast() {
             </div>
             <div className="flex-1 min-w-0">
               <div className="flex items-center space-x-2 mb-1">
-                <span className="font-bold text-white text-xs">Onne System</span>
+                <span className="font-bold text-white text-xs">Saya System</span>
                 <span className="text-[10px] text-[#949ba4]">Preview Mode</span>
               </div>
               <p 

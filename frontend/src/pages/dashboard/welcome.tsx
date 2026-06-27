@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+﻿import { useState, useEffect, useCallback } from 'react';
 import Head from 'next/head';
 import DashboardLayout from '@/components/DashboardLayout';
 import LoadingScreen from '@/components/LoadingScreen';
@@ -89,7 +89,7 @@ export default function WelcomeGoodbye() {
   }, []);
 
   useEffect(() => {
-    const savedGuildId = localStorage.getItem('onne_selected_guild');
+    const savedGuildId = localStorage.getItem('saya_selected_guild');
     if (savedGuildId) {
       setSelectedGuildId(savedGuildId);
       loadData(savedGuildId);
@@ -366,7 +366,7 @@ export default function WelcomeGoodbye() {
                               rows={5}
                               value={settings.welcomeMessage || ''}
                               onChange={(e) => handleChange('welcomeMessage', e.target.value)}
-                              placeholder="Welcome {user} to {server}! We are glad to have you here. 🎉"
+                              placeholder="Welcome {user} to {server}! We are glad to have you here. Ã°Å¸Å½â€°"
                               className="w-full px-4 py-3 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all resize-none dark:text-white font-mono text-sm leading-relaxed"
                             />
                             <div className="absolute bottom-3 right-3 text-xs text-gray-400">
@@ -663,7 +663,7 @@ export default function WelcomeGoodbye() {
                               rows={5}
                               value={settings.goodbyeMessage || ''}
                               onChange={(e) => handleChange('goodbyeMessage', e.target.value)}
-                              placeholder="Goodbye {user}! We will miss you. 👋"
+                              placeholder="Goodbye {user}! We will miss you. Ã°Å¸â€˜â€¹"
                               className="w-full px-4 py-3 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all resize-none dark:text-white font-mono text-sm leading-relaxed"
                             />
                             <div className="absolute bottom-3 right-3 text-xs text-gray-400">

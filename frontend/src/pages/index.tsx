@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from 'react';
+﻿import { useEffect, useState, useRef } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
 import { motion, AnimatePresence, useInView } from 'framer-motion';
@@ -94,7 +94,7 @@ export default function Home() {
 
   useEffect(() => {
     setMounted(true);
-    const storedUser = localStorage.getItem('onne_user');
+    const storedUser = localStorage.getItem('saya_user');
     if (storedUser) {
       try {
         setUser(JSON.parse(storedUser));
@@ -129,19 +129,19 @@ export default function Home() {
   return (
     <>
       <Head>
-        <title>ONNE | Advanced AI Moderation Bot</title>
+        <title>Saya | Advanced AI Moderation Bot</title>
         <meta name="description" content="The advanced all-in-one moderation bot. AI chat, Translation, Security, Backup, Auto roles, Announcements, XP leveling, Birthday & more." />
       </Head>
 
       <div className="relative min-h-screen bg-[#02040a] text-white selection:bg-blue-500/30 selection:text-blue-200 overflow-x-hidden font-sans">
         {/* Animated Background Layers */}
         <div className="fixed inset-0 z-0 pointer-events-none">
-          {/* Top sweep — vibrant blend */}
+          {/* Top sweep Ã¢â‚¬â€ vibrant blend */}
           <div className="absolute top-0 left-0 right-0 h-[80vh] bg-[radial-gradient(ellipse_80%_60%_at_50%_-20%,rgba(59,130,246,0.2),rgba(99,102,241,0.12),transparent)]" />
           {/* Secondary bottom-right sweep */}
           <div className="absolute bottom-0 right-0 w-[70%] h-[60vh] bg-[radial-gradient(ellipse_60%_70%_at_80%_100%,rgba(99,102,241,0.1),rgba(139,92,246,0.06),transparent)]" />
 
-          {/* Gradient orbs — enhanced blur, richer colors, phase-shifted */}
+          {/* Gradient orbs Ã¢â‚¬â€ enhanced blur, richer colors, phase-shifted */}
           <motion.div 
             animate={{ scale: [1, 1.04, 1], opacity: [0.2, 0.35, 0.2] }}
             transition={{ duration: 10, repeat: Infinity, ease: "easeInOut", delay: 0 }}
@@ -225,10 +225,10 @@ export default function Home() {
               <div className="flex items-center justify-between h-20">
                 <Link href="/" className="flex items-center space-x-3 sm:space-x-4 group cursor-pointer">
                   <div className="relative">
-                    <img src="/ONNElogo.png" alt="ONNE" className="relative w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 object-contain scale-110" />
+                    <img src="/Sayalogo.png" alt="Saya" className="relative w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 object-contain scale-110" />
                   </div>
                   <span className="notranslate text-lg sm:text-xl md:text-2xl font-black tracking-tighter bg-gradient-to-r from-blue-300 via-blue-400 to-blue-500 bg-clip-text text-transparent whitespace-nowrap group-hover:opacity-80 transition-opacity duration-300">
-                    ONNE
+                    Saya
                   </span>
                 </Link>
                 
@@ -307,8 +307,8 @@ export default function Home() {
                 >
                   <div className="flex items-center justify-between px-6 h-20 border-b border-white/5">
                     <Link href="/" className="flex items-center space-x-3" onClick={() => setMobileMenuOpen(false)}>
-                      <img src="/ONNElogo.png" alt="ONNE" className="w-8 h-8" />
-                      <span className="text-lg font-black tracking-tighter bg-gradient-to-r from-blue-300 to-blue-500 bg-clip-text text-transparent">ONNE</span>
+                      <img src="/Sayalogo.png" alt="Saya" className="w-8 h-8" />
+                      <span className="text-lg font-black tracking-tighter bg-gradient-to-r from-blue-300 to-blue-500 bg-clip-text text-transparent">Saya</span>
                     </Link>
                     <button
                       onClick={() => setMobileMenuOpen(false)}
@@ -439,7 +439,7 @@ export default function Home() {
                     <div className="w-2.5 h-2.5 rounded-full bg-[#27c93f]" />
                   </div>
                   <div className="px-3 py-1 bg-black/20 rounded-md text-[10px] font-medium text-gray-500 font-mono">
-                    onne.app/dashboard
+                    Saya.app/dashboard
                   </div>
                   <div className="w-10" />
                 </div>
@@ -833,7 +833,7 @@ export default function Home() {
               <div>
                 <h3 className="text-3xl sm:text-4xl font-black text-white mb-3">Simple Pricing, Better Value</h3>
                 <p className="text-gray-400 max-w-2xl">
-                  ONNE is built to stay affordable while giving you powerful moderation, translation, backups, and analytics in one stack.
+                  Saya is built to stay affordable while giving you powerful moderation, translation, backups, and analytics in one stack.
                 </p>
               </div>
               <div className="flex flex-col sm:flex-row gap-3">
@@ -873,7 +873,7 @@ export default function Home() {
                   </span>
                 </h2>
                 <p className="text-base sm:text-lg text-gray-400 mb-10 font-medium max-w-xl mx-auto leading-relaxed">
-                  Join the elite circle of servers utilizing ONNE to redefine community standards.
+                  Join the elite circle of servers utilizing Saya to redefine community standards.
                 </p>
                 <div className="flex flex-col sm:flex-row gap-4 justify-center items-center w-full max-w-md mx-auto sm:max-w-none">
                   <Link
@@ -900,9 +900,9 @@ export default function Home() {
               <div className="md:col-span-4">
                 <Link href="/" className="flex items-center space-x-3 mb-6 group">
                   <div className="relative">
-                    <img src="/ONNElogo.png" alt="ONNE" className="w-8 h-8 sm:w-10 sm:h-10 relative z-10" />
+                    <img src="/Sayalogo.png" alt="Saya" className="w-8 h-8 sm:w-10 sm:h-10 relative z-10" />
                   </div>
-                  <span className="notranslate text-lg sm:text-xl font-bold tracking-tight text-white">ONNE</span>
+                  <span className="notranslate text-lg sm:text-xl font-bold tracking-tight text-white">Saya</span>
                 </Link>
                 <p className="text-gray-500 text-sm leading-relaxed max-w-sm mb-8">
                   Elevating community management through advanced AI orchestration and real-time performance analytics.
@@ -959,7 +959,7 @@ export default function Home() {
             
             <div className="pt-8 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-6">
               <div className="flex flex-col md:flex-row items-center gap-4 md:gap-8">
-                <p className="text-gray-600 text-[10px] font-bold tracking-widest uppercase">© 2026 ONNE LABS INC.</p>
+                <p className="text-gray-600 text-[10px] font-bold tracking-widest uppercase">Ã‚Â© 2026 Saya LABS INC.</p>
                 <div className="h-3 w-px bg-white/10 hidden md:block" />
                 <div className="flex gap-6 text-[10px] font-bold tracking-widest uppercase text-gray-600">
                   <Link href="/privacy" className="hover:text-gray-400 transition-colors">Privacy</Link>
