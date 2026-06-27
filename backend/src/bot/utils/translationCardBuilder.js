@@ -20,9 +20,6 @@ const LANGUAGE_FLAGS = {
   'igbo': '🇳🇬', 'hausa': '🇳🇬', 'zulu': '🇿🇦', 'xhosa': '🇿🇦',
 };
 
-// Container V2 accent color (soft blue)
-const ACCENT_COLOR = 0x5865F2;
-
 /**
  * Get flag emoji for a language name
  */
@@ -36,13 +33,10 @@ export function getFlag(lang) {
  * Uses Components V2 with type 17 (Container) + type 10 (Text Display).
  *
  * @param {Object} options
- * @param {string} options.originalText  – The original message text (truncated for display)
  * @param {Array}  options.translations  – Array of { lang, translated } objects
- * @param {Object} options.author        – Discord User object of the message author
- * @param {Object} [options.channel]     – Discord Channel object (optional)
  * @returns {Object} Payload with flags and components
  */
-export function buildTranslationCard({ originalText, translations }) {
+export function buildTranslationCard({ translations }) {
   // Only show each translation — no title, no original text, no footer
   const innerComponents = [];
 
@@ -63,8 +57,7 @@ export function buildTranslationCard({ originalText, translations }) {
     flags: 32768, // IS_COMPONENTS_V2
     components: [
       {
-        type: 17, // Container
-        accent_color: ACCENT_COLOR,
+        type: 17, // Container (no accent — no sidebar line)
         components: innerComponents,
       },
     ],
@@ -75,9 +68,7 @@ export function buildTranslationCard({ originalText, translations }) {
  * Build a compact Container V2 translation card (single language).
  *
  * @param {Object} options
- * @param {string} options.originalText
  * @param {Object} options.translation   – { lang, translated }
- * @param {Object} options.author
  * @returns {Object} Payload with flags and components
  */
 export function buildCompactTranslationCard({ translation }) {
@@ -95,8 +86,7 @@ export function buildCompactTranslationCard({ translation }) {
     flags: 32768, // IS_COMPONENTS_V2
     components: [
       {
-        type: 17, // Container
-        accent_color: ACCENT_COLOR,
+        type: 17, // Container (no accent — no sidebar line)
         components: innerComponents,
       },
     ],
