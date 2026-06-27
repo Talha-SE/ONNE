@@ -1,28 +1,52 @@
-import { SlashCommandBuilder, EmbedBuilder, ChannelType, PermissionFlagsBits } from 'discord.js';
+import { SlashCommandBuilder, EmbedBuilder, ChannelType, PermissionFlagsBits, Role } from 'discord.js';
 import { ScheduledAnnouncement } from '../../models/ScheduledAnnouncement.js';
-import { getGuildSettingsFull } from '../../services/cacheService.js';
+
+const MENTION_CHOICES = [
+  { name: 'None (no ping)', value: 'none' },
+  { name: '@here', value: '@here' },
+  { name: '@everyone', value: '@everyone' },
+];
+
+const SCHEDULE_CHOICES = [
+  { name: '1 minute', value: 1 },
+  { name: '5 minutes', value: 5 },
+  { name: '10 minutes', value: 10 },
+  { name: '30 minutes', value: 30 },
+  { name: '1 hour', value: 60 },
+  { name: '3 hours', value: 180 },
+  { name: '6 hours', value: 360 },
+  { name: '12 hours', value: 720 },
+  { name: '1 day', value: 1440 },
+  { name: '3 days', value: 4320 },
+];
 
 export const data = new SlashCommandBuilder()
   .setName('announce')
-  .setDescription('Create and manage announcements')
+  .setDescription('📢 Send or schedule announcements')
   .addSubcommand(sub =>
     sub
       .setName('send')
-      .setDescription('Send an announcement now')
+      .setDescription('Send an announcement right now')
       .addChannelOption(opt =>
-        opt.setName('channel').setDescription('Channel to send to').addChannelTypes(ChannelType.GuildText).setRequired(true)
+        opt.setName('channel').setDescription('Where to send it').addChannelTypes(ChannelType.GuildText).setRequired(true)
       )
       .addStringOption(opt =>
         opt.setName('title').setDescription('Announcement title').setRequired(true).setMaxLength(256)
       )
       .addStringOption(opt =>
-        opt.setName('message').setDescription('Announcement content (supports bold, links, mentions)').setRequired(true).setMaxLength(4000)
+        opt.setName('message').setDescription('What to say (supports **bold**, links, mentions)').setRequired(true).setMaxLength(4000)
+      )
+      .addRoleOption(opt =>
+        opt.setName('role').setDescription('Role to ping (optional)')
+      )
+      .addBooleanOption(opt =>
+        opt.setName('ping_here').setDescription('Ping @here instead of a role')
+      )
+      .addBooleanOption(opt =>
+        opt.setName('ping_everyone').setDescription('Ping @everyone (use carefully!)')
       )
       .addStringOption(opt =>
-        opt.setName('color').setDescription('Hex color (e.g. #ff0000)')
-      )
-      .addStringOption(opt =>
-        opt.setName('mention').setDescription('Who to ping: @here, @everyone, or a role ID')
+        opt.setName('color').setDescription('Hex color like #ff0000 (default: blue)')
       )
       .addStringOption(opt =>
         opt.setName('image').setDescription('Image URL to attach')
@@ -33,52 +57,57 @@ export const data = new SlashCommandBuilder()
       .setName('schedule')
       .setDescription('Schedule an announcement for later')
       .addChannelOption(opt =>
-        opt.setName('channel').setDescription('Channel to send to').addChannelTypes(ChannelType.GuildText).setRequired(true)
+        opt.setName('channel').setDescription('Where to send it').addChannelTypes(ChannelType.GuildText).setRequired(true)
       )
       .addStringOption(opt =>
         opt.setName('title').setDescription('Announcement title').setRequired(true).setMaxLength(256)
       )
       .addStringOption(opt =>
-        opt.setName('message').setDescription('Announcement content').setRequired(true).setMaxLength(4000)
+        opt.setName('message').setDescription('What to say').setRequired(true).setMaxLength(4000)
       )
       .addIntegerOption(opt =>
-        opt.setName('minutes_from_now').setDescription('Send in X minutes from now').setRequired(true).setMinValue(1).setMaxValue(10080)
+        opt.setName('delay').setDescription('When to send it').setRequired(true).setChoices(SCHEDULE_CHOICES)
       )
-      .addStringOption(opt =>
-        opt.setName('mention').setDescription('Who to ping: @here, @everyone, or a role ID')
+      .addRoleOption(opt =>
+        opt.setName('role').setDescription('Role to ping')
+      )
+      .addBooleanOption(opt =>
+        opt.setName('ping_here').setDescription('Ping @here')
+      )
+      .addBooleanOption(opt =>
+        opt.setName('ping_everyone').setDescription('Ping @everyone')
       )
   )
   .addSubcommand(sub =>
     sub
       .setName('list')
-      .setDescription('List scheduled announcements')
+      .setDescription('See all scheduled announcements')
   )
   .addSubcommand(sub =>
     sub
       .setName('cancel')
-      .setDescription('Cancel a scheduled announcement')
+      .setDescription('Cancel a pending announcement')
       .addStringOption(opt =>
-        opt.setName('id').setDescription('The announcement ID to cancel').setRequired(true)
+        opt.setName('number').setDescription('Announcement number from /announce list').setRequired(true)
       )
   )
   .addSubcommand(sub =>
     sub
       .setName('preview')
-      .setDescription('Preview how an announcement will look')
+      .setDescription('See how an announcement will look (only you can see)')
       .addStringOption(opt =>
         opt.setName('title').setDescription('Title').setRequired(true).setMaxLength(256)
       )
       .addStringOption(opt =>
-        opt.setName('message').setDescription('Message content').setRequired(true).setMaxLength(4000)
+        opt.setName('message').setDescription('Message').setRequired(true).setMaxLength(4000)
       )
       .addStringOption(opt =>
-        opt.setName('color').setDescription('Hex color (e.g. #ff0000)')
+        opt.setName('color').setDescription('Hex color like #ff0000')
       )
   );
 
 export async function execute(interaction) {
   const sub = interaction.options.getSubcommand();
-
   try {
     switch (sub) {
       case 'send': return handleSend(interaction);
@@ -93,48 +122,29 @@ export async function execute(interaction) {
   }
 }
 
-// ─── SEND NOW ────────────────────────────────────────────────────
+// ─── SEND ────────────────────────────────────────────────────────
 async function handleSend(interaction) {
   const channel = interaction.options.getChannel('channel');
   const title = interaction.options.getString('title');
   const message = interaction.options.getString('message');
+  const role = interaction.options.getRole('role');
+  const pingHere = interaction.options.getBoolean('ping_here') || false;
+  const pingEveryone = interaction.options.getBoolean('ping_everyone') || false;
   const colorHex = interaction.options.getString('color');
-  const mentionRaw = interaction.options.getString('mention');
   const imageUrl = interaction.options.getString('image');
 
   await interaction.deferReply({ ephemeral: true });
 
-  // Verify bot can send
   const botPerms = channel.permissionsFor(interaction.client.user);
   if (!botPerms?.has(PermissionFlagsBits.SendMessages)) {
-    return interaction.editReply({ content: `❌ I can't send messages in ${channel}.` });
+    return interaction.editReply({ content: `❌ I can't send messages in ${channel}. Check my permissions.` });
   }
 
-  // Build embed
-  const embed = buildAnnouncementEmbed({ title, message, colorHex, imageUrl, author: interaction.user });
+  const embed = buildEmbed({ title, message, colorHex, imageUrl, author: interaction.user });
+  const mention = buildMention(role, pingHere, pingEveryone);
 
-  // Build mention content
-  let mentionContent = '';
-  if (mentionRaw) {
-    if (mentionRaw === '@here' || mentionRaw === '@everyone') {
-      mentionContent = mentionRaw;
-    } else {
-      // Try as role ID
-      const role = interaction.guild.roles.cache.get(mentionRaw.replace(/[^0-9]/g, ''));
-      if (role) {
-        mentionContent = role.toString();
-      } else {
-        mentionContent = `<@&${mentionRaw}>`;
-      }
-    }
-  }
+  const sent = await channel.send({ content: mention || undefined, embeds: [embed] });
 
-  const sent = await channel.send({
-    content: mentionContent || undefined,
-    embeds: [embed],
-  });
-
-  // Save to history
   await ScheduledAnnouncement.create({
     guildId: interaction.guild.id,
     channelIds: [channel.id],
@@ -142,7 +152,6 @@ async function handleSend(interaction) {
     scheduledFor: new Date(),
     status: 'sent',
     embed: { title, description: message, color: colorHex || '#5865f2' },
-    mentions: mentionContent ? [mentionContent] : [],
     sentMessages: [{ channelId: channel.id, messageId: sent.id, sentAt: new Date() }],
   });
 
@@ -154,64 +163,49 @@ async function handleSchedule(interaction) {
   const channel = interaction.options.getChannel('channel');
   const title = interaction.options.getString('title');
   const message = interaction.options.getString('message');
-  const minutes = interaction.options.getInteger('minutes_from_now');
-  const mentionRaw = interaction.options.getString('mention');
+  const delayMinutes = interaction.options.getInteger('delay');
+  const role = interaction.options.getRole('role');
+  const pingHere = interaction.options.getBoolean('ping_here') || false;
+  const pingEveryone = interaction.options.getBoolean('ping_everyone') || false;
 
   await interaction.deferReply({ ephemeral: true });
 
-  const scheduledFor = new Date(Date.now() + minutes * 60 * 1000);
+  const scheduledFor = new Date(Date.now() + delayMinutes * 60 * 1000);
+  const mention = buildMention(role, pingHere, pingEveryone);
 
-  const announcement = await ScheduledAnnouncement.create({
+  const doc = await ScheduledAnnouncement.create({
     guildId: interaction.guild.id,
     channelIds: [channel.id],
     content: message,
     scheduledFor,
     status: 'pending',
     embed: { title, description: message, color: '#5865f2' },
-    mentions: mentionRaw ? [mentionRaw] : [],
+    mentions: mention ? [mention] : [],
     authorId: interaction.user.id,
   });
 
-  // Set up auto-send timer
+  // Auto-send after delay
   setTimeout(async () => {
     try {
-      const doc = await ScheduledAnnouncement.findById(announcement._id);
-      if (!doc || doc.status !== 'pending') return;
-
+      const d = await ScheduledAnnouncement.findById(doc._id);
+      if (!d || d.status !== 'pending') return;
       const ch = await interaction.client.channels.fetch(channel.id).catch(() => null);
       if (!ch) return;
 
-      let mentionContent = '';
-      if (doc.mentions?.[0]) {
-        const m = doc.mentions[0];
-        if (m === '@here' || m === '@everyone') mentionContent = m;
-        else {
-          const role = interaction.guild.roles.cache.get(m.replace(/[^0-9]/g, ''));
-          mentionContent = role ? role.toString() : m;
-        }
-      }
+      const embed = buildEmbed({ title, message, author: null });
+      const sent = await ch.send({ content: mention || undefined, embeds: [embed] });
 
-      const embed = buildAnnouncementEmbed({
-        title: doc.embed?.title || 'Announcement',
-        message: doc.content,
-        colorHex: doc.embed?.color,
-        author: null,
-      });
-
-      const sent = await ch.send({ content: mentionContent || undefined, embeds: [embed] });
-
-      doc.status = 'sent';
-      doc.sentMessages = [{ channelId: ch.id, messageId: sent.id, sentAt: new Date() }];
-      await doc.save();
+      d.status = 'sent';
+      d.sentMessages = [{ channelId: ch.id, messageId: sent.id, sentAt: new Date() }];
+      await d.save();
     } catch (err) {
       console.error('[Announce] Scheduled send failed:', err);
-      await ScheduledAnnouncement.findByIdAndUpdate(announcement._id, { status: 'failed' });
+      await ScheduledAnnouncement.findByIdAndUpdate(doc._id, { status: 'failed' });
     }
-  }, minutes * 60 * 1000);
+  }, delayMinutes * 60 * 1000);
 
-  await interaction.editReply({
-    content: `✅ Announcement scheduled for <t:${Math.floor(scheduledFor.getTime() / 1000)}:R> in ${channel}!`,
-  });
+  const timeStr = `<t:${Math.floor(scheduledFor.getTime() / 1000)}:R>`;
+  await interaction.editReply({ content: `✅ Announcement will be sent in ${channel} ${timeStr}` });
 }
 
 // ─── LIST ────────────────────────────────────────────────────────
@@ -222,42 +216,53 @@ async function handleList(interaction) {
   }).sort({ scheduledFor: 1 }).limit(10);
 
   if (pending.length === 0) {
-    return interaction.reply({ content: '📭 No scheduled announcements.', ephemeral: true });
+    return interaction.reply({ content: '📭 **No scheduled announcements.**\n\nUse `/announce schedule` to schedule one.', ephemeral: true });
   }
-
-  const embed = new EmbedBuilder()
-    .setTitle('📅 Scheduled Announcements')
-    .setColor(0x5865f2)
-    .setTimestamp();
 
   const list = pending.map((a, i) => {
     const time = `<t:${Math.floor(a.scheduledFor.getTime() / 1000)}:R>`;
     const ch = `<#${a.channelIds?.[0]}>`;
-    const title = a.embed?.title || a.content.substring(0, 40);
-    return `**${i + 1}.** ${ch} — \`${title}\` — ${time}\n    ID: \`${a._id}\``;
-  }).join('\n\n');
+    const t = a.embed?.title || a.content.substring(0, 40);
+    return `**${i + 1}.** ${ch} — \`${t}\` — ${time}`;
+  }).join('\n');
 
-  embed.setDescription(list);
-  embed.setFooter({ text: `${pending.length} pending` });
+  const embed = new EmbedBuilder()
+    .setTitle(`📅 Scheduled Announcements (${pending.length})`)
+    .setDescription(list)
+    .setFooter({ text: 'Use /announce cancel with a number to cancel' })
+    .setColor(0x5865f2)
+    .setTimestamp();
 
   await interaction.reply({ embeds: [embed], ephemeral: true });
 }
 
-// ─── CANCEL ──────────────────────────────────────────────────────
+// ─── CANCEL (by number, not ID!) ─────────────────────────────────
 async function handleCancel(interaction) {
-  const id = interaction.options.getString('id');
+  const numStr = interaction.options.getString('number');
+  const num = parseInt(numStr);
 
-  const doc = await ScheduledAnnouncement.findOneAndDelete({
-    _id: id,
-    guildId: interaction.guild.id,
-    status: 'pending',
-  });
-
-  if (!doc) {
-    return interaction.reply({ content: '❌ Announcement not found or already sent.', ephemeral: true });
+  if (isNaN(num) || num < 1) {
+    return interaction.reply({ content: '❌ Enter a valid number from the list. Use `/announce list` to see numbers.', ephemeral: true });
   }
 
-  await interaction.reply({ content: `✅ Cancelled announcement: **${doc.embed?.title || doc.content.substring(0, 40)}**`, ephemeral: true });
+  const pending = await ScheduledAnnouncement.find({
+    guildId: interaction.guild.id,
+    status: 'pending',
+  }).sort({ scheduledFor: 1 }).limit(10);
+
+  if (pending.length === 0) {
+    return interaction.reply({ content: '❌ No pending announcements to cancel.', ephemeral: true });
+  }
+
+  if (num > pending.length) {
+    return interaction.reply({ content: `❌ Number **${num}** is out of range. There are only **${pending.length}** pending announcements.`, ephemeral: true });
+  }
+
+  const target = pending[num - 1];
+  await ScheduledAnnouncement.findByIdAndDelete(target._id);
+
+  const title = target.embed?.title || target.content.substring(0, 40);
+  await interaction.reply({ content: `✅ Cancelled announcement **#${num}**: \`${title}\`` });
 }
 
 // ─── PREVIEW ─────────────────────────────────────────────────────
@@ -266,15 +271,14 @@ async function handlePreview(interaction) {
   const message = interaction.options.getString('message');
   const colorHex = interaction.options.getString('color');
 
-  const embed = buildAnnouncementEmbed({ title, message, colorHex, imageUrl: null, author: interaction.user });
+  const embed = buildEmbed({ title, message, colorHex, imageUrl: null, author: interaction.user });
 
   await interaction.reply({ embeds: [embed], ephemeral: true });
 }
 
-// ─── HELPER ──────────────────────────────────────────────────────
-function buildAnnouncementEmbed({ title, message, colorHex, imageUrl, author }) {
+// ─── HELPERS ─────────────────────────────────────────────────────
+function buildEmbed({ title, message, colorHex, imageUrl, author }) {
   const color = colorHex ? parseInt(colorHex.replace('#', ''), 16) : 0x5865f2;
-
   const embed = new EmbedBuilder()
     .setTitle(`📢 ${title}`)
     .setDescription(message)
@@ -283,6 +287,12 @@ function buildAnnouncementEmbed({ title, message, colorHex, imageUrl, author }) 
 
   if (imageUrl) embed.setImage(imageUrl);
   if (author) embed.setFooter({ text: `Announced by ${author.username}`, iconURL: author.displayAvatarURL() });
-
   return embed;
+}
+
+function buildMention(role, pingHere, pingEveryone) {
+  if (pingEveryone) return '@everyone';
+  if (pingHere) return '@here';
+  if (role) return role.toString();
+  return null;
 }

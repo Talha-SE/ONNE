@@ -25,11 +25,11 @@
     model: process.env.MISTRAL_MODEL || 'mistral-small-2506',
   },
   jwt: {
-    secret: process.env.JWT_SECRET || 'your-secret-key-change-in-production',
+    secret: process.env.JWT_SECRET || undefined,
   },
   admin: {
     email: process.env.ADMIN_EMAIL || 'admin@Saya.com',
-    password: process.env.ADMIN_PASSWORD || 'admin',
+    password: process.env.ADMIN_PASSWORD || undefined,
   },
   topgg: {
     token: process.env.TOPGG_TOKEN,
@@ -47,3 +47,20 @@
     url: process.env.REDIS_URL || '',
   },
 };
+
+// ─── SECURITY: Validate required env vars at startup ────────────
+const REQUIRED_IN_PROD = [
+  { key: 'JWT_SECRET', value: config.jwt?.secret },
+  { key: 'ADMIN_PASSWORD', value: config.admin?.password },
+  { key: 'DISCORD_TOKEN', value: config.discord?.token },
+  { key: 'MONGODB_URI', value: config.database?.uri || process.env.MONGODB_URI },
+];
+
+if (process.env.NODE_ENV === 'production') {
+  for (const { key, value } of REQUIRED_IN_PROD) {
+    if (!value || value === 'your-secret-key-change-in-production' || value === 'admin') {
+      throw new Error(`[SECURITY] Missing or default value for ${key}. Set it in .env before starting in production.`);
+    }
+  }
+  console.log('✅ All required secrets validated');
+}

@@ -1,4 +1,4 @@
-﻿import { SlashCommandBuilder } from 'discord.js';
+import { SlashCommandBuilder } from 'discord.js';
 
 export const data = new SlashCommandBuilder()
   .setName('help')
@@ -7,41 +7,48 @@ export const data = new SlashCommandBuilder()
 export async function execute(interaction) {
   await interaction.reply({
     embeds: [{
-      title: 'ðŸŒ¸ Saya Help',
-      description: 'A smart Discord bot with AI-powered moderation and analytics.',
+      title: '🌸 Saya Help',
+      description: 'Your all-in-one AI moderation bot.\nType `/` in any channel to see all available commands.',
       color: 0x5865f2,
       fields: [
         {
-          name: 'âš™ï¸ /setup',
-          value: '**Configure bot features**\nâ€¢ `/setup welcome` - Set welcome messages\nâ€¢ `/setup autorole` - Add auto-roles\nâ€¢ `/setup toxicity` - Configure toxicity detection',
+          name: '🛡️ Moderation',
+          value: '`/moderation` — AI-powered per-channel moderation (Mistral AI)\n`/reviewappeal` — Review and process user appeals',
+          inline: false,
         },
         {
-          name: 'ðŸ›¡ï¸ /moderation',
-          value: '**AI-powered moderation (Mistral AI)**\nâ€¢ `/moderation setchannel` - Configure per-channel settings\nâ€¢ `/moderation viewchannel` - View channel settings\nâ€¢ `/moderation toggle` - Enable/disable moderation\nâ€¢ `/moderation list` - List all configured channels',
+          name: '👥 Management',
+          value: '`/role` — Add or remove roles from users\n`/setup` — Configure welcome, auto-roles, toxicity',
+          inline: false,
         },
         {
-          name: 'ðŸ“ /appeal',
-          value: 'Appeal a moderation action if you believe it was incorrect.',
+          name: '📊 Engagement',
+          value: '`/poll` — Create interactive polls with live voting\n`/announce` — Send or schedule announcements\n`/leaderboard` — View XP rankings and your rank\n`/rank` — Check your XP rank card',
+          inline: false,
         },
         {
-          name: 'ðŸ‘® /reviewappeal',
-          value: '**Moderators only** - Review and process user appeals.',
+          name: '🤝 Social',
+          value: '`/bridge` — Cross-server bridge events',
+          inline: false,
         },
         {
-          name: 'ðŸ“Š /stats',
-          value: 'View detailed server statistics including active users and dead channels.',
+          name: '🎫 Support',
+          value: '`/ticket` — Open support tickets',
+          inline: false,
         },
         {
-          name: 'ðŸŒ Dashboard',
-          value: 'Visit the web dashboard for advanced management and analytics.',
+          name: '💾 System',
+          value: '`/backup` — Backup & restore server config\n`/stats` — View server analytics',
+          inline: false,
         },
         {
-          name: 'âœ¨ Features',
-          value: 'â€¢ Welcome messages with auto-roles\nâ€¢ AI rewrite suggestions (Mistral AI)\nâ€¢ Per-channel moderation styles\nâ€¢ Appeals system for users\nâ€¢ Active user tracking\nâ€¢ Dead channel detection\nâ€¢ Modern web dashboard',
+          name: 'ℹ️ General',
+          value: '`/help` — Show this message\n`/appeal` — Appeal a moderation action',
+          inline: false,
         },
       ],
       footer: {
-        text: 'Saya | Powered by Mistral AI',
+        text: 'Saya | Powered by Mistral AI | 14 commands',
       },
       timestamp: new Date(),
     }],

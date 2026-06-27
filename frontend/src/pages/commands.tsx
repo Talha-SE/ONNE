@@ -56,19 +56,24 @@ const commands = [
     borderColor: 'border-emerald-500/20'
   },
   {
-    name: 'rank',
-    description: 'Check your or another user\'s rank card with XP, level, and progress.',
-    usage: '/rank user: @User',
+    name: 'leaderboard',
+    description: 'View XP rankings with live pagination. Check your rank or see the top members.',
+    usage: '/leaderboard top',
     category: 'General',
     permission: 'Everyone',
     icon: Trophy,
     color: 'text-yellow-400',
     bgColor: 'bg-yellow-500/10',
-    borderColor: 'border-yellow-500/20'
+    borderColor: 'border-yellow-500/20',
+    isNew: true,
+    subcommands: [
+      { name: 'top', desc: 'Show top members with medals and progress' },
+      { name: 'rank', desc: 'Check any user\'s rank and stats' }
+    ]
   },
   {
     name: 'moderation',
-    description: 'Configure per-channel AI moderation settings powered by Mistral AI. Set styles, toggle safety, and manage channel rules.',
+    description: 'Configure per-channel AI moderation powered by Mistral AI. Set styles, toggle safety, and manage channel rules.',
     usage: '/moderation setchannel channel: #general style: balanced',
     category: 'Moderation',
     permission: 'Manage Server',
@@ -110,9 +115,84 @@ const commands = [
     ]
   },
   {
+    name: 'poll',
+    description: 'Create interactive polls with live button voting, automatic results, and visual progress bars.',
+    usage: '/poll create question: "Best game?" options: "Minecraft | Valorant | Fortnite"',
+    category: 'Engagement',
+    permission: 'Everyone',
+    icon: Vote,
+    color: 'text-orange-400',
+    bgColor: 'bg-orange-500/10',
+    borderColor: 'border-orange-500/20',
+    isNew: true,
+    subcommands: [
+      { name: 'create', desc: 'Create a poll with options separated by |' },
+      { name: 'end', desc: 'End the active poll in this channel' },
+      { name: 'results', desc: 'Show results of the latest poll' }
+    ]
+  },
+  {
+    name: 'ticket',
+    description: 'Support ticket system. Open private channels for help, manage team access, and track issues.',
+    usage: '/ticket open reason: "Need help with setup"',
+    category: 'Support',
+    permission: 'Everyone',
+    icon: Ticket,
+    color: 'text-sky-400',
+    bgColor: 'bg-sky-500/10',
+    borderColor: 'border-sky-500/20',
+    isNew: true,
+    subcommands: [
+      { name: 'open', desc: 'Open a new support ticket' },
+      { name: 'close', desc: 'Close this ticket (use inside the ticket channel)' },
+      { name: 'list', desc: 'See all open tickets' },
+      { name: 'add', desc: 'Add a team member to this ticket' },
+      { name: 'remove', desc: 'Remove someone from this ticket' }
+    ]
+  },
+  {
+    name: 'announce',
+    description: 'Send or schedule beautiful announcements with embeds, role pings, and images.',
+    usage: '/announce send channel: #updates title: "New Feature" message: "We just launched..."',
+    category: 'Engagement',
+    permission: 'Manage Server',
+    icon: Megaphone,
+    color: 'text-violet-400',
+    bgColor: 'bg-violet-500/10',
+    borderColor: 'border-violet-500/20',
+    isNew: true,
+    subcommands: [
+      { name: 'send', desc: 'Send an announcement right now' },
+      { name: 'schedule', desc: 'Schedule for later with a time picker' },
+      { name: 'list', desc: 'See all pending announcements' },
+      { name: 'cancel', desc: 'Cancel by number (from the list)' },
+      { name: 'preview', desc: 'See how it will look before sending' }
+    ]
+  },
+  {
+    name: 'backup',
+    description: 'Save and restore your server configuration. Backup roles, channels, and settings with one click.',
+    usage: '/backup save name: "pre-update"',
+    category: 'Admin',
+    permission: 'Administrator',
+    icon: Database,
+    color: 'text-emerald-400',
+    bgColor: 'bg-emerald-500/10',
+    borderColor: 'border-emerald-500/20',
+    isNew: true,
+    subcommands: [
+      { name: 'save', desc: 'Save a snapshot of your server' },
+      { name: 'list', desc: 'See all backups with numbers' },
+      { name: 'restore', desc: 'Restore a backup by number' },
+      { name: 'delete', desc: 'Delete a backup by number' },
+      { name: 'info', desc: 'View backup details' },
+      { name: 'auto', desc: 'Toggle automatic daily/weekly backups' }
+    ]
+  },
+  {
     name: 'bridge',
-    description: 'Manage Cross-Server Bridge events. Connect servers, create events, and relay messages in real-time.',
-    usage: '/bridge create title: "Collab Event" description: "Let\'s vibe" category: Gaming duration: 60 starts_in: 10 max_participants: 5',
+    description: 'Connect servers in real-time. Create cross-server events, relay messages, and collaborate.',
+    usage: '/bridge create title: "Collab Event" category: Gaming duration: 60',
     category: 'Social',
     permission: 'Administrator',
     icon: Globe,
@@ -362,8 +442,8 @@ export default function CommandsPage() {
                 </div>
                 <div className="w-px h-10 bg-white/10" />
                 <div className="text-center">
-                  <p className="text-3xl font-black text-purple-400">8</p>
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-gray-600">Categories</p>
+                  <p className="text-3xl font-black text-purple-400">45+</p>
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-gray-600">Subcommands</p>
                 </div>
               </div>
             </motion.div>
