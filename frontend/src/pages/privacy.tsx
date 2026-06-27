@@ -89,7 +89,7 @@ export default function PrivacyPolicy() {
                 <Link href="/" className="flex items-center space-x-3 group cursor-pointer shrink-0">
                   <div className="relative">
                     <div className="absolute inset-0 bg-gradient-to-br from-blue-500/20 to-indigo-500/20 rounded-full blur-xl" />
-                    <img src="/Sayalogo.png" alt="Saya" className="relative w-10 h-10 sm:w-12 sm:h-12 md:w-16 md:h-16 object-contain scale-110" />
+                    <img src="/Sayalogo.png" alt="Saya" className="relative w-10 h-10 sm:w-12 sm:h-12 md:w-16 md:h-16 object-contain rounded-full scale-110" />
                   </div>
                   <span className="notranslate text-xl sm:text-2xl md:text-4xl font-black tracking-tighter bg-gradient-to-r from-white via-white to-blue-400 bg-[length:200%_auto] bg-clip-text text-transparent group-hover:bg-right transition-all duration-700">
                     Saya
@@ -730,7 +730,7 @@ export default function PrivacyPolicy() {
         <footer className="border-t border-white/5 py-8 sm:py-12 bg-[#020305] relative z-10">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-12 flex flex-col sm:flex-row justify-between items-center gap-4">
             <div className="flex items-center space-x-3">
-              <img src="/Sayalogo.png" alt="Saya" className="w-10 h-10 sm:w-12 sm:h-12 object-contain opacity-50 scale-110" />
+              <img src="/Sayalogo.png" alt="Saya" className="w-10 h-10 sm:w-12 sm:h-12 object-contain rounded-full opacity-50 scale-110" />
               <span className="text-gray-500 font-bold tracking-widest text-xs sm:text-sm">&copy; {new Date().getFullYear()} Saya</span>
             </div>
             <div className="flex flex-wrap justify-center gap-4 sm:gap-8 text-xs sm:text-sm font-medium text-gray-500">

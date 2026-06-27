@@ -197,7 +197,7 @@ export default function Login() {
               {/* Logo & Title */}
               <div className="text-center mb-8">
                 <Link href="/" className="inline-flex items-center justify-center w-20 h-20 sm:w-24 sm:h-24 mb-5 cursor-pointer hover:opacity-80 transition-opacity">
-                  <img src="/Sayalogo.png" alt="Saya" className="w-full h-full object-contain scale-110" />
+                  <img src="/Sayalogo.png" alt="Saya" className="w-full h-full object-contain rounded-full scale-110" />
                 </Link>
                 <h1 className="notranslate text-2xl sm:text-3xl font-black mb-2 bg-gradient-to-r from-blue-300 via-blue-400 to-blue-500 bg-clip-text text-transparent">
                   Saya

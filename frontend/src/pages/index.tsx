@@ -225,7 +225,7 @@ export default function Home() {
               <div className="flex items-center justify-between h-20">
                 <Link href="/" className="flex items-center space-x-3 sm:space-x-4 group cursor-pointer">
                   <div className="relative">
-                    <img src="/Sayalogo.png" alt="Saya" className="relative w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 object-contain scale-110" />
+                    <img src="/Sayalogo.png" alt="Saya" className="relative w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 object-contain rounded-full scale-110" />
                   </div>
                   <span className="notranslate text-lg sm:text-xl md:text-2xl font-black tracking-tighter bg-gradient-to-r from-blue-300 via-blue-400 to-blue-500 bg-clip-text text-transparent whitespace-nowrap group-hover:opacity-80 transition-opacity duration-300">
                     Saya
@@ -307,7 +307,7 @@ export default function Home() {
                 >
                   <div className="flex items-center justify-between px-6 h-20 border-b border-white/5">
                     <Link href="/" className="flex items-center space-x-3" onClick={() => setMobileMenuOpen(false)}>
-                      <img src="/Sayalogo.png" alt="Saya" className="w-8 h-8" />
+                      <img src="/Sayalogo.png" alt="Saya" className="w-8 h-8 rounded-full" />
                       <span className="text-lg font-black tracking-tighter bg-gradient-to-r from-blue-300 to-blue-500 bg-clip-text text-transparent">Saya</span>
                     </Link>
                     <button
@@ -900,7 +900,7 @@ export default function Home() {
               <div className="md:col-span-4">
                 <Link href="/" className="flex items-center space-x-3 mb-6 group">
                   <div className="relative">
-                    <img src="/Sayalogo.png" alt="Saya" className="w-8 h-8 sm:w-10 sm:h-10 relative z-10" />
+                    <img src="/Sayalogo.png" alt="Saya" className="w-8 h-8 sm:w-10 sm:h-10 rounded-full relative z-10" />
                   </div>
                   <span className="notranslate text-lg sm:text-xl font-bold tracking-tight text-white">Saya</span>
                 </Link>

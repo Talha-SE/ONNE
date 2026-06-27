@@ -86,7 +86,7 @@ const LoadingScreen = ({ message = "Gathering server insights...", fullScreen = 
             }}
             className="absolute inset-0 flex items-center justify-center"
           >
-            <img src="/Sayalogo.png" alt="Loading" className="w-16 h-16 object-contain scale-110" />
+            <img src="/Sayalogo.png" alt="Loading" className="w-16 h-16 object-contain rounded-full scale-110" />
           </motion.div>
         </div>
       </div>
