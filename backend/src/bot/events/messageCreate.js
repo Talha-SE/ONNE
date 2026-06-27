@@ -611,7 +611,7 @@ export async function execute(message) {
           });
 
           if (validTranslations.length > 0) {
-            // Build the "no sidebar" translation embed card (like Vulcan bot style)
+            // Build the Container V2 translation card (no sidebar)
             const translationCard = buildTranslationCard({
               originalText: message.content,
               translations: validTranslations,
@@ -619,19 +619,18 @@ export async function execute(message) {
               channel: message.channel,
             });
 
-            // Check if embed exceeds the 6000 char field limit
-            const embedJson = translationCard.toJSON();
-            const totalFieldLen = (embedJson.fields || []).reduce(
-              (sum, f) => sum + (f.name?.length || 0) + (f.value?.length || 0), 0
-            );
+            // Calculate total text length across all components
+            const allText = translationCard.components[0].components
+              .map(c => c.content || '')
+              .join('');
 
-            if (totalFieldLen <= 5800 && embedJson.description.length + totalFieldLen <= 5900) {
+            if (allText.length <= 5800) {
               await message.reply({
-                embeds: [translationCard],
+                ...translationCard,
                 allowedMentions: { repliedUser: false }
               }).catch(err => console.error(`[Translation] Reply error:`, err));
             } else {
-              // Fallback: If embed is too large, send first N translations as embed
+              // Fallback: If container is too large, send first N translations
               // and remaining as plain text
               const safeTranslations = [];
               let runningLen = 0;
@@ -650,7 +649,7 @@ export async function execute(message) {
                   channel: message.channel,
                 });
                 await message.reply({
-                  embeds: [safeCard],
+                  ...safeCard,
                   allowedMentions: { repliedUser: false }
                 }).catch(err => console.error(`[Translation] Reply error:`, err));
               }

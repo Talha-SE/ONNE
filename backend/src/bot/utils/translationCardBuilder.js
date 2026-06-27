@@ -1,5 +1,3 @@
-import { EmbedBuilder } from 'discord.js';
-
 // Language → Flag mapping (extended set)
 const LANGUAGE_FLAGS = {
   'english': '🇺🇸', 'spanish': '🇪🇸', 'french': '🇫🇷', 'german': '🇩🇪',
@@ -22,6 +20,9 @@ const LANGUAGE_FLAGS = {
   'igbo': '🇳🇬', 'hausa': '🇳🇬', 'zulu': '🇿🇦', 'xhosa': '🇿🇦',
 };
 
+// Container V2 accent color (soft blue)
+const ACCENT_COLOR = 0x5865F2;
+
 /**
  * Get flag emoji for a language name
  */
@@ -31,31 +32,31 @@ export function getFlag(lang) {
 }
 
 /**
- * Build a "no sidebar" translation embed card.
- * Style: dark embed with no colored left bar, clean fields, footer with timestamp.
+ * Build a Container V2 translation card (no embed sidebar).
+ * Uses Components V2 with type 17 (Container) + type 10 (Text Display).
  *
  * @param {Object} options
  * @param {string} options.originalText  – The original message text (truncated for display)
  * @param {Array}  options.translations  – Array of { lang, translated } objects
  * @param {Object} options.author        – Discord User object of the message author
  * @param {Object} [options.channel]     – Discord Channel object (optional)
- * @returns {EmbedBuilder}
+ * @returns {Object} Payload with flags and components
  */
 export function buildTranslationCard({ originalText, translations, author, channel }) {
-  // Truncate original text for display
   const maxOriginalLen = 120;
   const displayOriginal = originalText.length > maxOriginalLen
     ? originalText.substring(0, maxOriginalLen) + '…'
     : originalText;
 
-  const embed = new EmbedBuilder()
-    // ⚠️ NO .setColor() — this removes the colored left sidebar,
-    // giving the clean "no vertical line" look like the Vulcan bot card.
-    .setTitle('🌐 Translations')
-    .setDescription(`> ${displayOriginal}`)
-    .setTimestamp();
+  const innerComponents = [
+    { type: 10, content: `**🌐 Translations**` },
+    { type: 10, content: `> ${displayOriginal}` },
+  ];
 
-  // Add each translation as a clean field
+  // Separator between original and translations
+  innerComponents.push({ type: 14, spacing: 1, divider: true });
+
+  // Each translation as a Text Display block
   for (const t of translations) {
     const flag = getFlag(t.lang);
     const langName = t.lang.charAt(0).toUpperCase() + t.lang.slice(1);
@@ -63,34 +64,44 @@ export function buildTranslationCard({ originalText, translations, author, chann
       ? t.translated.substring(0, 300) + '…'
       : t.translated;
 
-    embed.addFields({
-      name: `${flag} ${langName}`,
-      value: translatedText,
-      inline: false,
+    innerComponents.push({
+      type: 10,
+      content: `${flag} **${langName}**\n${translatedText}`,
     });
   }
 
-  // Footer: like the Vulcan bot's "Stock Change in - 10 hours ago"
+  // Footer text
   const footerParts = [];
   if (author) footerParts.push(`Requested by ${author.username}`);
   if (channel) footerParts.push(`#${channel.name}`);
-
   if (footerParts.length > 0) {
-    embed.setFooter({ text: footerParts.join(' • ') });
+    innerComponents.push({ type: 14, spacing: 1, divider: true });
+    innerComponents.push({
+      type: 10,
+      content: `-# ${footerParts.join(' • ')}`,
+    });
   }
 
-  return embed;
+  return {
+    flags: 32768, // IS_COMPONENTS_V2
+    components: [
+      {
+        type: 17, // Container
+        accent_color: ACCENT_COLOR,
+        components: innerComponents,
+      },
+    ],
+  };
 }
 
 /**
- * Build a compact single-line translation card (for single language).
- * Same no-sidebar style but more compact.
+ * Build a compact Container V2 translation card (single language).
  *
  * @param {Object} options
  * @param {string} options.originalText
  * @param {Object} options.translation   – { lang, translated }
  * @param {Object} options.author
- * @returns {EmbedBuilder}
+ * @returns {Object} Payload with flags and components
  */
 export function buildCompactTranslationCard({ originalText, translation, author }) {
   const maxLen = 200;
@@ -101,14 +112,29 @@ export function buildCompactTranslationCard({ originalText, translation, author 
   const flag = getFlag(translation.lang);
   const langName = translation.lang.charAt(0).toUpperCase() + translation.lang.slice(1);
 
-  const embed = new EmbedBuilder()
-    .setTitle(`${flag} ${langName} Translation`)
-    .setDescription(`> ${displayOriginal}\n\n**Translation:**\n${translation.translated}`)
-    .setTimestamp();
+  const innerComponents = [
+    { type: 10, content: `${flag} **${langName} Translation**` },
+    { type: 10, content: `> ${displayOriginal}` },
+    { type: 14, spacing: 1, divider: true },
+    { type: 10, content: `**Translation:**\n${translation.translated}` },
+  ];
 
   if (author) {
-    embed.setFooter({ text: `Translated for ${author.username}` });
+    innerComponents.push({ type: 14, spacing: 1, divider: true });
+    innerComponents.push({
+      type: 10,
+      content: `-# Translated for ${author.username}`,
+    });
   }
 
-  return embed;
+  return {
+    flags: 32768, // IS_COMPONENTS_V2
+    components: [
+      {
+        type: 17, // Container
+        accent_color: ACCENT_COLOR,
+        components: innerComponents,
+      },
+    ],
+  };
 }
