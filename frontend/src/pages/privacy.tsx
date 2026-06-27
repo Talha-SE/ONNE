@@ -50,7 +50,7 @@ export default function PrivacyPolicy() {
     <>
       <Head>
         <title>Privacy Policy | Saya</title>
-        <meta name="description" content="Saya Privacy Policy Ã¢â‚¬â€ Learn how we collect, use, encrypt, store, and protect your data. GDPR, UK, Canada, and CCPA compliant." />
+        <meta name="description" content="Saya Privacy Policy — Learn how we collect, use, encrypt, store, and protect your data. GDPR, UK, Canada, and CCPA compliant." />
         <meta name="robots" content="index, follow" />
         <meta property="og:title" content="Privacy Policy | Saya" />
         <meta property="og:description" content="Your privacy matters. Read how Saya handles, encrypts, and protects your personal data across all regions." />
@@ -292,7 +292,7 @@ export default function PrivacyPolicy() {
                           <span className="text-blue-400 font-black text-sm">1</span>
                         </div>
                         <div>
-                          <strong className="text-white">Contractual Necessity (Art. 6(1)(b))</strong> Ã¢â‚¬â€ To provide the Service you requested, including bot functionality and dashboard access.
+                          <strong className="text-white">Contractual Necessity (Art. 6(1)(b))</strong> — To provide the Service you requested, including bot functionality and dashboard access.
                         </div>
                       </li>
                       <li className="flex items-start gap-3 bg-white/[0.02] border border-white/[0.04] rounded-xl p-4">
@@ -300,7 +300,7 @@ export default function PrivacyPolicy() {
                           <span className="text-green-400 font-black text-sm">2</span>
                         </div>
                         <div>
-                          <strong className="text-white">Consent (Art. 6(1)(a))</strong> Ã¢â‚¬â€ For optional features like email notifications, you can withdraw consent at any time.
+                          <strong className="text-white">Consent (Art. 6(1)(a))</strong> — For optional features like email notifications, you can withdraw consent at any time.
                         </div>
                       </li>
                       <li className="flex items-start gap-3 bg-white/[0.02] border border-white/[0.04] rounded-xl p-4">
@@ -308,7 +308,7 @@ export default function PrivacyPolicy() {
                           <span className="text-purple-400 font-black text-sm">3</span>
                         </div>
                         <div>
-                          <strong className="text-white">Legitimate Interests (Art. 6(1)(f))</strong> Ã¢â‚¬â€ For service improvement, security, fraud prevention, and analytics Ã¢â‚¬â€ where our interests do not override your rights.
+                          <strong className="text-white">Legitimate Interests (Art. 6(1)(f))</strong> — For service improvement, security, fraud prevention, and analytics — where our interests do not override your rights.
                         </div>
                       </li>
                       <li className="flex items-start gap-3 bg-white/[0.02] border border-white/[0.04] rounded-xl p-4">
@@ -316,7 +316,7 @@ export default function PrivacyPolicy() {
                           <span className="text-amber-400 font-black text-sm">4</span>
                         </div>
                         <div>
-                          <strong className="text-white">Legal Obligation (Art. 6(1)(c))</strong> Ã¢â‚¬â€ Where required by applicable law, such as tax records for payment transactions.
+                          <strong className="text-white">Legal Obligation (Art. 6(1)(c))</strong> — Where required by applicable law, such as tax records for payment transactions.
                         </div>
                       </li>
                     </ul>
@@ -432,7 +432,7 @@ export default function PrivacyPolicy() {
                       </div>
                       <div className="bg-white/[0.02] border border-white/[0.04] rounded-xl p-4">
                         <h3 className="font-bold text-white mb-1">Backup Data <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-green-500/10 border border-green-500/20 rounded-full text-[10px] font-black text-green-400 uppercase tracking-wider ml-2">User Controlled</span></h3>
-                        <p className="text-sm text-gray-500">Server backups are stored until you <strong className="text-white">manually delete them</strong> from the Backups dashboard page. You have full control Ã¢â‚¬â€ delete individual backups or all backups at any time. Deletion is immediate and irreversible.</p>
+                        <p className="text-sm text-gray-500">Server backups are stored until you <strong className="text-white">manually delete them</strong> from the Backups dashboard page. You have full control — delete individual backups or all backups at any time. Deletion is immediate and irreversible.</p>
                       </div>
                       <div className="bg-white/[0.02] border border-white/[0.04] rounded-xl p-4">
                         <h3 className="font-bold text-white mb-1">Vote & Transaction Records</h3>
@@ -451,7 +451,7 @@ export default function PrivacyPolicy() {
                       <ul className="space-y-2 text-sm">
                         <li className="flex items-start gap-2">
                           <ChevronRight className="w-3 h-3 text-blue-400 shrink-0 mt-1" />
-                          <span><strong className="text-white">Server backups:</strong> Go to Dashboard Ã¢â€ â€™ Backups Ã¢â€ â€™ Delete individual or all backups.</span>
+                          <span><strong className="text-white">Server backups:</strong> Go to Dashboard → Backups → Delete individual or all backups.</span>
                         </li>
                         <li className="flex items-start gap-2">
                           <ChevronRight className="w-3 h-3 text-blue-400 shrink-0 mt-1" />
@@ -574,11 +574,11 @@ export default function PrivacyPolicy() {
                     <ul className="space-y-2">
                       <li className="flex items-start gap-3 bg-white/[0.02] border border-white/[0.04] rounded-xl p-3.5">
                         <CheckCircle className="w-4 h-4 text-blue-400 shrink-0 mt-0.5" />
-                        <div><strong className="text-white">Standard Contractual Clauses (SCCs)</strong> Ã¢â‚¬â€ EU-approved model contracts that ensure adequate data protection.</div>
+                        <div><strong className="text-white">Standard Contractual Clauses (SCCs)</strong> — EU-approved model contracts that ensure adequate data protection.</div>
                       </li>
                       <li className="flex items-start gap-3 bg-white/[0.02] border border-white/[0.04] rounded-xl p-3.5">
                         <CheckCircle className="w-4 h-4 text-blue-400 shrink-0 mt-0.5" />
-                        <div><strong className="text-white">Data Processing Agreements (DPAs)</strong> Ã¢â‚¬â€ Signed with all sub-processors (MongoDB, Supabase, Stripe, etc.).</div>
+                        <div><strong className="text-white">Data Processing Agreements (DPAs)</strong> — Signed with all sub-processors (MongoDB, Supabase, Stripe, etc.).</div>
                       </li>
                     </ul>
                     <div className="bg-indigo-500/5 border border-indigo-500/10 rounded-xl p-4">
@@ -633,15 +633,15 @@ export default function PrivacyPolicy() {
                     <ul className="space-y-2">
                       <li className="flex items-start gap-3 bg-white/[0.02] border border-white/[0.04] rounded-xl p-3.5">
                         <CheckCircle className="w-4 h-4 text-green-400 shrink-0 mt-0.5" />
-                        <div><strong className="text-white">Authentication Tokens</strong> Ã¢â‚¬â€ JWT tokens stored in localStorage to keep you logged in. No third-party tracking cookies.</div>
+                        <div><strong className="text-white">Authentication Tokens</strong> — JWT tokens stored in localStorage to keep you logged in. No third-party tracking cookies.</div>
                       </li>
                       <li className="flex items-start gap-3 bg-white/[0.02] border border-white/[0.04] rounded-xl p-3.5">
                         <CheckCircle className="w-4 h-4 text-green-400 shrink-0 mt-0.5" />
-                        <div><strong className="text-white">Theme Preference</strong> Ã¢â‚¬â€ localStorage item to remember your dark/light mode preference.</div>
+                        <div><strong className="text-white">Theme Preference</strong> — localStorage item to remember your dark/light mode preference.</div>
                       </li>
                       <li className="flex items-start gap-3 bg-white/[0.02] border border-white/[0.04] rounded-xl p-3.5">
                         <CheckCircle className="w-4 h-4 text-green-400 shrink-0 mt-0.5" />
-                        <div><strong className="text-white">No third-party analytics cookies</strong> Ã¢â‚¬â€ We do not use Google Analytics, Facebook pixels, or any ad tracking.</div>
+                        <div><strong className="text-white">No third-party analytics cookies</strong> — We do not use Google Analytics, Facebook pixels, or any ad tracking.</div>
                       </li>
                     </ul>
                     <p className="text-sm text-gray-500 mt-4">

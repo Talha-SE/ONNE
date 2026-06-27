@@ -136,12 +136,12 @@ export default function Home() {
       <div className="relative min-h-screen bg-[#02040a] text-white selection:bg-blue-500/30 selection:text-blue-200 overflow-x-hidden font-sans">
         {/* Animated Background Layers */}
         <div className="fixed inset-0 z-0 pointer-events-none">
-          {/* Top sweep Ã¢â‚¬â€ vibrant blend */}
+          {/* Top sweep — vibrant blend */}
           <div className="absolute top-0 left-0 right-0 h-[80vh] bg-[radial-gradient(ellipse_80%_60%_at_50%_-20%,rgba(59,130,246,0.2),rgba(99,102,241,0.12),transparent)]" />
           {/* Secondary bottom-right sweep */}
           <div className="absolute bottom-0 right-0 w-[70%] h-[60vh] bg-[radial-gradient(ellipse_60%_70%_at_80%_100%,rgba(99,102,241,0.1),rgba(139,92,246,0.06),transparent)]" />
 
-          {/* Gradient orbs Ã¢â‚¬â€ enhanced blur, richer colors, phase-shifted */}
+          {/* Gradient orbs — enhanced blur, richer colors, phase-shifted */}
           <motion.div 
             animate={{ scale: [1, 1.04, 1], opacity: [0.2, 0.35, 0.2] }}
             transition={{ duration: 10, repeat: Infinity, ease: "easeInOut", delay: 0 }}
@@ -959,7 +959,7 @@ export default function Home() {
             
             <div className="pt-8 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-6">
               <div className="flex flex-col md:flex-row items-center gap-4 md:gap-8">
-                <p className="text-gray-600 text-[10px] font-bold tracking-widest uppercase">Ã‚Â© 2026 Saya LABS INC.</p>
+                <p className="text-gray-600 text-[10px] font-bold tracking-widest uppercase">© 2026 Saya LABS INC.</p>
                 <div className="h-3 w-px bg-white/10 hidden md:block" />
                 <div className="flex gap-6 text-[10px] font-bold tracking-widest uppercase text-gray-600">
                   <Link href="/privacy" className="hover:text-gray-400 transition-colors">Privacy</Link>

@@ -592,7 +592,7 @@ export default function Automation() {
                                 <span className="inline-flex items-center text-xs text-gray-400">
                                   <Brain className="w-3 h-3 mr-1" />
                                   Tone: {task.aiConfig.tone}
-                                  {task.aiConfig?.replyEnabled && ' Ã‚Â· Replies on'}
+                                  {task.aiConfig?.replyEnabled && ' · Replies on'}
                                 </span>
                               )}
                             </div>

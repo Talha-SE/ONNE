@@ -136,14 +136,14 @@ export default function Announcements() {
         fetchAnnouncementTemplates(),
       ]);
 
-      // Announcements are critical Ã¢â‚¬â€ if this fails, show error
+      // Announcements are critical — if this fails, show error
       if (annResult.status === 'fulfilled') {
         setAnnouncements(annResult.value?.announcements || annResult.value || []);
       } else {
         throw annResult.reason;
       }
 
-      // Channels and roles are non-critical Ã¢â‚¬â€ load what we can, show error for failures
+      // Channels and roles are non-critical — load what we can, show error for failures
       const targetingErrors: string[] = [];
       if (chResult.status === 'fulfilled') {
         setChannels(chResult.value || []);

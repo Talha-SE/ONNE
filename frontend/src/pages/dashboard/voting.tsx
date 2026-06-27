@@ -334,7 +334,7 @@ export default function VotingDashboardPage() {
             </div>
             <p className="mt-2 text-sm font-bold text-gray-900 dark:text-white">
               {data?.voteBoost?.active
-                ? `Active Ã‚Â· ${data.voteBoost.remainingHours}h left`
+                ? `Active · ${data.voteBoost.remainingHours}h left`
                 : 'Inactive'}
             </p>
             <p className="mt-1 text-xs text-gray-500">

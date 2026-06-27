@@ -581,11 +581,11 @@ export default function AICharacterPage() {
                   </div>
                   <div>
                     <div className="font-black text-white">{settings.characterName || 'Saya Assistant'}</div>
-                    <div className="text-xs text-white/70 capitalize">{settings.tone} Ã¢â‚¬Â¢ {settings.useCase}</div>
+                    <div className="text-xs text-white/70 capitalize">{settings.tone} • {settings.useCase}</div>
                   </div>
                 </div>
                 <div className="mt-3 text-sm text-white/90 leading-relaxed">
-                  Ã¢â‚¬Å“I can help with {settings.useCase === 'support'
+                  “I can help with {settings.useCase === 'support'
                     ? 'support requests and issue resolution'
                     : settings.useCase === 'community'
                       ? 'community chat and Q&A'
@@ -602,7 +602,7 @@ export default function AICharacterPage() {
                     ? ` Use ${settings.prefix || '!ai'} to talk to me.`
                     : settings.interactionMode === 'all'
                       ? ` Mention me, reply to me, or use ${settings.prefix || '!ai'}.`
-                      : ' Mention me or reply to my message to continue.'}Ã¢â‚¬Â
+                      : ' Mention me or reply to my message to continue.'}”
                 </div>
               </div>
             </div>
@@ -636,7 +636,7 @@ export default function AICharacterPage() {
               </div>
               <div className="text-[11px] text-emerald-700/80 dark:text-emerald-200 mt-2 flex items-center gap-1">
                 <Brain className="w-3.5 h-3.5" />
-                Runs on SayaÃ¢â‚¬â„¢s AI stack automatically.
+                Runs on Saya’s AI stack automatically.
               </div>
             </div>
           </motion.div>

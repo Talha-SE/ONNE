@@ -180,7 +180,7 @@ export default function TermsAndConditions() {
           <div className="max-w-7xl mx-auto px-6 lg:px-12 flex flex-col md:flex-row justify-between items-center">
             <div className="flex items-center space-x-3 mb-4 md:mb-0">
               <img src="/Sayalogo.png" alt="Saya" className="w-12 h-12 object-contain rounded-full opacity-50 scale-110" />
-              <span className="text-gray-500 font-bold tracking-widest text-sm">Ã‚Â© 2026 Saya</span>
+              <span className="text-gray-500 font-bold tracking-widest text-sm">© 2026 Saya</span>
             </div>
             <div className="flex space-x-8 text-sm font-medium text-gray-500">
               <Link href="/privacy" className="hover:text-blue-400 transition-colors">Privacy Policy</Link>

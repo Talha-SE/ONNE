@@ -250,7 +250,7 @@ export default function Analytics() {
                 <div className="text-xs text-gray-500 dark:text-gray-400">Loading report...</div>
               ) : (
                 <span className={`inline-flex items-center px-3 py-1 rounded-full border text-xs font-bold uppercase ${churnRiskTone}`}>
-                  {churnRisk?.level || 'low'} risk Ã¢â‚¬Â¢ {churnRisk?.score ?? 0}/100
+                  {churnRisk?.level || 'low'} risk • {churnRisk?.score ?? 0}/100
                 </span>
               )}
             </div>

@@ -133,7 +133,7 @@ const DEFAULT_LEVEL_SETTINGS = {
   xpRate: 1.0,
   cooldown: 60,
   levelUpChannelId: null,
-  levelUpMessage: 'Ã°Å¸Å½â€° {user}, you just advanced to Level {level}!',
+  levelUpMessage: '🎉 {user}, you just advanced to Level {level}!',
   noXpChannels: [],
   noXpRoles: [],
   rankCard: {
@@ -558,7 +558,7 @@ export default function Levels() {
                             value={settings.levelUpMessage}
                             onChange={(e) => setSettings({ ...settings, levelUpMessage: e.target.value })}
                             className="w-full px-4 py-3 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none min-h-[120px] resize-none text-base sm:text-sm"
-                            placeholder="Ã°Å¸Å½â€° {user}, you just advanced to Level {level}!"
+                            placeholder="🎉 {user}, you just advanced to Level {level}!"
                           />
                           <div className="absolute bottom-3 right-3 flex gap-2">
                             {['{user}', '{level}'].map(tag => (
@@ -831,7 +831,7 @@ export default function Levels() {
                                   <div style={{ color: settings.rankCard.textColor }}>
                                     <span className="text-xl sm:text-3xl font-black tracking-tight">Username</span>
                                     <div className="font-mono text-sm sm:text-base opacity-80 mt-1">
-                                      #1 RANK Ã¢â‚¬Â¢ LEVEL 5
+                                      #1 RANK • LEVEL 5
                                     </div>
                                   </div>
                                   <div className="w-full h-3 sm:h-4 bg-white/10 rounded-full overflow-hidden mt-4">
@@ -921,7 +921,7 @@ export default function Levels() {
                                 <h3 className="text-2xl sm:text-3xl font-light mb-1" style={{ color: settings.rankCard.textColor }}>Username</h3>
                                 <div className="flex gap-4 text-sm font-medium opacity-80 mb-6" style={{ color: settings.rankCard.textColor }}>
                                   <span>RANK #1</span>
-                                  <span>Ã¢â‚¬Â¢</span>
+                                  <span>•</span>
                                   <span>LEVEL 5</span>
                                 </div>
                                 <div className="w-full max-w-md h-1.5 bg-black/10 rounded-full overflow-hidden">
