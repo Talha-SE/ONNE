@@ -12,6 +12,7 @@ import { getPlanMeta } from '../../services/planService.js';
 import { normalizePlan } from '../../config/plans.js';
 import { getGuildSettingsFull, invalidateGuildSettings } from '../../services/cacheService.js';
 import pg from 'pg';
+import crypto from 'crypto';
 
 const { Pool } = pg;
 const router = Router();
@@ -58,20 +59,96 @@ const requireAdmin = (req, res, next) => {
   }
 };
 
-// Admin Login
-router.post('/login', (req, res) => {
-  const { email, password } = req.body;
+// Helper: verify password using scrypt
+const verifyPassword = (inputPassword, storedHash, storedSalt) => {
+  return new Promise((resolve, reject) => {
+    crypto.scrypt(inputPassword, storedSalt, 64, (err, derivedKey) => {
+      if (err) return reject(err);
+      // Timing-safe comparison to prevent timing attacks
+      const inputHex = derivedKey.toString('hex');
+      if (inputHex.length !== storedHash.length) {
+        return resolve(false);
+      }
+      resolve(crypto.timingSafeEqual(Buffer.from(inputHex, 'utf8'), Buffer.from(storedHash, 'utf8')));
+    });
+  });
+};
 
-  if (email === config.admin.email && password === config.admin.password) {
+// Simple brute-force protection (in-memory, resets on restart)
+const loginAttempts = new Map();
+const MAX_ATTEMPTS = 5;
+const LOCKOUT_MS = 15 * 60 * 1000; // 15 minutes
+
+// Admin Login — validates against Supabase admin_users table
+router.post('/login', async (req, res) => {
+  const { email, password } = req.body;
+  if (!email || !password) {
+    return res.status(400).json({ error: 'Email and password are required' });
+  }
+
+  // Check brute-force lockout
+  const attempts = loginAttempts.get(email) || { count: 0, lockedUntil: 0 };
+  if (attempts.lockedUntil > Date.now()) {
+    return res.status(429).json({ error: 'Too many failed attempts. Try again later.' });
+  }
+
+  try {
+    const pool = getSupabasePool();
+    if (!pool) {
+      console.error('Admin login: No database connection available');
+      return res.status(500).json({ error: 'Database unavailable' });
+    }
+
+    const result = await pool.query(
+      'SELECT id, email, password_hash, password_salt, is_active FROM admin_users WHERE email = $1',
+      [email]
+    );
+
+    if (result.rows.length === 0) {
+      // Track failed attempt even for unknown email (constant-time leak prevention)
+      attempts.count += 1;
+      if (attempts.count >= MAX_ATTEMPTS) {
+        attempts.lockedUntil = Date.now() + LOCKOUT_MS;
+        loginAttempts.set(email, { count: 0, lockedUntil: attempts.lockedUntil });
+        console.warn(`⚠️ Admin login locked for ${email} — ${MAX_ATTEMPTS} failed attempts`);
+      } else {
+        loginAttempts.set(email, attempts);
+      }
+      return res.status(401).json({ error: 'Invalid credentials' });
+    }
+
+    const admin = result.rows[0];
+    if (!admin.is_active) {
+      return res.status(403).json({ error: 'Account is disabled' });
+    }
+
+    const passwordValid = await verifyPassword(password, admin.password_hash, admin.password_salt);
+    if (!passwordValid) {
+      // Track failed attempt
+      attempts.count += 1;
+      if (attempts.count >= MAX_ATTEMPTS) {
+        attempts.lockedUntil = Date.now() + LOCKOUT_MS;
+        loginAttempts.set(email, { count: 0, lockedUntil: attempts.lockedUntil });
+        console.warn(`⚠️ Admin login locked for ${email} — ${MAX_ATTEMPTS} failed attempts`);
+      } else {
+        loginAttempts.set(email, attempts);
+      }
+      return res.status(401).json({ error: 'Invalid credentials' });
+    }
+
+    // Clear failed attempts on success
+    loginAttempts.delete(email);
+
     const token = jwt.sign(
-      { role: 'admin', email },
+      { role: 'admin', email: admin.email, adminId: admin.id },
       config.jwt.secret,
       { expiresIn: '1d' }
     );
     return res.json({ token });
+  } catch (error) {
+    console.error('Admin login error:', error);
+    return res.status(500).json({ error: 'Login failed' });
   }
-
-  res.status(401).json({ error: 'Invalid credentials' });
 });
 
 // Get Dashboard Stats

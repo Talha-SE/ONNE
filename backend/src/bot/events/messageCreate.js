@@ -8,6 +8,7 @@ import { UserActivity } from '../../models/UserActivity.js';
 import { RoleManager } from '../../services/roleManager.js';
 import { moderateContent, moderateImage } from '../../services/mistralModeration.js';
 import { translateContentBatch } from '../../services/mistralTranslation.js';
+import { buildTranslationCard } from '../utils/translationCardBuilder.js';
 import { generateRankCard } from '../utils/rankCardGenerator.js';
 import { config as botConfig } from '../../config/config.js';
 import { consumeTranslation, getFeatureAccess, shouldSendTranslationLimitNotice } from '../../services/planService.js';
@@ -610,38 +611,75 @@ export async function execute(message) {
           });
 
           if (validTranslations.length > 0) {
-            const replyContent = validTranslations
-              .map(t => `${getFlag(t.lang)}: ${t.translated}`)
-              .join('\n');
+            // Build the "no sidebar" translation embed card (like Vulcan bot style)
+            const translationCard = buildTranslationCard({
+              originalText: message.content,
+              translations: validTranslations,
+              author: message.author,
+              channel: message.channel,
+            });
 
-            // Discord has a 2000 character limit for messages.
-            // If the translation exceeds this, we need to split it.
-            if (replyContent.length <= 2000) {
+            // Check if embed exceeds the 6000 char field limit
+            const embedJson = translationCard.toJSON();
+            const totalFieldLen = (embedJson.fields || []).reduce(
+              (sum, f) => sum + (f.name?.length || 0) + (f.value?.length || 0), 0
+            );
+
+            if (totalFieldLen <= 5800 && embedJson.description.length + totalFieldLen <= 5900) {
               await message.reply({
-                content: replyContent,
+                embeds: [translationCard],
                 allowedMentions: { repliedUser: false }
               }).catch(err => console.error(`[Translation] Reply error:`, err));
             } else {
-              // Split by lines to keep translations intact if possible
-              const lines = replyContent.split('\n');
-              let currentChunk = '';
-              
-              for (const line of lines) {
-                if ((currentChunk + line).length > 1900) { // Safety margin
+              // Fallback: If embed is too large, send first N translations as embed
+              // and remaining as plain text
+              const safeTranslations = [];
+              let runningLen = 0;
+              for (const t of validTranslations) {
+                const fieldLen = (t.lang?.length || 0) + (t.translated?.length || 0);
+                if (runningLen + fieldLen > 5500) break;
+                safeTranslations.push(t);
+                runningLen += fieldLen;
+              }
+
+              if (safeTranslations.length > 0) {
+                const safeCard = buildTranslationCard({
+                  originalText: message.content,
+                  translations: safeTranslations,
+                  author: message.author,
+                  channel: message.channel,
+                });
+                await message.reply({
+                  embeds: [safeCard],
+                  allowedMentions: { repliedUser: false }
+                }).catch(err => console.error(`[Translation] Reply error:`, err));
+              }
+
+              // Send remaining translations as plain text
+              const remaining = validTranslations.slice(safeTranslations.length);
+              if (remaining.length > 0) {
+                const plainText = remaining
+                  .map(t => `${getFlag(t.lang)}: ${t.translated}`)
+                  .join('\n');
+                // Split by lines to respect 2000 char limit
+                const lines = plainText.split('\n');
+                let currentChunk = '';
+                for (const line of lines) {
+                  if ((currentChunk + line).length > 1900) {
+                    await message.channel.send({
+                      content: currentChunk,
+                      allowedMentions: { repliedUser: false }
+                    }).catch(err => console.error(`[Translation] Chunk error:`, err));
+                    currentChunk = '';
+                  }
+                  currentChunk += line + '\n';
+                }
+                if (currentChunk.trim()) {
                   await message.channel.send({
                     content: currentChunk,
                     allowedMentions: { repliedUser: false }
-                  }).catch(err => console.error(`[Translation] Chunk error:`, err));
-                  currentChunk = '';
+                  }).catch(err => console.error(`[Translation] Final chunk error:`, err));
                 }
-                currentChunk += line + '\n';
-              }
-              
-              if (currentChunk.trim()) {
-                await message.channel.send({
-                  content: currentChunk,
-                  allowedMentions: { repliedUser: false }
-                }).catch(err => console.error(`[Translation] Final chunk error:`, err));
               }
             }
           }
