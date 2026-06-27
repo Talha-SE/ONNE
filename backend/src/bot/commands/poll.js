@@ -1,5 +1,6 @@
 import { SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, PermissionFlagsBits } from 'discord.js';
 import { Poll } from '../../models/Poll.js';
+import { sendBrandedMessage } from '../../services/brandingMessenger.js';
 
 const MAX_OPTIONS = 10;
 
@@ -61,7 +62,11 @@ export async function execute(interaction) {
     }
   } catch (error) {
     console.error('[Poll] Error:', error);
-    return interaction.reply({ content: '❌ Something went wrong. Please try again.', ephemeral: true });
+    const payload = { content: '❌ Something went wrong. Please try again.', ephemeral: true };
+    if (interaction.deferred || interaction.replied) {
+      return interaction.editReply(payload);
+    }
+    return interaction.reply(payload);
   }
 }
 
@@ -102,7 +107,9 @@ async function handleCreate(interaction) {
   // Build buttons
   const components = buildVoteRows(options);
 
-  const response = await interaction.reply({ embeds: [embed], components, fetchReply: true });
+  await interaction.deferReply({ ephemeral: true });
+  const response = await sendBrandedMessage(interaction.channel, { embeds: [embed], components }, { allowWebhookWithComponents: true });
+  await interaction.editReply({ content: '✅ Poll created!' });
 
   const poll = await Poll.create({
     guildId: interaction.guild.id,

@@ -23,7 +23,7 @@ export async function execute(interaction) {
         },
         {
           name: '📊 Engagement',
-          value: '`/poll` — Create interactive polls with live voting\n`/announce` — Send or schedule announcements\n`/leaderboard` — View XP rankings and your rank\n`/rank` — Check your XP rank card',
+          value: '`/poll` — Create interactive polls with live voting\n`/announce` — Send or schedule announcements\n`/leaderboard` — View XP rankings and your rank',
           inline: false,
         },
         {
@@ -48,7 +48,7 @@ export async function execute(interaction) {
         },
       ],
       footer: {
-        text: 'Saya | Powered by Mistral AI | 14 commands',
+        text: 'Saya | Powered by Mistral AI | 13 commands',
       },
       timestamp: new Date(),
     }],

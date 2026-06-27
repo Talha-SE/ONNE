@@ -539,7 +539,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
             <Link href="/" className={`flex items-center overflow-hidden group min-w-0 ${collapsed && !isMobile ? 'justify-center' : 'space-x-3'}`}>
                   <div className="relative flex-shrink-0 transition-all duration-300 group-hover:scale-105">
                     <div className="absolute inset-0 bg-primary/20 dark:bg-primary/30 rounded-full blur-md opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-                    <img src="/Sayalogo.png" alt="Saya" className="relative w-11 h-11 object-contain" />
+                    <img src="/Sayalogo.png" alt="Saya" className="relative w-11 h-11 object-contain rounded-full" />
                   </div>
                   
                   <AnimatePresence>

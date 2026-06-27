@@ -33,32 +33,36 @@ export async function execute(interaction) {
     }
   } catch (error) {
     console.error('[Leaderboard] Error:', error);
-    return interaction.reply({ content: '❌ Something went wrong.', ephemeral: true });
+    const payload = { content: '❌ Something went wrong.', ephemeral: true };
+    if (interaction.deferred || interaction.replied) {
+      return interaction.editReply(payload);
+    }
+    return interaction.reply(payload);
   }
 }
 
 // ─── TOP ─────────────────────────────────────────────────────────
 async function handleTop(interaction) {
+  await interaction.deferReply();
   const page = interaction.options.getInteger('page') || 1;
   const skip = (page - 1) * PAGE_SIZE;
   const guildId = interaction.guild.id;
 
   const totalUsers = await UserActivity.countDocuments({ guildId });
   if (totalUsers === 0) {
-    return interaction.reply({
+    return interaction.editReply({
       embeds: [new EmbedBuilder()
         .setTitle(`🏆 ${interaction.guild.name}`)
         .setDescription('No one has earned XP yet.\nStart chatting to level up!')
         .setColor(0x95a5a6)
         .setThumbnail(interaction.guild.iconURL())
       ],
-      ephemeral: true,
     });
   }
 
   const totalPages = Math.ceil(totalUsers / PAGE_SIZE);
   if (page > totalPages) {
-    return interaction.reply({ content: `❌ Page **${page}** doesn't exist. There are only **${totalPages}** pages.`, ephemeral: true });
+    return interaction.editReply({ content: `❌ Page **${page}** doesn't exist. There are only **${totalPages}** pages.` });
   }
 
   const entries = await UserActivity.find({ guildId }).sort({ xp: -1 }).skip(skip).limit(PAGE_SIZE);
@@ -114,7 +118,7 @@ async function handleTop(interaction) {
     components.push(linkRow);
   }
 
-  const response = await interaction.reply({ embeds: [embed], components, fetchReply: true });
+  const response = await interaction.editReply({ embeds: [embed], components });
 
   // Handle pagination buttons
   if (components.length > 0) {
@@ -172,6 +176,7 @@ async function handleTop(interaction) {
 
 // ─── RANK (replaces "me" — supports checking others) ─────────────
 async function handleRank(interaction) {
+  await interaction.deferReply();
   const targetUser = interaction.options.getUser('user') || interaction.user;
   const guildId = interaction.guild.id;
 
@@ -179,7 +184,7 @@ async function handleRank(interaction) {
 
   if (!activity) {
     const isSelf = targetUser.id === interaction.user.id;
-    return interaction.reply({
+    return interaction.editReply({
       embeds: [new EmbedBuilder()
         .setTitle(`${targetUser.username}'s Rank`)
         .setDescription(isSelf
@@ -189,7 +194,6 @@ async function handleRank(interaction) {
         .setColor(0x95a5a6)
         .setThumbnail(targetUser.displayAvatarURL())
       ],
-      ephemeral: true,
     });
   }
 
@@ -232,7 +236,7 @@ async function handleRank(interaction) {
     ));
   }
 
-  await interaction.reply({ embeds: [embed], components, ephemeral: true });
+  await interaction.editReply({ embeds: [embed], components });
 }
 
 // ─── HELPERS ─────────────────────────────────────────────────────

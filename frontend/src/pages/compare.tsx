@@ -96,7 +96,7 @@ export default function ComparePage() {
           <nav className="w-full border-b border-white/5 bg-[#04060b]/70 backdrop-blur-2xl">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-12 h-20 flex items-center justify-between">
               <Link href="/" className="flex items-center gap-3">
-                <img src="/Sayalogo.png" alt="Saya" className="w-10 h-10 object-contain" />
+                <img src="/Sayalogo.png" alt="Saya" className="w-10 h-10 object-contain rounded-full" />
                 <span className="notranslate text-xl font-black bg-gradient-to-r from-blue-300 via-blue-400 to-blue-500 bg-clip-text text-transparent">Saya</span>
               </Link>
               <div className="hidden md:flex items-center gap-8 text-xs font-bold uppercase tracking-widest text-gray-400">

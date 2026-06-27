@@ -32,9 +32,19 @@ if ($LASTEXITCODE -eq 0) {
     Write-Host "✅ Commands deployed successfully!" -ForegroundColor Green
     Write-Host ""
     Write-Host "Your bot now has these commands:" -ForegroundColor Cyan
-    Write-Host "  • /setup - Configure bot features" -ForegroundColor White
-    Write-Host "  • /stats - View server statistics" -ForegroundColor White
     Write-Host "  • /help - Get help" -ForegroundColor White
+    Write-Host "  • /appeal - Appeal moderation" -ForegroundColor White
+    Write-Host "  • /leaderboard - XP rankings" -ForegroundColor White
+    Write-Host "  • /moderation - AI moderation" -ForegroundColor White
+    Write-Host "  • /reviewappeal - Review appeals" -ForegroundColor White
+    Write-Host "  • /role - Manage roles" -ForegroundColor White
+    Write-Host "  • /poll - Create polls" -ForegroundColor White
+    Write-Host "  • /ticket - Support tickets" -ForegroundColor White
+    Write-Host "  • /announce - Announcements" -ForegroundColor White
+    Write-Host "  • /backup - Backup & restore" -ForegroundColor White
+    Write-Host "  • /bridge - Cross-server bridge" -ForegroundColor White
+    Write-Host "  • /setup - Configure features" -ForegroundColor White
+    Write-Host "  • /stats - Server analytics" -ForegroundColor White
 } else {
     Write-Host ""
     Write-Host "❌ Command deployment failed!" -ForegroundColor Red

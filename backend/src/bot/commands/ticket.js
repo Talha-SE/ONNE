@@ -1,6 +1,7 @@
 import { SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelType, PermissionFlagsBits } from 'discord.js';
 import { Ticket } from '../../models/Ticket.js';
 import { getGuildSettingsFull } from '../../services/cacheService.js';
+import { sendBrandedMessage } from '../../services/brandingMessenger.js';
 
 const TICKET_CATEGORY_NAME = 'SUPPORT TICKETS';
 
@@ -57,7 +58,11 @@ export async function execute(interaction) {
     }
   } catch (error) {
     console.error('[Ticket] Error:', error);
-    return interaction.reply({ content: '❌ Something went wrong.', ephemeral: true });
+    const payload = { content: '❌ Something went wrong.', ephemeral: true };
+    if (interaction.deferred || interaction.replied) {
+      return interaction.editReply(payload);
+    }
+    return interaction.reply(payload);
   }
 }
 
@@ -133,7 +138,7 @@ async function handleOpen(interaction) {
       .setStyle(ButtonStyle.Danger)
   );
 
-  await channel.send({ embeds: [embed], components: [closeRow] });
+  await sendBrandedMessage(channel, { embeds: [embed], components: [closeRow] }, { allowWebhookWithComponents: true });
 
   // Close button handler
   const collector = channel.createMessageComponentCollector({

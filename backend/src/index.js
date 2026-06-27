@@ -5,40 +5,40 @@ import { connectDatabase } from './config/database.js';
 import { BackupSchedulerService } from './services/BackupSchedulerService.js';
 
 async function start() {
-  console.log('ðŸŒ¸ Starting Saya...');
+  console.log('🌸 Starting Saya...');
 
   try {
     // Connect to MongoDB
     await connectDatabase();
-    console.log('âœ… Database connected');
+    console.log('✅ Database connected');
 
     // Start Discord Bot
     await startBot();
-    console.log('âœ… Discord bot started');
+    console.log('✅ Discord bot started');
     
     // Init Backup Scheduler
     BackupSchedulerService.init();
-    console.log('âœ… Backup Scheduler started');
+    console.log('✅ Backup Scheduler started');
 
     // Start API Server
     await startAPI();
-    console.log('âœ… API server started');
+    console.log('✅ API server started');
 
-    console.log('ðŸŽ‰ Saya is fully operational!');
+    console.log('🎉 Saya is fully operational!');
   } catch (error) {
-    console.error('âŒ Failed to start Saya:', error);
+    console.error('❌ Failed to start Saya:', error);
     process.exit(1);
   }
 }
 
 // Handle graceful shutdown
 process.on('SIGINT', () => {
-  console.log('\nðŸ‘‹ Shutting down gracefully...');
+  console.log('\n👋 Shutting down gracefully...');
   process.exit(0);
 });
 
 process.on('unhandledRejection', (error) => {
-  console.error('âŒ Unhandled rejection:', error);
+  console.error('❌ Unhandled rejection:', error);
 });
 
 start();

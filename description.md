@@ -75,7 +75,7 @@ Connect your server with others to grow your community.
 
 ### General
 - `/help`: View all available commands.
-- `/rank`: Check your level and rank card.
+- `/leaderboard rank`: Check your level and rank card.
 - `/appeal`: Submit a moderation appeal.
 
 ### Moderation

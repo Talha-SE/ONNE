@@ -237,7 +237,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
             <div className="flex items-center justify-between h-20 px-6">
               <div className="flex items-center gap-4">
                 <div className="w-12 h-12 md:w-14 md:h-14 flex items-center justify-center group-hover:scale-110 transition-all duration-500">
-                  <img src="/Sayalogo.png" alt="Saya" className="w-full h-full object-contain scale-110" />
+                  <img src="/Sayalogo.png" alt="Saya" className="w-full h-full object-contain rounded-full scale-110" />
                 </div>
                 <AnimatePresence>
                   {(!collapsed || isMobile) && (

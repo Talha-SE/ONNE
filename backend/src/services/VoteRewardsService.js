@@ -137,7 +137,7 @@ function buildVoteCardPayload(guildId) {
     .addFields(
       {
         name: 'Reward packs',
-        value: VOTE_REDEMPTION_OPTIONS.map((option) => `â€¢ **${option.pointsCost} pts** â†’ ${option.durationDays} days Starter`).join('\n'),
+        value: VOTE_REDEMPTION_OPTIONS.map((option) => `• **${option.pointsCost} pts** → ${option.durationDays} days Starter`).join('\n'),
       },
       {
         name: 'Reminder',

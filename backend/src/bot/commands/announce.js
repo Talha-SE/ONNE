@@ -1,5 +1,6 @@
 import { SlashCommandBuilder, EmbedBuilder, ChannelType, PermissionFlagsBits, Role } from 'discord.js';
 import { ScheduledAnnouncement } from '../../models/ScheduledAnnouncement.js';
+import { sendBrandedMessage } from '../../services/brandingMessenger.js';
 
 const MENTION_CHOICES = [
   { name: 'None (no ping)', value: 'none' },
@@ -143,7 +144,7 @@ async function handleSend(interaction) {
   const embed = buildEmbed({ title, message, colorHex, imageUrl, author: interaction.user });
   const mention = buildMention(role, pingHere, pingEveryone);
 
-  const sent = await channel.send({ content: mention || undefined, embeds: [embed] });
+  const sent = await sendBrandedMessage(channel, { content: mention || undefined, embeds: [embed] });
 
   await ScheduledAnnouncement.create({
     guildId: interaction.guild.id,
@@ -173,7 +174,7 @@ async function handleSchedule(interaction) {
   const scheduledFor = new Date(Date.now() + delayMinutes * 60 * 1000);
   const mention = buildMention(role, pingHere, pingEveryone);
 
-  const doc = await ScheduledAnnouncement.create({
+  await ScheduledAnnouncement.create({
     guildId: interaction.guild.id,
     channelIds: [channel.id],
     content: message,
@@ -183,26 +184,6 @@ async function handleSchedule(interaction) {
     mentions: mention ? [mention] : [],
     authorId: interaction.user.id,
   });
-
-  // Auto-send after delay
-  setTimeout(async () => {
-    try {
-      const d = await ScheduledAnnouncement.findById(doc._id);
-      if (!d || d.status !== 'pending') return;
-      const ch = await interaction.client.channels.fetch(channel.id).catch(() => null);
-      if (!ch) return;
-
-      const embed = buildEmbed({ title, message, author: null });
-      const sent = await ch.send({ content: mention || undefined, embeds: [embed] });
-
-      d.status = 'sent';
-      d.sentMessages = [{ channelId: ch.id, messageId: sent.id, sentAt: new Date() }];
-      await d.save();
-    } catch (err) {
-      console.error('[Announce] Scheduled send failed:', err);
-      await ScheduledAnnouncement.findByIdAndUpdate(doc._id, { status: 'failed' });
-    }
-  }, delayMinutes * 60 * 1000);
 
   const timeStr = `<t:${Math.floor(scheduledFor.getTime() / 1000)}:R>`;
   await interaction.editReply({ content: `✅ Announcement will be sent in ${channel} ${timeStr}` });

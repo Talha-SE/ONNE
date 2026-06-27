@@ -150,7 +150,17 @@ export default function AdminBroadcast() {
 
   const formattedPreview = useMemo(() => {
     if (!message) return null;
-    return message
+
+    function escapeHtml(text: string) {
+      return text
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    return escapeHtml(message)
       .replace(/\*\*(.*?)\*\*/g, '<strong class="font-black">$1</strong>')
       .replace(/\*(.*?)\*/g, '<em class="italic">$1</em>')
       .replace(/\n/g, '<br />');

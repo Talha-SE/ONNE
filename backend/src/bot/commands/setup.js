@@ -75,7 +75,7 @@ export async function execute(interaction) {
 
         await interaction.reply({
           embeds: [{
-            title: 'âœ… Welcome Messages Configured',
+            title: '✅ Welcome Messages Configured',
             color: 0x00ff00,
             fields: [
               { name: 'Channel', value: channel.toString(), inline: true },
@@ -99,7 +99,7 @@ export async function execute(interaction) {
 
         await interaction.reply({
           embeds: [{
-            title: 'âœ… Auto-Role Added',
+            title: '✅ Auto-Role Added',
             description: `${role.toString()} will be automatically assigned to new members.`,
             color: 0x00ff00,
           }],
@@ -119,7 +119,7 @@ export async function execute(interaction) {
 
         await interaction.reply({
           embeds: [{
-            title: enabled ? 'âœ… Toxicity Detection Enabled' : 'âš ï¸ Toxicity Detection Disabled',
+            title: enabled ? '✅ Toxicity Detection Enabled' : '⚠️ Toxicity Detection Disabled',
             description: enabled 
               ? 'Saya will now detect and remove toxic messages.'
               : 'Toxicity detection has been disabled.',
