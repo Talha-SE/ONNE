@@ -1,4 +1,4 @@
-�import { ChannelType, PermissionFlagsBits, ActionRowBuilder, ButtonBuilder, ButtonStyle, ComponentType } from 'discord.js';
+import { ChannelType, PermissionFlagsBits, ActionRowBuilder, ButtonBuilder, ButtonStyle, ComponentType } from 'discord.js';
 import { config } from '../../config/config.js';
 
 export const name = 'guildCreate';
@@ -6,7 +6,7 @@ export const once = false;
 
 const translations = {
   en: {
-        flag: '🇺🇸'
+        flag: '🇺🇸',
     label: 'English',
     title: 'Thanks For Inviting {botName}!',
     desc: 'Nearly every setting can be configured per-server with absolutely zero paywalls!\n\n**�a"️ Web Dashboard**\nFull control over your server settings via our [dashboard]({dashboardUrl}).\n\n**�x:�️ AI Moderation & Security**\nAdvanced auto-mod, anti-raid, toxicity detection, and logging.\n\n**� Leveling & Social**\nXP system, rank cards, leaderboards, and reputation tracking.\n\n**�x}� Support Tickets**\nCustomizable ticket panels, transcripts, and support team management.\n\n**�x9 Welcome & Birthdays**\nCustomizable welcome cards, auto-roles, and birthday celebrations.\n\n**�x` Engagement Tools**\nPolls, giveaways, suggestions, and activity analytics.\n\n**�xR� Utilities & Translation**\nReal-time message translation, server backups, and more.\n\n**� Need Help?**\nJoin our [Support Server]({supportUrl}) or use `/help`.',
@@ -15,7 +15,7 @@ const translations = {
     support: 'Support Server'
   },
   es: {
-        flag: '🇪🇸'
+        flag: '🇪🇸',
     label: 'Español',
     title: '¡Gracias por invitar a {botName}!',
     desc: '¡Casi todas las configuraciones se pueden ajustar por servidor sin ningún muro de pago!\n\n**�a"️ Panel Web**\nControl total sobre la configuración de tu servidor a través de nuestro [panel]({dashboardUrl}).\n\n**�x:�️ Moderación IA y Seguridad**\nAuto-mod avanzado, anti-raid, detección de toxicidad y registros.\n\n**�x� Niveles y Social**\nSistema de XP, tarjetas de rango, tablas de clasificación y reputación.\n\n**�x}� Tickets de Soporte**\nPaneles de tickets personalizables, transcripciones y gestión de equipos.\n\n**�x9 Bienvenida y Cumpleaños**\nTarjetas de bienvenida, auto-roles y celebraciones de cumpleaños.\n\n**�x` Herramientas de Participación**\nEncuestas, sorteos, sugerencias y análisis de actividad.\n\n**�xR� Utilidades y Traducción**\nTraducción en tiempo real, copias de seguridad del servidor y más.\n\n**� ¿Necesitas ayuda?**\n�anete a nuestro [Servidor de Soporte]({supportUrl}) o usa `/help`.',
@@ -24,7 +24,7 @@ const translations = {
     support: 'Servidor de Soporte'
   },
   fr: {
-        flag: '🇫🇷'
+        flag: '🇫🇷',
     label: 'Français',
     title: 'Merci d\'avoir invité {botName} !',
     desc: 'Presque tous les paramètres peuvent être configurés par serveur sans aucun paywall !\n\n**�a"️ Tableau de bord Web**\nContrôle total via notre [tableau de bord]({dashboardUrl}).\n\n**�x:�️ Modération IA & Sécurité**\nAuto-mod avancé, anti-raid, détection de toxicidad et journaux.\n\n**� Niveaux & Social**\nSystème d\'XP, cartes de rang, classements et réputation.\n\n**�x}� Tickets de Support**\nPanneaux de tickets personnalisables, transcriptions et gestion d\'équipe.\n\n**�x9 Bienvenue & Anniversaires**\nCartes de bienvenue, rôles automatiques et anniversaires.\n\n**�x` Outils d\'Engagement**\nSondages, concours, suggestions et analyses d\'activité.\n\n**�xR� Utilitaires & Traduction**\nTraduction en temps réel, sauvegardes de serveur et plus.\n\n**� Besoin d\'aide ?**\nRejoignez notre [Serveur de Support]({supportUrl}) ou utilisez `/help`.',
@@ -33,7 +33,7 @@ const translations = {
     support: 'Serveur de Support'
   },
   de: {
-        flag: '🇩🇪'
+        flag: '🇩🇪',
     label: 'Deutsch',
     title: 'Danke, dass du {botName} eingeladen hast!',
     desc: 'Fast jede Einstellung kann pro Server konfiguriert werden � absolut ohne Paywalls!\n\n**�a"️ Web-Dashboard**\nVolle Kontrolle über dein [Dashboard]({dashboardUrl}).\n\n**�x:�️ KI-Moderation & Sicherheit**\nErweiterter Auto-Mod, Anti-Raid, Toxizitätserkennung und Logs.\n\n**� Leveling & Soziales**\nXP-System, Ranglisten und Reputationsverfolgung.\n\n**�x}� Support-Tickets**\nAnpassbare Ticket-Panels, Transkripte und Team-Management.\n\n**�x9 Willkommen & Geburtstage**\nWillkommenskarten, Auto-Rollen und Geburtstagsfeiern.\n\n**�x` Engagement-Tools**\nUmfragen, Gewinnspiele, Vorschläge und Aktivitätsanalysen.\n\n**�xR� Dienstprogramme & �Sbersetzung**\nEchtzeit-�Sbersetzung, Server-Backups und mehr.\n\n**� Brauchst du Hilfe?**\nTritt unserem [Support-Server]({supportUrl}) bei oder nutze `/help`.',
@@ -42,7 +42,7 @@ const translations = {
     support: 'Support-Server'
   },
   it: {
-        flag: '🇮🇹'
+        flag: '🇮🇹',
     label: 'Italiano',
     title: 'Grazie per aver invitato {botName}!',
     desc: 'Quasi ogni impostazione può essere configurata per server senza alcun paywall!\n\n**�a"️ Dashboard Web**\nControllo completo tramite la nostra [dashboard]({dashboardUrl}).\n\n**�x:�️ Moderazione IA & Sicurezza**\nAuto-mod avanzato, anti-raid, rilevamento tossicità e log.\n\n**� Livelli & Social**\nSistema XP, carte rango, classifiche e reputazione.\n\n**�x}� Ticket di Supporto**\nPannelli ticket personalizzabili, trascrizioni e gestione team.\n\n**�x9 Benvenuto & Compleanni**\nCartoline di benvenuto, ruoli automatici e compleanni.\n\n**�x` Strumenti di Coinvolgimento**\nSondaggi, giveaway, suggerimenti e analisi attività.\n\n**�xR� Utilità & Traduzione**\nTraduzione in tempo reale, backup del server e altro.\n\n**� Serve aiuto?**\nUnisciti al nostro [Server di Supporto]({supportUrl}) o usa `/help`.',
@@ -51,7 +51,7 @@ const translations = {
     support: 'Server di Supporto'
   },
   pt: {
-        flag: '🇧🇷'
+        flag: '🇧🇷',
     label: 'Português',
     title: 'Obrigado por convidar o {botName}!',
     desc: 'Quase todas as configurações podem ser ajustadas por servidor sem nenhum paywall!\n\n**�a"️ Painel Web**\nControle total através do nosso [painel]({dashboardUrl}).\n\n**�x:�️ Moderação IA & Segurança**\nAuto-mod avançado, anti-raid, detecção de toxicidade e logs.\n\n**� Níveis & Social**\nSistema de XP, cartões de rank, placares e reputação.\n\n**�x}� Tickets de Suporte**\nPainéis de tickets personalizáveis, transcrições e gestão de equipe.\n\n**�x9 Boas-vindas & Aniversários**\nCartões de boas-vindas, auto-cargos e aniversários.\n\n**�x` Ferramentas de Engajamento**\nEnquetes, sorteios, sugestões e análise de atividade.\n\n**�xR� Utilitários & Tradução**\nTradução em tempo real, backups de servidor e mais.\n\n**� Precisa de ajuda?**\nEntre em nosso [Servidor de Suporte]({supportUrl}) ou use `/help`.',
@@ -96,7 +96,7 @@ const translations = {
     support: '���R��S��`��"�'
   },
   hi: {
-        flag: '🇮🇳'
+        flag: '🇮🇳',
     label: 'हिन्द६',
     title: '{botName} �"�9 � म�त्रित �"रन�! �"�! लिए धन्यवाद!',
     desc: 'ल�भ� हर स�!�xि�� �"�9 बिना �"िस६ शुल्�" �"�! �"�0न्फ़ि�र �"िया �Sा स�"ता ह��!\n\n**�a"️ व�!ब ड��शब�9र्ड**\nहमार�! [ड��शब�9र्ड]({dashboardUrl}) �"�! माध्यम स�! प�र्ण निय�त्रण।\n\n**�x:�️ AI म�0डर�!शन �र सुर�"्षा**\n�0न्नत ��x�9-म�0ड, ए��x६-र�!ड, विषा�"्तता �"ा पता ल�ाना �र ल�0�।\n\n**�x� ल�!वलि�� �र स�9शल**\nXP सिस्�xम, र����" �"ार्ड, ल६डरब�9र्ड �र प्रतिष्ठा।\n\n**�x}� सप�9र्�x �xि�"�x**\n�&नु�"�लन य�9�्य �xि�"�x प��नल, �x�!प �र �x६म प्रब�धन।\n\n**�x9 स्वा�त �र �Sन्मदिन**\nस्वा�त �"ार्ड, ��x�9-र�9ल �र �Sन्मदिन समार�9ह।\n\n**�x` ए���!�Sम�!��x �x�ल्स**\nप�9ल, �िव�&व�!, सुझाव �र �तिविधि विश्ल�!षण।\n\n**�xR� �0पय�9�िताएँ �र �&नुवाद**\nर६यल-�xा�!म �&नुवाद, सर्वर ब���"�&प �र बहुत �"ु�:।\n\n**� मदद �aाहिए?**\nहमार�! [सप�9र्�x सर्वर]({supportUrl}) स�! �Sुड़�!� या `/help` �"ा �0पय�9� �"र�!�।',
@@ -228,5 +228,5 @@ export async function execute(guild) {
   }
 
   // Log the guild count
-  console.log(`�x` Now serving ${guild.client.guilds.cache.size} servers`);
+  console.log(`Now serving ${guild.client.guilds.cache.size} servers`);
 }
