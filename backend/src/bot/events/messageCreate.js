@@ -613,10 +613,7 @@ export async function execute(message) {
           if (validTranslations.length > 0) {
             // Build the Container V2 translation card (no sidebar)
             const translationCard = buildTranslationCard({
-              originalText: message.content,
               translations: validTranslations,
-              author: message.author,
-              channel: message.channel,
             });
 
             // Calculate total text length across all components
@@ -643,10 +640,7 @@ export async function execute(message) {
 
               if (safeTranslations.length > 0) {
                 const safeCard = buildTranslationCard({
-                  originalText: message.content,
                   translations: safeTranslations,
-                  author: message.author,
-                  channel: message.channel,
                 });
                 await message.reply({
                   ...safeCard,

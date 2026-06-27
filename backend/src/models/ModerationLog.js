@@ -24,8 +24,11 @@ const moderationLogSchema = new mongoose.Schema({
   },
   action: {
     type: String,
-    enum: ['deleted', 'warned', 'flagged', 'appealed', 'appeal_approved', 'appeal_rejected'],
+    enum: ['delete', 'delete_message', 'deleted', 'warn', 'warned', 'flagged', 'timeout', 'ban', 'raid_defense', 'appealed', 'appeal_approved', 'appeal_rejected'],
     required: true,
+  },
+  reason: {
+    type: String,
   },
   analysis: {
     score: Number,

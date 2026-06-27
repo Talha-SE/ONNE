@@ -42,21 +42,10 @@ export function getFlag(lang) {
  * @param {Object} [options.channel]     – Discord Channel object (optional)
  * @returns {Object} Payload with flags and components
  */
-export function buildTranslationCard({ originalText, translations, author, channel }) {
-  const maxOriginalLen = 120;
-  const displayOriginal = originalText.length > maxOriginalLen
-    ? originalText.substring(0, maxOriginalLen) + '…'
-    : originalText;
+export function buildTranslationCard({ originalText, translations }) {
+  // Only show each translation — no title, no original text, no footer
+  const innerComponents = [];
 
-  const innerComponents = [
-    { type: 10, content: `**🌐 Translations**` },
-    { type: 10, content: `> ${displayOriginal}` },
-  ];
-
-  // Separator between original and translations
-  innerComponents.push({ type: 14, spacing: 1, divider: true });
-
-  // Each translation as a Text Display block
   for (const t of translations) {
     const flag = getFlag(t.lang);
     const langName = t.lang.charAt(0).toUpperCase() + t.lang.slice(1);
@@ -67,18 +56,6 @@ export function buildTranslationCard({ originalText, translations, author, chann
     innerComponents.push({
       type: 10,
       content: `${flag} **${langName}**\n${translatedText}`,
-    });
-  }
-
-  // Footer text
-  const footerParts = [];
-  if (author) footerParts.push(`Requested by ${author.username}`);
-  if (channel) footerParts.push(`#${channel.name}`);
-  if (footerParts.length > 0) {
-    innerComponents.push({ type: 14, spacing: 1, divider: true });
-    innerComponents.push({
-      type: 10,
-      content: `-# ${footerParts.join(' • ')}`,
     });
   }
 
@@ -103,29 +80,16 @@ export function buildTranslationCard({ originalText, translations, author, chann
  * @param {Object} options.author
  * @returns {Object} Payload with flags and components
  */
-export function buildCompactTranslationCard({ originalText, translation, author }) {
-  const maxLen = 200;
-  const displayOriginal = originalText.length > maxLen
-    ? originalText.substring(0, maxLen) + '…'
-    : originalText;
-
+export function buildCompactTranslationCard({ translation }) {
   const flag = getFlag(translation.lang);
   const langName = translation.lang.charAt(0).toUpperCase() + translation.lang.slice(1);
 
   const innerComponents = [
-    { type: 10, content: `${flag} **${langName} Translation**` },
-    { type: 10, content: `> ${displayOriginal}` },
-    { type: 14, spacing: 1, divider: true },
-    { type: 10, content: `**Translation:**\n${translation.translated}` },
-  ];
-
-  if (author) {
-    innerComponents.push({ type: 14, spacing: 1, divider: true });
-    innerComponents.push({
+    {
       type: 10,
-      content: `-# Translated for ${author.username}`,
-    });
-  }
+      content: `${flag} **${langName}**\n${translation.translated}`,
+    },
+  ];
 
   return {
     flags: 32768, // IS_COMPONENTS_V2
