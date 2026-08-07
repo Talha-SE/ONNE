@@ -8,13 +8,8 @@ import SchedulerService from '../services/SchedulerService.js';
 import CleanupService from '../services/CleanupService.js';
 
 let client;
-const TOPGG_BASE_SERVER_COUNT = config.topgg.baseServerCount;
 const TOPGG_POST_INTERVAL_MS = config.topgg.postIntervalMs;
 let topggUnauthorizedHandled = false;
-
-function getDisplayedServerCount(botClient) {
-  return TOPGG_BASE_SERVER_COUNT + botClient.guilds.cache.size;
-}
 
 export async function startBot() {
   const intents = [
@@ -64,18 +59,17 @@ export async function startBot() {
       });
 
       ap.getStats = async () => ({
-        serverCount: getDisplayedServerCount(client),
+        serverCount: client.guilds.cache.size,
         shardCount: client.shard?.count ?? 1,
       });
 
       ap.on('posted', (stats) => {
         const realServers = client.guilds.cache.size;
-        const displayedServers = stats?.serverCount ?? getDisplayedServerCount(client);
         const nextPostMinutes = Math.round(TOPGG_POST_INTERVAL_MS / 60000);
         const timestamp = new Date().toISOString();
 
         console.log(
-          `[Top.gg] ${timestamp} | Posted server stats | Real: ${realServers} | Base: ${TOPGG_BASE_SERVER_COUNT} | Displayed: ${displayedServers} | Next update: ${nextPostMinutes} min`
+          `[Top.gg] ${timestamp} | Posted server stats | Real: ${realServers} | Next update: ${nextPostMinutes} min`
         );
       });
 
@@ -95,7 +89,7 @@ export async function startBot() {
       });
 
       console.log(
-        `Top.gg AutoPoster active | Interval: ${Math.round(TOPGG_POST_INTERVAL_MS / 60000)} min | Base server count: ${TOPGG_BASE_SERVER_COUNT}`
+        `Top.gg AutoPoster active | Interval: ${Math.round(TOPGG_POST_INTERVAL_MS / 60000)} min`
       );
     } catch (err) {
       console.error('Failed to initialize Top.gg AutoPoster:', err);
