@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react';
+﻿import { useEffect, useRef, useState } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
@@ -9,7 +9,9 @@ export default function Login() {
   const router = useRouter();
 
   const [isLoading, setIsLoading] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
   const [joinServer, setJoinServer] = useState(true);
+  const callbackHandledRef = useRef(false);
 
   const SUPPORT_INVITE = 'https://discord.gg/WeynxzR9nq';
 
@@ -42,44 +44,57 @@ export default function Login() {
     // Check if already logged in
     const token = localStorage.getItem('saya_token');
     if (token) {
-      router.push(redirectPath);
+      router.replace(redirectPath);
       return;
     }
 
     // Handle OAuth callback
     const params = new URLSearchParams(window.location.search);
     const code = params.get('code');
+    const oauthError = params.get('error');
+
+    if (oauthError) {
+      setAuthError(params.get('error_description') || 'Discord authorization was cancelled or failed.');
+      return;
+    }
     
-    if (code) {
+    if (code && !callbackHandledRef.current) {
+      callbackHandledRef.current = true;
       setIsLoading(true);
+      setAuthError(null);
       handleOAuthCallback(code, redirectPath);
     }
-  }, []);
+  }, [router]);
 
   const handleOAuthCallback = async (code: string, redirectPath: string) => {
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL;
+      const apiUrl = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/+$/, '');
+      const redirectUri = `${window.location.origin}/login`;
       const response = await fetch(`${apiUrl}/api/auth/callback`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code }),
+        body: JSON.stringify({ code, redirectUri }),
       });
 
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
       
-      if (data.token) {
+      if (response.ok && data.token) {
         localStorage.setItem('saya_token', data.token);
         localStorage.setItem('saya_user', JSON.stringify(data.user));
         if (joinServer) {
           window.open(SUPPORT_INVITE, '_blank', 'noopener,noreferrer');
         }
-        router.push(redirectPath);
+        window.location.replace(redirectPath);
       } else {
         console.error('Login failed:', data);
+        setAuthError(data.error || 'Failed to complete Discord sign-in. Please try again.');
+        window.history.replaceState({}, '', '/login');
         setIsLoading(false);
       }
     } catch (error) {
       console.error('OAuth callback error:', error);
+      setAuthError('Unable to reach the authentication server. Please try again.');
+      window.history.replaceState({}, '', '/login');
       setIsLoading(false);
     }
   };
@@ -253,6 +268,13 @@ export default function Login() {
                   Join the official Saya support server
                 </span>
               </label>
+
+              {/* Error Banner */}
+              {authError && (
+                <div className="mb-4 p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-xs text-center">
+                  {authError}
+                </div>
+              )}
 
               {/* Login Button */}
               <button

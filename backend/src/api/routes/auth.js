@@ -9,21 +9,32 @@ const router = Router();
 
 // Discord OAuth callback
 router.post('/callback', async (req, res) => {
-  const { code } = req.body;
+  const { code, redirectUri: clientRedirectUri } = req.body;
 
   if (!code) {
     return res.status(400).json({ error: 'No code provided' });
   }
 
   try {
-    // Determine the correct redirect_uri based on the request origin
-    // This handles cases where FRONTEND_URL is a comma-separated list
-    const allowedOrigins = config.api.frontendUrl.split(',').map(url => url.trim());
-    const origin = req.get('origin');
-    
-    // Use the request origin if it's in the allowed list, otherwise default to the first one
-    const frontendUrl = allowedOrigins.includes(origin) ? origin : allowedOrigins[0];
-    
+    // Determine the correct redirect_uri based on the request origin or validated clientRedirectUri
+    const allowedOrigins = config.api.frontendUrl
+      .split(',')
+      .map(url => url.trim().replace(/\/+$/, ''))
+      .filter(Boolean);
+    const origin = (req.get('origin') || '').replace(/\/+$/, '');
+
+    let redirectUri = `${allowedOrigins.includes(origin) ? origin : allowedOrigins[0]}/login`;
+    if (typeof clientRedirectUri === 'string' && clientRedirectUri.endsWith('/login')) {
+      try {
+        const parsedOrigin = new URL(clientRedirectUri).origin;
+        if (allowedOrigins.includes(parsedOrigin) || (origin && parsedOrigin === origin)) {
+          redirectUri = `${parsedOrigin}/login`;
+        }
+      } catch {
+        // Ignore invalid URL and fall back to allowedOrigins
+      }
+    }
+
     // Exchange code for access token
     const tokenResponse = await fetch('https://discord.com/api/oauth2/token', {
       method: 'POST',
@@ -35,14 +46,17 @@ router.post('/callback', async (req, res) => {
         client_secret: config.discord.clientSecret,
         grant_type: 'authorization_code',
         code: code,
-        redirect_uri: `${frontendUrl}/login`,
+        redirect_uri: redirectUri,
       }),
     });
 
     const tokenData = await tokenResponse.json();
 
     if (!tokenData.access_token) {
-      return res.status(400).json({ error: 'Failed to get access token' });
+      console.error('Discord OAuth token exchange failed:', tokenData, 'redirect_uri:', redirectUri);
+      return res.status(400).json({
+        error: tokenData.error_description || tokenData.error || 'Failed to get access token',
+      });
     }
 
     // Get user info
@@ -54,6 +68,10 @@ router.post('/callback', async (req, res) => {
 
     const userData = await userResponse.json();
 
+    if (!userData?.id) {
+      return res.status(400).json({ error: 'Failed to fetch Discord user profile' });
+    }
+
     // Get user's guilds
     const guildsResponse = await fetch('https://discord.com/api/users/@me/guilds', {
       headers: {
@@ -61,7 +79,8 @@ router.post('/callback', async (req, res) => {
       },
     });
 
-    const userGuilds = await guildsResponse.json();
+    const userGuildsRaw = await guildsResponse.json();
+    const userGuilds = Array.isArray(userGuildsRaw) ? userGuildsRaw : [];
 
     // Create JWT token
     const token = jwt.sign(

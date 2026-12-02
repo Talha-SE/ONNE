@@ -134,7 +134,7 @@ export async function execute(guild) {
 
   // Send welcome message
   try {
-    const dashboardUrl = 'https://Saya.brevios.com/dashboard';
+    const dashboardUrl = 'https://onne.brevios.com/dashboard';
     const supportUrl = 'https://discord.gg/serveriq';
 
     const getWelcomePayload = (langCode) => {

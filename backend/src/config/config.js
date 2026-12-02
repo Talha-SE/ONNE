@@ -10,7 +10,7 @@
     memberFetchThreshold: parseInt(process.env.DISCORD_MEMBER_FETCH_THRESHOLD, 10) || 1000,
   },
   database: {
-    uri: process.env.MONGODB_URI || 'mongodb://localhost:27017/onne',
+    uri: process.env.MONGODB_URI || 'mongodb://localhost:27017/saya',
   },
   api: {
     port: process.env.PORT || 3001,
