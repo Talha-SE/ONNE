@@ -17,16 +17,7 @@ import {
   Vote,
   Ticket,
   Megaphone,
-  Database,
-  Crown,
-  Zap,
-  MessageCircle,
-  Clock,
-  Trash2,
-  Info,
-  Calendar,
-  Send,
-  Eye
+  Database
 } from 'lucide-react';
 import LanguageBanner from '@/components/LanguageBanner';
 import Link from 'next/link';
