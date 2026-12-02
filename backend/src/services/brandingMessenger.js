@@ -63,6 +63,12 @@ function normalizeBranding(input = {}) {
   };
 }
 
+export function invalidateBrandingCache(guildId) {
+  if (guildId) {
+    brandingCache.delete(String(guildId));
+  }
+}
+
 export async function getGuildBranding(guildId, settings = null) {
   const key = String(guildId || '');
   if (!key) return normalizeBranding({});
@@ -198,7 +204,7 @@ export async function sendBrandedMessage(channel, payload = {}, options = {}) {
     if (webhook) {
       const webhookPayload = {
         ...brandedPayload,
-        username: sanitizeWebhookUsername(branding.botDisplayName),
+        username: sanitizeWebhookUsername(branding.botDisplayName) || 'Saya',
       };
 
       if (isValidHttpUrl(branding.botAvatarUrl)) {
