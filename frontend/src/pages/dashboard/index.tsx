@@ -261,32 +261,24 @@ export default function Dashboard() {
                   value={statsData.totalMessages?.toLocaleString() || '0'}
                   icon={MessageSquare}
                   color="blue"
-                  trend="+12% this week"
-                  trendUp={true}
                 />
                 <StatsCard
                   title="Active Users"
                   value={enrichedActiveUsers?.length?.toString() || '0'}
                   icon={Users}
                   color="green"
-                  trend="+5% new users"
-                  trendUp={true}
                 />
                 <StatsCard
                   title="Active Channels"
                   value={statsData.channelActivity?.length?.toString() || '0'}
                   icon={TrendingUp}
                   color="purple"
-                  trend="Stable activity"
-                  trendUp={true}
                 />
                 <StatsCard
                   title="Low Activity"
                   value={deadChannels?.length?.toString() || '0'}
                   icon={AlertTriangle}
                   color="orange"
-                  trend="Needs attention"
-                  trendUp={false}
                 />
               </div>
 

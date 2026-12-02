@@ -394,23 +394,19 @@ export default function Analytics() {
             title="Day 1 Retention"
             value={`${Math.round(stats?.retention?.day1 || 0)}%`}
             icon={Users}
-            trend="+2.5%"
-            trendUp={true}
             color="blue"
           />
            <StatsCard
             title="Day 7 Retention"
             value={`${Math.round(stats?.retention?.day7 || 0)}%`}
             icon={TrendingUp}
-            trend="-1.2%"
-            trendUp={false}
             color="purple"
           />
            <StatsCard
             title="Active Members"
             value={stats?.activeCount?.toLocaleString() || '0'}
             icon={MessageSquare}
-            trend={`${Math.round((stats?.activeCount / (stats?.totalMembers || 1)) * 100)}% of total`}
+            trend={stats?.totalMembers ? `${Math.round(((stats?.activeCount || 0) / stats.totalMembers) * 100)}% of total` : undefined}
             trendUp={true}
             color="green"
           />
@@ -418,8 +414,6 @@ export default function Analytics() {
             title="Lurkers"
             value={stats?.lurkers?.toLocaleString() || '0'}
             icon={UserMinus}
-            trend="Needs engagement"
-            trendUp={false}
             color="orange"
           />
         </div>
