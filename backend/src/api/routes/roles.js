@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { RoleRule } from '../../models/RoleRule.js';
 import { getClient } from '../../bot/index.js';
-import { ActionRowBuilder, ButtonBuilder, ButtonStyle } from 'discord.js';
+import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } from 'discord.js';
 import { authenticateToken } from '../middleware/auth.js';
 import { ensureGuildManagerAccess } from '../middleware/guildAccess.js';
 
@@ -84,6 +84,105 @@ router.post('/:guildId', ...gate, async (req, res) => {
   } catch (error) {
     console.error('Error creating role rule:', error);
     res.status(500).json({ error: 'Failed to create role rule' });
+  }
+});
+
+// Create a Reaction Role panel (posts a clean embed or attaches to an existing message) and bulk-inserts rules
+router.post('/:guildId/reaction-panel', ...gate, async (req, res) => {
+  try {
+    const { guildId } = req.params;
+    const {
+      mode = 'post_new',
+      channelId,
+      messageId: existingMessageId,
+      title = 'Choose Your Roles',
+      description = 'React below to assign or remove a role.',
+      exclusive = false,
+      pairs = [],
+    } = req.body;
+
+    if (!channelId) {
+      return res.status(400).json({ error: 'Channel is required' });
+    }
+
+    const validPairs = Array.isArray(pairs)
+      ? pairs.filter((p) => p?.emoji?.trim() && p?.roleId?.trim())
+      : [];
+
+    if (validPairs.length === 0) {
+      return res.status(400).json({ error: 'At least one emoji-role pair is required' });
+    }
+
+    const client = getClient();
+    const guild = client.guilds.cache.get(guildId);
+    if (!guild) {
+      return res.status(404).json({ error: 'Bot is not in this server' });
+    }
+
+    const channel = guild.channels.cache.get(channelId);
+    if (!channel || !channel.isTextBased()) {
+      return res.status(400).json({ error: 'Selected channel is not a valid text channel' });
+    }
+
+    let targetMessage = null;
+
+    if (mode === 'existing_message') {
+      if (!existingMessageId) {
+        return res.status(400).json({ error: 'Message ID is required when attaching to an existing message' });
+      }
+      targetMessage = await channel.messages.fetch(existingMessageId.trim()).catch(() => null);
+      if (!targetMessage) {
+        return res.status(404).json({ error: 'Could not find that message in the selected channel' });
+      }
+    } else {
+      const lines = validPairs.map((p) => `${p.emoji.trim()}  —  <@&${p.roleId.trim()}>`);
+      const embed = new EmbedBuilder()
+        .setTitle(String(title || 'Choose Your Roles').slice(0, 256))
+        .setDescription(`${String(description || '').trim()}\n\n${lines.join('\n')}`.trim())
+        .setColor(0xec4899)
+        .setFooter({
+          text: exclusive
+            ? 'Single-choice • Reacting swaps your previous role'
+            : 'Multi-choice • React to add, un-react to remove',
+        });
+
+      targetMessage = await channel.send({ embeds: [embed] });
+    }
+
+    // Add reactions sequentially so Discord displays them in the exact order configured
+    for (const pair of validPairs) {
+      await targetMessage.react(pair.emoji.trim()).catch((err) => {
+        console.warn(`Failed to react with ${pair.emoji} on ${targetMessage.id}:`, err.message);
+      });
+    }
+
+    const docs = validPairs.map((pair, idx) => ({
+      guildId,
+      name: `Reaction ${pair.emoji.trim()}`,
+      roleId: pair.roleId.trim(),
+      type: 'workflow',
+      priority: validPairs.length - idx,
+      requirements: {
+        workflowType: 'reaction',
+        channelId,
+        messageId: targetMessage.id,
+        emoji: pair.emoji.trim(),
+        exclusive: Boolean(exclusive),
+      },
+      temporary: false,
+      durationDays: 0,
+    }));
+
+    const createdRules = await RoleRule.insertMany(docs);
+
+    res.status(201).json({
+      messageId: targetMessage.id,
+      channelId,
+      rules: createdRules,
+    });
+  } catch (error) {
+    console.error('Error creating reaction role panel:', error);
+    res.status(500).json({ error: error.message || 'Failed to create reaction role panel' });
   }
 });
 

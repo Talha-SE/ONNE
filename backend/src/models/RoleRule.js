@@ -51,4 +51,6 @@ const roleRuleSchema = new mongoose.Schema({
   },
 });
 
+roleRuleSchema.index({ guildId: 1, type: 1, 'requirements.workflowType': 1, 'requirements.messageId': 1 });
+
 export const RoleRule = mongoose.model('RoleRule', roleRuleSchema);

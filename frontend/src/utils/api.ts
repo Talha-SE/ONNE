@@ -344,6 +344,11 @@ export const createRoleRule = async (guildId: string, data: any) => {
   return response.data;
 };
 
+export const createReactionPanel = async (guildId: string, data: any) => {
+  const response = await api.post(`/api/roles/${guildId}/reaction-panel`, data);
+  return response.data;
+};
+
 export const deleteRoleRule = async (guildId: string, ruleId: string) => {
   const response = await api.delete(`/api/roles/${guildId}/${ruleId}`);
   return response.data;

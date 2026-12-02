@@ -19,23 +19,35 @@ import {
   Smile
 } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { fetchRoleRules, createRoleRule, deleteRoleRule, fetchGuildRoles, fetchGuildSettings, updateGuildSettings, createGuildRole, deleteGuildRole } from '@/utils/api';
+import { fetchRoleRules, createRoleRule, createReactionPanel, deleteRoleRule, fetchGuildRoles, fetchGuildChannels, fetchGuildSettings, updateGuildSettings, createGuildRole, deleteGuildRole } from '@/utils/api';
+
+const QUICK_REACTION_EMOJIS = [
+  '🎮', '🎨', '🎵', '📢', '🔔', '🛡️', '⭐', '🔥', '💬', '💎',
+  '🚀', '❤️', '💙', '💚', '💜', '✅', '🎭', '📚', '🏆', '⚡',
+];
 
 export default function Roles() {
   const router = useRouter();
   const [rules, setRules] = useState<any[]>([]);
   const [guildRoles, setGuildRoles] = useState<any[]>([]);
+  const [guildChannels, setGuildChannels] = useState<any[]>([]);
   const [settings, setSettings] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [savingSettings, setSavingSettings] = useState(false);
+  const [savingReaction, setSavingReaction] = useState(false);
+  const [reactionError, setReactionError] = useState<string | null>(null);
+  const [activeEmojiRow, setActiveEmojiRow] = useState<number | null>(null);
   const [showModal, setShowModal] = useState(false);
   const [showRoleModal, setShowRoleModal] = useState(false);
   const [showReactionModal, setShowReactionModal] = useState(false);
   const [newReactionData, setNewReactionData] = useState({
+    mode: 'post_new' as 'post_new' | 'existing_message',
     channelId: '',
     messageId: '',
+    title: 'Choose Your Roles',
+    description: 'React with an emoji below to assign or remove a role.',
     exclusive: false,
-    pairs: [{ emoji: '', roleId: '' }]
+    pairs: [{ emoji: '🎮', roleId: '' }]
   });
   const [creatingRole, setCreatingRole] = useState(false);
   const [newRoleData, setNewRoleData] = useState({
@@ -70,14 +82,16 @@ export default function Roles() {
 
     setLoading(true);
     try {
-      const [rulesData, rolesData, settingsData] = await Promise.all([
+      const [rulesData, rolesData, settingsData, channelsData] = await Promise.all([
         fetchRoleRules(savedGuildId),
         fetchGuildRoles(savedGuildId),
-        fetchGuildSettings(savedGuildId)
+        fetchGuildSettings(savedGuildId),
+        fetchGuildChannels(savedGuildId).catch(() => [])
       ]);
       setRules(rulesData);
       setGuildRoles(rolesData);
       setSettings(settingsData);
+      setGuildChannels(Array.isArray(channelsData) ? channelsData.filter((c: any) => c.type === 0 || c.type === 'GUILD_TEXT' || c.type === 5) : []);
     } catch (error) {
       console.error('Error loading roles data:', error);
     } finally {
@@ -130,42 +144,39 @@ export default function Roles() {
 
   const handleCreateReactionRole = async () => {
     const savedGuildId = localStorage.getItem('saya_selected_guild');
-    if (!savedGuildId) return;
-    if (!newReactionData.channelId || !newReactionData.messageId) return;
+    if (!savedGuildId || !newReactionData.channelId) return;
+    if (newReactionData.mode === 'existing_message' && !newReactionData.messageId) return;
 
-    // Use a separate loading state or just blocking UI
+    setSavingReaction(true);
+    setReactionError(null);
     try {
-      await Promise.all(newReactionData.pairs.map(pair => {
-        if (!pair.emoji || !pair.roleId) return Promise.resolve();
-        
-        const rulePayload = {
-          name: `Reaction ${pair.emoji}`,
-          roleId: pair.roleId,
-          type: 'workflow',
-          requirements: {
-            workflowType: 'reaction',
-            channelId: newReactionData.channelId,
-            messageId: newReactionData.messageId,
-            emoji: pair.emoji,
-            exclusive: newReactionData.exclusive
-          },
-          temporary: false,
-          durationDays: 0
-        };
-        return createRoleRule(savedGuildId, rulePayload);
-      }));
+      await createReactionPanel(savedGuildId, {
+        mode: newReactionData.mode,
+        channelId: newReactionData.channelId,
+        messageId: newReactionData.messageId,
+        title: newReactionData.title,
+        description: newReactionData.description,
+        exclusive: newReactionData.exclusive,
+        pairs: newReactionData.pairs.filter((p) => p.emoji.trim() && p.roleId),
+      });
 
       setShowReactionModal(false);
+      setActiveEmojiRow(null);
       setNewReactionData({
+        mode: 'post_new',
         channelId: '',
         messageId: '',
+        title: 'Choose Your Roles',
+        description: 'React with an emoji below to assign or remove a role.',
         exclusive: false,
-        pairs: [{ emoji: '', roleId: '' }]
+        pairs: [{ emoji: '🎮', roleId: '' }]
       });
       loadData();
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error creating reaction roles:', error);
-      alert('Failed to create some reaction roles. Check console.');
+      setReactionError(error?.response?.data?.error || 'Failed to create reaction role panel.');
+    } finally {
+      setSavingReaction(false);
     }
   };
 
@@ -234,52 +245,111 @@ export default function Roles() {
       <motion.div 
          initial={{ opacity: 0, scale: 0.95 }}
          animate={{ opacity: 1, scale: 1 }}
-         className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden max-h-[90vh] flex flex-col"
+         className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-2xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col border border-gray-200 dark:border-gray-700"
       >
-        <div className="p-6 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center bg-pink-50/50 dark:bg-pink-900/10">
-          <h3 className="text-xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
-            <Smile className="w-5 h-5 text-pink-500" />
-            Create Reaction Role
-          </h3>
+        <div className="p-5 sm:p-6 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center bg-pink-50/50 dark:bg-pink-900/10">
+          <div>
+            <h3 className="text-xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
+              <Smile className="w-5 h-5 text-pink-500" />
+              Create Reaction Role Panel
+            </h3>
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+              Members click an emoji reaction on a Discord message to toggle their role automatically.
+            </p>
+          </div>
           <button 
-            onClick={() => setShowReactionModal(false)}
+            onClick={() => { setShowReactionModal(false); setReactionError(null); setActiveEmojiRow(null); }}
             className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
         
-        <div className="p-6 space-y-6 overflow-y-auto custom-scrollbar">
-          <div className="bg-blue-50 dark:bg-blue-900/10 p-4 rounded-xl border border-blue-100 dark:border-blue-900/20">
-            <p className="text-xs text-blue-700 dark:text-blue-400 leading-relaxed">
-               <strong>How it works:</strong> Provide the Channel ID and Message ID of an existing message in your Discord server. Then add emoji-role pairs. When users react with that emoji, they get the role.
-            </p>
+        <div className="p-5 sm:p-6 space-y-5 overflow-y-auto custom-scrollbar">
+          {/* Mode Switcher */}
+          <div className="grid grid-cols-2 gap-2 p-1 bg-gray-100 dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-700">
+            <button
+              type="button"
+              onClick={() => setNewReactionData({ ...newReactionData, mode: 'post_new' })}
+              className={`py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-all ${
+                newReactionData.mode === 'post_new'
+                  ? 'bg-white dark:bg-gray-800 text-pink-600 dark:text-pink-400 shadow-sm'
+                  : 'text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'
+              }`}
+            >
+              Send New Panel Message
+            </button>
+            <button
+              type="button"
+              onClick={() => setNewReactionData({ ...newReactionData, mode: 'existing_message' })}
+              className={`py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-all ${
+                newReactionData.mode === 'existing_message'
+                  ? 'bg-white dark:bg-gray-800 text-pink-600 dark:text-pink-400 shadow-sm'
+                  : 'text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'
+              }`}
+            >
+              Attach to Existing Message
+            </button>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          {/* Channel Selector + Optional Message ID */}
+          <div className={`grid gap-4 ${newReactionData.mode === 'existing_message' ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'}`}>
              <div>
-                <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Channel ID</label>
-                <input
-                  type="text"
-                  className="w-full px-4 py-2.5 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-4 focus:ring-pink-500/10 focus:border-pink-500 outline-none transition-all dark:text-white font-mono text-sm"
-                  placeholder="e.g. 123456789"
+                <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Target Channel</label>
+                <select
+                  className="w-full px-4 py-2.5 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-4 focus:ring-pink-500/10 focus:border-pink-500 outline-none transition-all dark:text-white text-sm"
                   value={newReactionData.channelId}
                   onChange={e => setNewReactionData({...newReactionData, channelId: e.target.value})}
-                />
+                >
+                  <option value="">Select a text channel...</option>
+                  {guildChannels.map((ch: any) => (
+                    <option key={ch.id} value={ch.id}># {ch.name}</option>
+                  ))}
+                </select>
              </div>
-             <div>
-                <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Message ID</label>
-                <input
-                  type="text"
-                  className="w-full px-4 py-2.5 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-4 focus:ring-pink-500/10 focus:border-pink-500 outline-none transition-all dark:text-white font-mono text-sm"
-                  placeholder="e.g. 987654321"
-                  value={newReactionData.messageId}
-                  onChange={e => setNewReactionData({...newReactionData, messageId: e.target.value})}
-                />
-             </div>
+
+             {newReactionData.mode === 'existing_message' && (
+               <div>
+                  <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Message ID</label>
+                  <input
+                    type="text"
+                    className="w-full px-4 py-2.5 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-4 focus:ring-pink-500/10 focus:border-pink-500 outline-none transition-all dark:text-white font-mono text-sm"
+                    placeholder="Right-click message → Copy ID"
+                    value={newReactionData.messageId}
+                    onChange={e => setNewReactionData({...newReactionData, messageId: e.target.value})}
+                  />
+               </div>
+             )}
           </div>
 
-          <div className="flex items-center space-x-3 p-3 bg-gray-50 dark:bg-gray-900/50 rounded-xl border border-gray-100 dark:border-gray-700">
+          {/* Panel Title & Description (for Send New Panel mode) */}
+          {newReactionData.mode === 'post_new' && (
+            <div className="space-y-3 bg-gray-50/70 dark:bg-gray-900/40 p-4 rounded-xl border border-gray-200/70 dark:border-gray-700/70">
+              <div>
+                <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1.5 uppercase tracking-wider">Panel Title</label>
+                <input
+                  type="text"
+                  className="w-full px-3.5 py-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl outline-none focus:border-pink-500 dark:text-white text-sm font-medium"
+                  placeholder="Choose Your Roles"
+                  value={newReactionData.title}
+                  onChange={e => setNewReactionData({...newReactionData, title: e.target.value})}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1.5 uppercase tracking-wider">Panel Description</label>
+                <textarea
+                  rows={2}
+                  className="w-full px-3.5 py-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl outline-none focus:border-pink-500 dark:text-white text-sm resize-none"
+                  placeholder="React with an emoji below to assign or remove a role."
+                  value={newReactionData.description}
+                  onChange={e => setNewReactionData({...newReactionData, description: e.target.value})}
+                />
+              </div>
+            </div>
+          )}
+
+          {/* Exclusive / Single-Choice Mode */}
+          <div className="flex items-center space-x-3 p-3.5 bg-gray-50 dark:bg-gray-900/50 rounded-xl border border-gray-100 dark:border-gray-700">
             <input
               type="checkbox"
               id="exclusiveMode"
@@ -288,32 +358,41 @@ export default function Roles() {
               className="w-5 h-5 rounded text-pink-600 focus:ring-pink-500 border-gray-300 dark:border-gray-600 dark:bg-gray-800 focus:ring-offset-0 cursor-pointer"
             />
             <label htmlFor="exclusiveMode" className="cursor-pointer">
-              <span className="block text-sm font-medium dark:text-gray-200">Exclusive Mode</span>
-              <span className="block text-xs text-gray-500">Users can only select one role from this message</span>
+              <span className="block text-sm font-medium dark:text-gray-200">Single-Choice (Exclusive) Mode</span>
+              <span className="block text-xs text-gray-500">Members can only hold one role from this panel at a time</span>
             </label>
           </div>
 
           <div>
              <div className="flex items-center justify-between mb-2">
-                <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300">Reaction Pairs</label>
+                <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300">Emoji &amp; Role Pairs</label>
                 <button 
+                  type="button"
                   onClick={() => setNewReactionData({
                     ...newReactionData, 
-                    pairs: [...newReactionData.pairs, { emoji: '', roleId: '' }]
+                    pairs: [...newReactionData.pairs, { emoji: '⭐', roleId: '' }]
                   })}
-                  className="text-xs font-medium text-pink-600 hover:text-pink-700 flex items-center gap-1"
+                  className="text-xs font-semibold text-pink-600 hover:text-pink-700 dark:text-pink-400 flex items-center gap-1"
                 >
-                   <Plus className="w-3 h-3" /> Add Pair
+                   <Plus className="w-3.5 h-3.5" /> Add Pair
                 </button>
              </div>
              
              <div className="space-y-3">
                 {newReactionData.pairs.map((pair, index) => (
-                   <div key={index} className="flex gap-3 items-start">
-                      <div className="w-20">
-                         <input
-                           type="text"
-                           className="w-full px-3 py-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl outline-none dark:text-white text-center text-xl"
+                   <div key={index} className="space-y-2">
+                     <div className="flex gap-2.5 items-center">
+                        <button
+                          type="button"
+                          onClick={() => setActiveEmojiRow(activeEmojiRow === index ? null : index)}
+                          className="w-12 h-10 flex items-center justify-center bg-gray-100 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-xl hover:border-pink-500 transition-colors shrink-0"
+                          title="Pick an emoji"
+                        >
+                          {pair.emoji || '😀'}
+                        </button>
+                        <input
+                          type="text"
+                          className="w-24 px-2.5 py-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl outline-none dark:text-white text-center text-sm"
                            placeholder="Ã°Å¸â€Â¥"
                            value={pair.emoji}
                            onChange={e => {
@@ -322,53 +401,117 @@ export default function Roles() {
                               setNewReactionData({...newReactionData, pairs: newPairs});
                            }}
                          />
-                      </div>
-                      <div className="flex-1">
-                         <select
-                           className="w-full px-3 py-2.5 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl outline-none dark:text-white text-sm"
-                           value={pair.roleId}
-                           onChange={e => {
-                              const newPairs = [...newReactionData.pairs];
-                              newPairs[index].roleId = e.target.value;
-                              setNewReactionData({...newReactionData, pairs: newPairs});
-                           }}
-                         >
-                           <option value="">Select Role...</option>
-                           {guildRoles.map(role => (
-                             <option key={role.id} value={role.id}>{role.name}</option>
-                           ))}
-                         </select>
-                      </div>
-                      {newReactionData.pairs.length > 1 && (
-                         <button 
-                           onClick={() => {
-                              const newPairs = newReactionData.pairs.filter((_, i) => i !== index);
-                              setNewReactionData({...newReactionData, pairs: newPairs});
-                           }}
-                           className="p-2 text-gray-400 hover:text-red-500 transition-colors mt-0.5"
-                         >
-                            <Trash2 className="w-4 h-4" />
-                         </button>
-                      )}
+                        <div className="flex-1 min-w-0">
+                           <select
+                             className="w-full px-3 py-2.5 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl outline-none dark:text-white text-sm"
+                             value={pair.roleId}
+                             onChange={e => {
+                                const newPairs = [...newReactionData.pairs];
+                                newPairs[index].roleId = e.target.value;
+                                setNewReactionData({...newReactionData, pairs: newPairs});
+                             }}
+                           >
+                             <option value="">Select Role...</option>
+                             {guildRoles.filter(r => r.name !== '@everyone' && !r.managed).map(role => (
+                               <option key={role.id} value={role.id}>{role.name}</option>
+                             ))}
+                           </select>
+                        </div>
+                        {newReactionData.pairs.length > 1 && (
+                           <button 
+                             type="button"
+                             onClick={() => {
+                                const newPairs = newReactionData.pairs.filter((_, i) => i !== index);
+                                setNewReactionData({...newReactionData, pairs: newPairs});
+                                if (activeEmojiRow === index) setActiveEmojiRow(null);
+                             }}
+                             className="p-2 text-gray-400 hover:text-red-500 transition-colors shrink-0"
+                           >
+                              <Trash2 className="w-4 h-4" />
+                           </button>
+                        )}
+                     </div>
+
+                     {activeEmojiRow === index && (
+                       <div className="p-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl flex flex-wrap gap-1.5">
+                         {QUICK_REACTION_EMOJIS.map((em) => (
+                           <button
+                             key={em}
+                             type="button"
+                             onClick={() => {
+                               const newPairs = [...newReactionData.pairs];
+                               newPairs[index].emoji = em;
+                               setNewReactionData({ ...newReactionData, pairs: newPairs });
+                               setActiveEmojiRow(null);
+                             }}
+                             className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-pink-500/15 text-lg transition-colors"
+                           >
+                             {em}
+                           </button>
+                         ))}
+                       </div>
+                     )}
                    </div>
                 ))}
              </div>
           </div>
 
+          {/* Live Embed Preview */}
+          {newReactionData.mode === 'post_new' && (
+            <div className="bg-[#36393f] rounded-xl p-4 border-l-4 border-pink-500 text-gray-100 text-sm space-y-2">
+              <div className="font-bold text-white">{newReactionData.title || 'Choose Your Roles'}</div>
+              {newReactionData.description && (
+                <div className="text-xs text-gray-300">{newReactionData.description}</div>
+              )}
+              <div className="pt-1 space-y-1">
+                {newReactionData.pairs.map((p, i) => {
+                  const roleObj = guildRoles.find((r) => r.id === p.roleId);
+                  return (
+                    <div key={i} className="flex items-center gap-2 text-xs">
+                      <span className="text-base">{p.emoji || '❓'}</span>
+                      <span className="text-gray-400">—</span>
+                      <span className="px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 font-medium">
+                        @{roleObj?.name || 'Select Role'}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="text-[11px] text-gray-400 pt-1">
+                {newReactionData.exclusive
+                  ? 'Single-choice • Reacting swaps your previous role'
+                  : 'Multi-choice • React to add, un-react to remove'}
+              </div>
+            </div>
+          )}
+
+          {reactionError && (
+            <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-500 dark:text-red-400 text-xs">
+              {reactionError}
+            </div>
+          )}
+
           <div className="flex gap-3 pt-4 border-t border-gray-100 dark:border-gray-700 mt-4">
             <button
-              onClick={() => setShowReactionModal(false)}
+              type="button"
+              onClick={() => { setShowReactionModal(false); setReactionError(null); setActiveEmojiRow(null); }}
               className="flex-1 px-4 py-3 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 font-semibold rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
             >
               Cancel
             </button>
             <button
+              type="button"
               onClick={handleCreateReactionRole}
-              disabled={!newReactionData.channelId || !newReactionData.messageId || newReactionData.pairs.some(p => !p.emoji || !p.roleId)}
+              disabled={
+                savingReaction ||
+                !newReactionData.channelId ||
+                (newReactionData.mode === 'existing_message' && !newReactionData.messageId) ||
+                newReactionData.pairs.some(p => !p.emoji.trim() || !p.roleId)
+              }
               className="flex-1 px-4 py-3 bg-pink-600 text-white font-semibold rounded-xl hover:bg-pink-700 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-pink-600/20 transition-all flex items-center justify-center gap-2"
             >
-              <CheckCircle className="w-5 h-5" />
-              Create Reaction Roles
+              {savingReaction ? <Loader2 className="w-5 h-5 animate-spin" /> : <CheckCircle className="w-5 h-5" />}
+              {newReactionData.mode === 'post_new' ? 'Post Panel & Activate' : 'Attach Reaction Roles'}
             </button>
           </div>
         </div>
@@ -437,7 +580,7 @@ export default function Roles() {
               className="px-4 py-2 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 flex items-center gap-2 transition-colors text-sm font-medium shadow-sm"
             >
               <Plus className="w-4 h-4" />
-              Create Discord Role
+              Create New Role
             </button>
             <button
               onClick={handleSaveSettings}
@@ -556,8 +699,16 @@ export default function Roles() {
                    <div className="font-mono text-xs bg-gray-100 dark:bg-gray-900 p-2 rounded text-gray-600 dark:text-gray-400 truncate select-all">
                       {group.messageId}
                    </div>
-                   <div className="mt-2 text-xs text-gray-400 flex items-center gap-1">
-                      <span className="font-semibold">Channel:</span> {group.channelId}
+                   <div className="mt-2 text-xs text-gray-400 flex items-center justify-between gap-2">
+                      <span className="truncate">
+                        <span className="font-semibold">Channel:</span>{' '}
+                        {guildChannels.find((c: any) => c.id === group.channelId)?.name
+                          ? `#${guildChannels.find((c: any) => c.id === group.channelId)?.name}`
+                          : group.channelId}
+                      </span>
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-pink-500/10 text-pink-500 border border-pink-500/20 shrink-0">
+                        {group.rules.some((r: any) => r.requirements?.exclusive) ? 'Single-Choice' : 'Multi-Choice'}
+                      </span>
                    </div>
                 </div>
 

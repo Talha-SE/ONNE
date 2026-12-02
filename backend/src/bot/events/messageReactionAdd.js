@@ -133,7 +133,7 @@ export async function execute(reaction, user) {
       enabled: true,
       'requirements.workflowType': 'reaction',
       'requirements.messageId': message.id
-    });
+    }).lean();
 
     if (!rules || rules.length === 0) return;
 
