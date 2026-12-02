@@ -8,7 +8,6 @@ import {
   LogOut,
   Save,
   CheckCircle,
-  Split,
   Plus,
   Trash2,
   BarChart2,
@@ -47,7 +46,7 @@ const DiscordPreview = ({ message, type = 'welcome' }: { message: string, type?:
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-baseline gap-2">
-            <span className="font-semibold text-white">ServerIQ Bot</span>
+            <span className="font-semibold text-white">Saya</span>
             <span className="bg-indigo-500 text-[10px] text-white px-1 rounded uppercase font-bold">Bot</span>
             <span className="text-xs text-gray-400">Today at 12:00 PM</span>
           </div>
@@ -132,28 +131,6 @@ export default function WelcomeGoodbye() {
     handleChange(field, current + ' ' + variable);
   };
 
-  // Welcome Variants Helper
-  const addVariant = () => {
-    const newVariants = [...(settings.welcomeVariants || []), { 
-      message: '', 
-      weight: 50,
-      metrics: { d1: 0, d7: 0, d30: 0, sampleSize: 0 }
-    }];
-    handleChange('welcomeVariants', newVariants);
-  };
-
-  const removeVariant = (index: number) => {
-    const newVariants = [...(settings.welcomeVariants || [])];
-    newVariants.splice(index, 1);
-    handleChange('welcomeVariants', newVariants);
-  };
-
-  const updateVariant = (index: number, field: string, value: any) => {
-    const newVariants = [...(settings.welcomeVariants || [])];
-    newVariants[index] = { ...newVariants[index], [field]: value };
-    handleChange('welcomeVariants', newVariants);
-  };
-
   // Onboarding Checklist Helper
   const addChecklistItem = () => {
     const newList = [...(settings.onboardingChecklist || []), { task: '', link: '' }];
@@ -203,7 +180,7 @@ export default function WelcomeGoodbye() {
   return (
     <DashboardLayout>
       <Head>
-        <title>Welcome & Goodbye - ServerIQ</title>
+        <title>Welcome &amp; Goodbye - Saya</title>
       </Head>
 
       <div className="max-w-6xl mx-auto space-y-8">
@@ -524,36 +501,12 @@ export default function WelcomeGoodbye() {
                       </AnimatePresence>
                     </motion.div>
 
-                    {/* Checklists & A/B */}
+                    {/* Optimization / Checklist */}
                     <div className="pt-4 border-t border-gray-200 dark:border-gray-700">
                       <h3 className="text-sm font-bold text-gray-400 uppercase tracking-wider px-1 mb-4 flex items-center gap-2">
                         <BarChart2 className="w-4 h-4" /> Optimization
                       </h3>
                       <div className="space-y-4">
-                        {/* A/B Testing */}
-                        <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 p-4">
-                           <div className="flex justify-between items-center mb-4">
-                              <h4 className="font-bold dark:text-white flex items-center gap-2">
-                                <Split className="w-4 h-4 text-purple-500" /> A/B Testing
-                              </h4>
-                              <button onClick={addVariant} className="text-indigo-500 hover:bg-indigo-50 rounded p-1"><Plus className="w-4 h-4"/></button>
-                           </div>
-                           <div className="space-y-3">
-                              {settings.welcomeVariants?.map((variant: any, index: number) => (
-                                <div key={index} className="flex gap-2">
-                                   <input 
-                                     value={variant.message} 
-                                     onChange={(e) => updateVariant(index, 'message', e.target.value)}
-                                     className="flex-1 text-xs border rounded p-2 dark:bg-gray-900 dark:border-gray-600 dark:text-white"
-                                     placeholder="Variant..."
-                                   />
-                                   <button onClick={() => removeVariant(index)} className="text-red-400"><Trash2 className="w-4 h-4"/></button>
-                                </div>
-                              ))}
-                              {(!settings.welcomeVariants?.length) && <p className="text-xs text-gray-400 italic">No variants active.</p>}
-                           </div>
-                        </div>
-
                         {/* Onboarding Tasks */}
                         <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 p-4">
                            <div className="flex justify-between items-center mb-4">
