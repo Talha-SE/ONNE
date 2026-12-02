@@ -92,34 +92,40 @@ router.get('/:guildId/leaderboard', ...gate, async (req, res) => {
         let discriminator = '0000';
         
         try {
-            if (guild) {
-                // Try fetching member first
+            const cachedUser = client.users.cache.get(user.userId);
+            const cachedMember = guild?.members?.cache?.get(user.userId);
+            if (cachedMember) {
+                username = cachedMember.displayName;
+                avatar = cachedMember.user.displayAvatarURL({ extension: 'png', size: 128 });
+                discriminator = cachedMember.user.discriminator;
+            } else if (cachedUser) {
+                username = cachedUser.username;
+                avatar = cachedUser.displayAvatarURL({ extension: 'png', size: 128 });
+                discriminator = cachedUser.discriminator;
+            } else if (guild) {
                 try {
                     const member = await guild.members.fetch(user.userId);
                     username = member.displayName;
                     avatar = member.user.displayAvatarURL({ extension: 'png', size: 128 });
                     discriminator = member.user.discriminator;
                 } catch (e) {
-                    // Fallback to user fetch if not in guild anymore
                     const discordUser = await client.users.fetch(user.userId);
                     username = discordUser.username;
                     avatar = discordUser.displayAvatarURL({ extension: 'png', size: 128 });
                     discriminator = discordUser.discriminator;
                 }
             } else {
-                // Guild not found (bot left?), try fetching user directly
                 const discordUser = await client.users.fetch(user.userId);
                 username = discordUser.username;
                 avatar = discordUser.displayAvatarURL({ extension: 'png', size: 128 });
                 discriminator = discordUser.discriminator;
             }
         } catch (e) {
-            // User likely deleted or bot cannot see them
             console.error(`Failed to fetch user ${user.userId}:`, e.message);
         }
 
         return {
-            ...user.toObject(),
+            ...user,
             username,
             avatar,
             discriminator

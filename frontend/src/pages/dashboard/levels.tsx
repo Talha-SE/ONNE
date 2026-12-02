@@ -12,7 +12,8 @@ import {
   RefreshCw,
   Hash,
   Users,
-  Check
+  Check,
+  GraduationCap
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
@@ -24,6 +25,52 @@ import {
 } from '@/utils/api';
 import toast from 'react-hot-toast';
 import { useFeatureGate } from '@/hooks/useFeatureGate';
+
+const LevelsTutorialBanner = () => {
+  const [enabled, setEnabled] = useState(true);
+
+  useEffect(() => {
+    setEnabled(localStorage.getItem('saya_tutorial_enabled') !== 'false');
+    const handleSync = (e: Event) => {
+      const custom = e as CustomEvent<boolean>;
+      if (typeof custom.detail === 'boolean') setEnabled(custom.detail);
+      else setEnabled(localStorage.getItem('saya_tutorial_enabled') !== 'false');
+    };
+    window.addEventListener('tutorialModeChanged', handleSync);
+    return () => window.removeEventListener('tutorialModeChanged', handleSync);
+  }, []);
+
+  if (!enabled) return null;
+
+  return (
+    <div className="p-4 rounded-2xl bg-emerald-500/[0.07] border border-emerald-500/20 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div className="flex items-start gap-3">
+        <div className="p-2 rounded-xl bg-emerald-500/15 text-emerald-500 shrink-0 mt-0.5">
+          <GraduationCap className="w-5 h-5" />
+        </div>
+        <div className="text-xs text-gray-600 dark:text-gray-400 space-y-1">
+          <div className="font-bold text-sm text-emerald-600 dark:text-emerald-400">Quick Guide — XP &amp; Leveling</div>
+          <div className="grid sm:grid-cols-3 gap-2">
+            <div><strong className="text-gray-800 dark:text-gray-200">1. Leaderboard:</strong> View top active members by XP.</div>
+            <div><strong className="text-gray-800 dark:text-gray-200">2. Settings:</strong> Set XP rate, cooldown, and level-up channel.</div>
+            <div><strong className="text-gray-800 dark:text-gray-200">3. Rank Card:</strong> Customize the <code className="px-1 rounded bg-black/10 dark:bg-white/10">/rank</code> card style.</div>
+          </div>
+        </div>
+      </div>
+      <button
+        type="button"
+        onClick={() => {
+          setEnabled(false);
+          localStorage.setItem('saya_tutorial_enabled', 'false');
+          window.dispatchEvent(new CustomEvent('tutorialModeChanged', { detail: false }));
+        }}
+        className="self-start lg:self-center shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 transition-colors"
+      >
+        Hide Guide
+      </button>
+    </div>
+  );
+};
 
 const TabButton = ({ id, label, icon: Icon, activeTab, setActiveTab }: any) => (
   <button
@@ -299,7 +346,7 @@ export default function Levels() {
               <div className="p-2 bg-yellow-500/10 rounded-xl">
                 <Trophy className="w-6 h-6 sm:w-8 sm:h-8 text-yellow-500" />
               </div>
-              Leveling System
+              XP &amp; Leveling
             </h1>
             <p className="text-sm sm:text-base text-gray-500 dark:text-gray-400 mt-2 max-w-2xl">
               Engage your community with XP, levels, and custom rank cards.
@@ -315,6 +362,9 @@ export default function Levels() {
             Save Changes
           </button>
         </div>
+
+        {/* Simple Tutorial Banner (synced with header Tutorial toggle) */}
+        <LevelsTutorialBanner />
 
         {/* Tabs */}
         <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide -mx-4 px-4 sm:mx-0 sm:px-0">
@@ -581,11 +631,11 @@ export default function Levels() {
 
             {/* RANK CARD TAB */}
             {activeTab === 'rankcard' && settings && (
-              <div className="grid grid-cols-1 xl:grid-cols-12 gap-8">
+              <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 lg:gap-8 items-start">
                 {/* Controls */}
-                <div className="xl:col-span-4 space-y-6 order-2 xl:order-1">
-                  <div className="bg-white dark:bg-gray-800 p-6 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm">
-                    <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-6 flex items-center gap-2">
+                <div className="xl:col-span-5 space-y-6 order-2 xl:order-1 min-w-0">
+                  <div className="bg-white dark:bg-gray-800 p-5 sm:p-6 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm">
+                    <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-5 flex items-center gap-2">
                       <Palette className="w-5 h-5 text-gray-400" />
                       Card Style
                     </h3>
@@ -596,19 +646,19 @@ export default function Levels() {
                         <label className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-3 block">
                           Select Template
                         </label>
-                        <div className="grid grid-cols-2 gap-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                           {TEMPLATES.map(t => (
                             <button
                               key={t.id}
                               onClick={() => setSettings({ ...settings, rankCard: { ...settings.rankCard, template: t.id } })}
-                              className={`p-3 rounded-xl border-2 text-left transition-all relative overflow-hidden group ${
+                              className={`p-3.5 rounded-xl border-2 text-left transition-all relative overflow-hidden group min-w-0 flex flex-col justify-between ${
                                 (settings.rankCard.template || 'classic') === t.id
                                   ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20 ring-1 ring-blue-500'
                                   : 'border-transparent bg-gray-50 dark:bg-gray-700/50 hover:bg-gray-100 dark:hover:bg-gray-700'
                               }`}
                             >
-                              <div className="font-bold text-sm text-gray-900 dark:text-white relative z-10">{t.name}</div>
-                              <div className="text-[10px] text-gray-500 dark:text-gray-400 relative z-10">{t.description}</div>
+                              <div className="font-bold text-[13px] text-gray-900 dark:text-white relative z-10 break-words leading-snug">{t.name}</div>
+                              <div className="text-[11px] text-gray-500 dark:text-gray-400 relative z-10 mt-1 leading-snug">{t.description}</div>
                             </button>
                           ))}
                         </div>
@@ -621,12 +671,12 @@ export default function Levels() {
                         <label className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-3 block">
                           Background Texture
                         </label>
-                        <div className="grid grid-cols-3 gap-2">
+                        <div className="grid grid-cols-3 gap-2.5">
                           {TEXTURES.map(tx => (
                             <button
                               key={tx.id || 'none'}
                               onClick={() => setSettings({ ...settings, rankCard: { ...settings.rankCard, backgroundTexture: tx.id } })}
-                              className={`aspect-square rounded-xl border-2 transition-all relative overflow-hidden group flex flex-col items-center justify-center ${
+                              className={`aspect-square rounded-xl border-2 transition-all relative overflow-hidden group flex flex-col items-center justify-center p-2 ${
                                 settings.rankCard.backgroundTexture === tx.id
                                   ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20 ring-1 ring-blue-500'
                                   : 'border-transparent bg-gray-50 dark:bg-gray-700/50 hover:bg-gray-100 dark:hover:bg-gray-700'
@@ -638,9 +688,9 @@ export default function Levels() {
                                   style={{ background: tx.preview, backgroundColor: settings.rankCard.background }} 
                                 />
                               ) : (
-                                <div className="text-xs font-mono text-gray-400">None</div>
+                                <div className="w-full h-full absolute inset-0 bg-gradient-to-br from-gray-200/30 to-transparent dark:from-white/[0.03]" />
                               )}
-                              <span className="relative z-10 text-[10px] font-bold bg-white/80 dark:bg-black/80 px-1.5 py-0.5 rounded backdrop-blur-sm">
+                              <span className="relative z-10 text-[11px] font-bold bg-white/85 dark:bg-black/75 px-2 py-0.5 rounded-md backdrop-blur-sm text-center leading-tight">
                                 {tx.name}
                               </span>
                             </button>
@@ -757,8 +807,8 @@ export default function Levels() {
                 </div>
 
                 {/* Preview */}
-                <div className="xl:col-span-8 order-1 xl:order-2">
-                  <div className="bg-white dark:bg-gray-800 p-6 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm sticky top-6">
+                <div className="xl:col-span-7 order-1 xl:order-2 min-w-0">
+                  <div className="bg-white dark:bg-gray-800 p-5 sm:p-6 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm xl:sticky xl:top-24">
                     <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-6">
                       Live Preview
                     </h3>

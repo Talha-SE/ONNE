@@ -97,7 +97,7 @@ const navigationGroups = [
   {
     title: 'Games & Fun',
     items: [
-      { name: 'Levels', href: '/dashboard/levels', icon: Trophy, premium: true },
+      { name: 'XP & Levels', href: '/dashboard/levels', icon: Trophy, premium: true },
       { name: 'Birthdays', href: '/dashboard/birthdays', icon: Cake, premium: true },
     ]
   },
