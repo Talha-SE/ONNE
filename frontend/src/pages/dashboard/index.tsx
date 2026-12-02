@@ -222,12 +222,12 @@ export default function Dashboard() {
       <DashboardLayout>
         <div className="space-y-4 sm:space-y-8">
           {/* Welcome Header */}
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-            <div>
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 sm:gap-4">
+            <div className="min-w-0">
               <motion.h1 
                 initial={{ opacity: 0, x: -20 }}
                 animate={{ opacity: 1, x: 0 }}
-                className="text-2xl sm:text-4xl font-bold mb-2 dark:bg-gradient-to-r dark:from-white dark:via-sky-100 dark:to-indigo-200 dark:bg-clip-text dark:text-transparent text-foreground"
+                className="text-2xl sm:text-3xl lg:text-4xl font-bold mb-1.5 sm:mb-2 dark:bg-gradient-to-r dark:from-white dark:via-sky-100 dark:to-indigo-200 dark:bg-clip-text dark:text-transparent text-foreground break-words"
               >
                 {greeting}, {user?.username || 'Admin'}
               </motion.h1>
@@ -235,7 +235,7 @@ export default function Dashboard() {
                 initial={{ opacity: 0, x: -20 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: 0.1 }}
-                className="text-muted-foreground text-lg"
+                className="text-muted-foreground text-sm sm:text-base lg:text-lg"
               >
                 Here's what's happening in your server today.
               </motion.p>
@@ -245,7 +245,7 @@ export default function Dashboard() {
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ delay: 0.2 }}
-              className="flex items-center gap-2 px-4 py-2 bg-green-100/50 dark:bg-green-500/[0.06] text-green-600 dark:text-green-400 rounded-full text-sm font-medium border border-green-200 dark:border-green-500/15 dark:shadow-[0_0_12px_rgba(34,197,94,0.06)]"
+              className="self-start md:self-auto shrink-0 inline-flex items-center gap-2 px-3.5 py-1.5 sm:px-4 sm:py-2 bg-green-100/50 dark:bg-green-500/[0.06] text-green-600 dark:text-green-400 rounded-full text-xs sm:text-sm font-medium border border-green-200 dark:border-green-500/15 dark:shadow-[0_0_12px_rgba(34,197,94,0.06)] whitespace-nowrap"
             >
               <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse dark:shadow-[0_0_6px_rgba(34,197,94,0.5)]"></div>
               System Operational
@@ -255,7 +255,7 @@ export default function Dashboard() {
           {stats ? (
             <>
               {/* Key Stats Grid */}
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5">
                 <StatsCard
                   title="Total Messages"
                   value={statsData.totalMessages?.toLocaleString() || '0'}
@@ -353,7 +353,7 @@ export default function Dashboard() {
               <Bot className="w-16 h-16 text-muted-foreground mb-4" />
               <h3 className="text-xl font-bold text-foreground">No Data Available</h3>
               <p className="text-muted-foreground max-w-md mt-2">
-                CSayact your bot to a server and start chatting to see analytics appear here.
+                Connect your bot to a server and start chatting to see analytics appear here.
               </p>
             </div>
           )}

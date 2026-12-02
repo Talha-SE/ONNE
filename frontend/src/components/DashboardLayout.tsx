@@ -875,22 +875,31 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
 
       {/* Main Content Area */}
       <div
-        className={`transition-all duration-300 ${
+        className={`min-w-0 transition-all duration-300 ${
           collapsed ? 'lg:ml-[88px]' : 'lg:ml-[280px]'
         }`}
       >
         <LanguageBanner />
         
         {/* Top Header */}
-        <header className="sticky top-0 z-30 h-20 bg-white/70 dark:bg-[#080c16]/80 backdrop-blur-2xl border-b border-gray-200/50 dark:border-[#182234] flex items-center px-4 lg:px-8 transition-all dark:shadow-[0_4px_20px_rgba(0,0,0,0.2)]">
+        <header className="sticky top-0 z-30 h-16 sm:h-20 bg-white/70 dark:bg-[#080c16]/80 backdrop-blur-2xl border-b border-gray-200/50 dark:border-[#182234] flex items-center gap-3 px-4 lg:px-8 transition-all dark:shadow-[0_4px_20px_rgba(0,0,0,0.2)]">
           
           {/* Mobile Menu Trigger */}
           <button
             onClick={() => setSidebarOpen(true)}
-            className="lg:hidden p-2.5 -ml-2 mr-4 text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-white/5 rounded-xl transition-colors"
+            aria-label="Open navigation menu"
+            className="lg:hidden p-2 -ml-1 text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-white/5 rounded-xl transition-colors"
           >
             <Menu className="w-6 h-6" />
           </button>
+
+          {/* Mobile Brand */}
+          <Link href="/dashboard" className="lg:hidden flex items-center gap-2 min-w-0">
+            <img src="/Sayalogo.png" alt="Saya" className="w-8 h-8 rounded-full object-contain shrink-0" />
+            <span className="notranslate text-lg font-black tracking-tight bg-gradient-to-r from-blue-400 via-sky-400 to-indigo-500 bg-clip-text text-transparent">
+              Saya
+            </span>
+          </Link>
 
           <div className="flex-1 max-w-xl">
              <div className="relative group hidden md:block">
@@ -971,7 +980,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
         </header>
 
         {/* Page Content */}
-        <main className="p-3 sm:p-6 lg:p-8 animate-fade-in max-w-7xl mx-auto">
+        <main className="p-4 sm:p-6 lg:p-8 animate-fade-in max-w-7xl mx-auto min-w-0 overflow-x-hidden">
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={router.asPath}
