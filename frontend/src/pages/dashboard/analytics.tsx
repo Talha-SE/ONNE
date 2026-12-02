@@ -103,7 +103,13 @@ export default function Analytics() {
     try {
       const data = await fetchHealthReport(guildId, 7);
       setHealthReport(data?.report || null);
-      setHealthSettings(data?.settings || null);
+      setHealthSettings(data?.settings || {
+        weeklyHealthReportEnabled: false,
+        weeklyReportDmUserId: '',
+        weeklyReportDayOfWeek: 1,
+        weeklyReportHourUtc: 15,
+        lastWeeklyReportSentAt: null,
+      });
     } catch (error) {
       console.error('Failed to load health report:', error);
       setHealthReport(null);
@@ -123,6 +129,28 @@ export default function Analytics() {
       toast.error(error?.response?.data?.error || 'Failed to send health report');
     } finally {
       setSendingReport(false);
+    }
+  };
+
+  const handleToggleAutoDm = async (enabled: boolean) => {
+    if (!selectedGuildId) return;
+    const prev = healthSettings;
+    setHealthSettings((current: any) => ({ ...(current || {}), weeklyHealthReportEnabled: enabled }));
+    setSavingHealthSettings(true);
+    try {
+      const updated = await updateHealthReportSettings(selectedGuildId, {
+        weeklyHealthReportEnabled: enabled,
+        weeklyReportDmUserId: (prev?.weeklyReportDmUserId || '').trim() || null,
+        weeklyReportDayOfWeek: Number(prev?.weeklyReportDayOfWeek ?? 1),
+        weeklyReportHourUtc: Number(prev?.weeklyReportHourUtc ?? 15),
+      });
+      setHealthSettings(updated);
+      toast.success(enabled ? 'Weekly Auto DM enabled' : 'Weekly Auto DM disabled');
+    } catch (error: any) {
+      setHealthSettings(prev);
+      toast.error(error?.response?.data?.error || 'Could not update Weekly Auto DM');
+    } finally {
+      setSavingHealthSettings(false);
     }
   };
 
@@ -315,12 +343,13 @@ export default function Analytics() {
               </p>
             </div>
 
-            <label className="flex items-center justify-between rounded-lg border border-gray-200 dark:border-gray-700 px-3 py-2 text-sm">
+            <label className="flex items-center justify-between rounded-lg border border-gray-200 dark:border-gray-700 px-3 py-2 text-sm cursor-pointer">
               <span className="text-gray-700 dark:text-gray-200">Weekly Auto DM</span>
               <input
                 type="checkbox"
                 checked={!!healthSettings?.weeklyHealthReportEnabled}
-                onChange={(e) => setHealthSettings((prev: any) => ({ ...(prev || {}), weeklyHealthReportEnabled: e.target.checked }))}
+                disabled={savingHealthSettings}
+                onChange={(e) => handleToggleAutoDm(e.target.checked)}
               />
             </label>
 

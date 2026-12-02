@@ -3,7 +3,7 @@ import { GuildSettings } from '../models/GuildSettings.js';
 import { MessageLog } from '../models/MessageLog.js';
 
 const DEFAULT_GROWTH_ENGINE_SETTINGS = {
-  weeklyHealthReportEnabled: true,
+  weeklyHealthReportEnabled: false,
   weeklyReportDmUserId: null,
   weeklyReportDayOfWeek: 1, // Monday (UTC)
   weeklyReportHourUtc: 15,
@@ -390,6 +390,9 @@ class GrowthEngineService {
     }
 
     const { settings, growth } = await this.getSettingsForGuild(guildId);
+    if (!options.force && !growth.weeklyHealthReportEnabled) {
+      return { sent: false, skipped: true };
+    }
     const report = await this.generateGuildHealthReport(guild, { days: options.days || 7 });
 
     const preferredRecipientId = growth.weeklyReportDmUserId || guild.ownerId || null;
@@ -449,19 +452,24 @@ class GrowthEngineService {
     if (!client) return;
 
     const now = new Date();
-    const settingsDocs = await GuildSettings.find({
-      $or: [
-        { 'growthEngine.weeklyHealthReportEnabled': { $exists: false } },
-        { 'growthEngine.weeklyHealthReportEnabled': true },
-      ],
-    }).select('guildId growthEngine');
+    const currentDay = now.getUTCDay();
+    const currentHour = now.getUTCHours();
 
-    for (const doc of settingsDocs) {
+    // Stream only guilds with Weekly Auto DM explicitly enabled for this exact UTC day & hour
+    // so 10,000+ guilds use virtually zero RAM.
+    const cursor = GuildSettings.find({
+      'growthEngine.weeklyHealthReportEnabled': true,
+      'growthEngine.weeklyReportDayOfWeek': currentDay,
+      'growthEngine.weeklyReportHourUtc': currentHour,
+    })
+      .select('guildId growthEngine')
+      .lean()
+      .cursor();
+
+    for await (const doc of cursor) {
       try {
         const growth = ensureGrowthEngineShape(doc);
         if (!this.isDueThisHour(growth, now)) continue;
-        doc.markModified('growthEngine');
-        await doc.save();
         await this.sendHealthReportDM(client, doc.guildId, { force: false });
       } catch (error) {
         console.error(`GrowthEngine weekly report failed for guild ${doc.guildId}:`, error?.message || error);

@@ -271,7 +271,7 @@ const guildSettingsSchema = new mongoose.Schema({
   growthEngine: {
     weeklyHealthReportEnabled: {
       type: Boolean,
-      default: true,
+      default: false,
     },
     weeklyReportDmUserId: {
       type: String,
@@ -406,5 +406,7 @@ guildSettingsSchema.pre('save', function(next) {
   this.updatedAt = new Date();
   next();
 });
+
+guildSettingsSchema.index({ 'growthEngine.weeklyHealthReportEnabled': 1, 'growthEngine.weeklyReportDayOfWeek': 1, 'growthEngine.weeklyReportHourUtc': 1 });
 
 export const GuildSettings = mongoose.model('GuildSettings', guildSettingsSchema);
