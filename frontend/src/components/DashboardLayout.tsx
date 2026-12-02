@@ -35,7 +35,8 @@ import {
   Gem,
   Vote,
   Briefcase,
-  Zap
+  Zap,
+  GraduationCap
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import LanguageBanner from './LanguageBanner';
@@ -210,6 +211,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [darkMode, setDarkMode] = useState(false);
+  const [tutorialEnabled, setTutorialEnabled] = useState(true);
   const [user, setUser] = useState<any>(null);
   const [guilds, setGuilds] = useState<any[]>([]);
   const [selectedGuildId, setSelectedGuildId] = useState<string | null>(null);
@@ -290,8 +292,25 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
     const isDark = document.documentElement.classList.contains('dark') || 
                    localStorage.getItem('theme') === 'dark';
     setDarkMode(isDark);
+
+    // Initialize tutorial mode state (enabled by default unless explicitly turned off)
+    const savedTutorial = localStorage.getItem('saya_tutorial_enabled');
+    setTutorialEnabled(savedTutorial !== 'false');
     
     fetchGuilds();
+  }, []);
+
+  useEffect(() => {
+    const handleTutorialSync = (e: Event) => {
+      const custom = e as CustomEvent<boolean>;
+      if (typeof custom.detail === 'boolean') {
+        setTutorialEnabled(custom.detail);
+      } else {
+        setTutorialEnabled(localStorage.getItem('saya_tutorial_enabled') !== 'false');
+      }
+    };
+    window.addEventListener('tutorialModeChanged', handleTutorialSync);
+    return () => window.removeEventListener('tutorialModeChanged', handleTutorialSync);
   }, []);
 
   useEffect(() => {
@@ -476,6 +495,13 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
         pseudoElement: "::view-transition-new(root)",
       }
     );
+  };
+
+  const toggleTutorialMode = () => {
+    const next = !tutorialEnabled;
+    setTutorialEnabled(next);
+    localStorage.setItem('saya_tutorial_enabled', next ? 'true' : 'false');
+    window.dispatchEvent(new CustomEvent('tutorialModeChanged', { detail: next }));
   };
 
   const handleLogout = () => {
@@ -916,7 +942,24 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
              </div>
           </div>
 
-          <div className="flex items-center gap-4 ml-auto">
+          <div className="flex items-center gap-2.5 sm:gap-3 ml-auto">
+            {/* Compact Tutorial Mode Toggle */}
+            <button
+              onClick={toggleTutorialMode}
+              className={`relative p-2.5 rounded-xl border transition-all duration-300 group ${
+                tutorialEnabled
+                  ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/15'
+                  : 'bg-gray-100/50 dark:bg-white/[0.03] border-gray-200/50 dark:border-white/[0.06] text-gray-500 dark:text-gray-400 hover:bg-white dark:hover:bg-white/[0.06]'
+              }`}
+              title={tutorialEnabled ? 'Tutorial Mode: ON (Click to turn off)' : 'Tutorial Mode: OFF (Click to turn on)'}
+              aria-label="Toggle Tutorial Mode"
+            >
+              <GraduationCap className="w-5 h-5" />
+              {tutorialEnabled && (
+                <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-[#080c16]" />
+              )}
+            </button>
+
             {/* Theme Toggle in Header */}
             <button
               onClick={toggleDarkMode}

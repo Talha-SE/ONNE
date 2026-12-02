@@ -16,7 +16,10 @@ import {
   Loader2,
   Zap,
   X,
-  Smile
+  Smile,
+  GraduationCap,
+  ChevronRight,
+  ChevronLeft
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { fetchRoleRules, createRoleRule, createReactionPanel, deleteRoleRule, fetchGuildRoles, fetchGuildChannels, fetchGuildSettings, updateGuildSettings, createGuildRole, deleteGuildRole } from '@/utils/api';
@@ -37,6 +40,9 @@ export default function Roles() {
   const [savingReaction, setSavingReaction] = useState(false);
   const [reactionError, setReactionError] = useState<string | null>(null);
   const [activeEmojiRow, setActiveEmojiRow] = useState<number | null>(null);
+  const [tutorialEnabled, setTutorialEnabled] = useState(true);
+  const [reactionGuideStep, setReactionGuideStep] = useState(0);
+  const [ruleGuideStep, setRuleGuideStep] = useState(0);
   const [showModal, setShowModal] = useState(false);
   const [showRoleModal, setShowRoleModal] = useState(false);
   const [showReactionModal, setShowReactionModal] = useState(false);
@@ -103,8 +109,29 @@ export default function Roles() {
     loadData();
     const handleGuildChange = () => loadData();
     window.addEventListener('guildChanged', handleGuildChange);
-    return () => window.removeEventListener('guildChanged', handleGuildChange);
+
+    setTutorialEnabled(localStorage.getItem('saya_tutorial_enabled') !== 'false');
+    const handleTutorialSync = (e: Event) => {
+      const custom = e as CustomEvent<boolean>;
+      if (typeof custom.detail === 'boolean') {
+        setTutorialEnabled(custom.detail);
+      } else {
+        setTutorialEnabled(localStorage.getItem('saya_tutorial_enabled') !== 'false');
+      }
+    };
+    window.addEventListener('tutorialModeChanged', handleTutorialSync);
+
+    return () => {
+      window.removeEventListener('guildChanged', handleGuildChange);
+      window.removeEventListener('tutorialModeChanged', handleTutorialSync);
+    };
   }, [loadData]);
+
+  const disableTutorialFromPage = () => {
+    setTutorialEnabled(false);
+    localStorage.setItem('saya_tutorial_enabled', 'false');
+    window.dispatchEvent(new CustomEvent('tutorialModeChanged', { detail: false }));
+  };
 
   // Check for create action from other pages
   useEffect(() => {
@@ -266,6 +293,55 @@ export default function Roles() {
         </div>
         
         <div className="p-5 sm:p-6 space-y-5 overflow-y-auto custom-scrollbar">
+          {tutorialEnabled && (
+            <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-start gap-2.5 min-w-0">
+                <GraduationCap className="w-5 h-5 text-emerald-500 shrink-0 mt-0.5" />
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
+                    Step {reactionGuideStep + 1} of 4 • Interactive Guide
+                  </div>
+                  <p className="text-xs text-gray-700 dark:text-gray-200 mt-0.5">
+                    {[
+                      'Choose "Send New Panel Message" (or attach to an existing message) and pick your target #channel.',
+                      'Set a Panel Title & Description, and decide whether members can pick multiple roles or only one (Single-Choice).',
+                      'Click the emoji button on each row to pick an emoji, then select the Discord role it should assign.',
+                      'Check the live Discord preview below, then click "Post Panel & Activate" to publish it!',
+                    ][reactionGuideStep]}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
+                {reactionGuideStep > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setReactionGuideStep((s) => Math.max(0, s - 1))}
+                    className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-white/80 dark:bg-gray-800 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 flex items-center gap-1"
+                  >
+                    <ChevronLeft className="w-3.5 h-3.5" /> Back
+                  </button>
+                )}
+                {reactionGuideStep < 3 ? (
+                  <button
+                    type="button"
+                    onClick={() => setReactionGuideStep((s) => Math.min(3, s + 1))}
+                    className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 flex items-center gap-1"
+                  >
+                    Next <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={disableTutorialFromPage}
+                    className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700"
+                  >
+                    Finish Guide
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
           {/* Mode Switcher */}
           <div className="grid grid-cols-2 gap-2 p-1 bg-gray-100 dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-700">
             <button
@@ -551,7 +627,7 @@ export default function Roles() {
       </Head>
 
       {/* Header */}
-      <div className="mb-8">
+      <div className="mb-6">
         <h1 className="text-3xl font-bold text-gray-900 dark:text-white flex items-center gap-3">
           <Shield className="w-8 h-8 text-indigo-500" />
           Role Automation
@@ -561,6 +637,34 @@ export default function Roles() {
           and automation rules for rewarding activity or engagement.
         </p>
       </div>
+
+      {/* Tutorial Mode Guide Banner */}
+      {tutorialEnabled && (
+        <div className="mb-8 p-4 rounded-2xl bg-emerald-500/[0.07] border border-emerald-500/20 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <div className="p-2 rounded-xl bg-emerald-500/15 text-emerald-500 shrink-0 mt-0.5">
+              <GraduationCap className="w-5 h-5" />
+            </div>
+            <div className="space-y-1 text-xs sm:text-sm text-gray-700 dark:text-gray-300">
+              <div className="font-bold text-emerald-600 dark:text-emerald-400">
+                Tutorial Mode Active — How Role Automation Works
+              </div>
+              <div className="grid sm:grid-cols-3 gap-2 pt-1 text-xs text-gray-600 dark:text-gray-400">
+                <div><strong className="text-gray-800 dark:text-gray-200">1. Server Roles:</strong> Create roles or toggle auto-assign on join.</div>
+                <div><strong className="text-gray-800 dark:text-gray-200">2. Reaction Roles:</strong> Post an emoji panel so members self-assign roles.</div>
+                <div><strong className="text-gray-800 dark:text-gray-200">3. Automation Rules:</strong> Auto-grant roles by time in server, messages, or XP level.</div>
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={disableTutorialFromPage}
+            className="self-start lg:self-center shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 transition-colors"
+          >
+            Hide Guide
+          </button>
+        </div>
+      )}
 
       {/* SECTION 1: Roles & Onboarding */}
       <div className="mb-10">
@@ -907,6 +1011,55 @@ export default function Roles() {
             </div>
             
             <div className="space-y-5">
+              {tutorialEnabled && (
+                <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-start gap-2.5 min-w-0">
+                    <GraduationCap className="w-5 h-5 text-emerald-500 shrink-0 mt-0.5" />
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
+                        Step {ruleGuideStep + 1} of 4 • Rule Setup Guide
+                      </div>
+                      <p className="text-xs text-gray-700 dark:text-gray-200 mt-0.5">
+                        {[
+                          'Enter a clear Rule Name (for example, "Active Member" or "7-Day Veteran").',
+                          'Select the Discord Role to grant, then pick a Trigger Type (Time in Server, Message Count, or XP Level).',
+                          'Set the required threshold (days, messages, or level) and optionally make the role temporary.',
+                          'Click "Create Rule" below—Saya will automatically award the role whenever a member qualifies!',
+                        ][ruleGuideStep]}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
+                    {ruleGuideStep > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setRuleGuideStep((s) => Math.max(0, s - 1))}
+                        className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-white/80 dark:bg-gray-800 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 flex items-center gap-1"
+                      >
+                        <ChevronLeft className="w-3.5 h-3.5" /> Back
+                      </button>
+                    )}
+                    {ruleGuideStep < 3 ? (
+                      <button
+                        type="button"
+                        onClick={() => setRuleGuideStep((s) => Math.min(3, s + 1))}
+                        className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 flex items-center gap-1"
+                      >
+                        Next <ChevronRight className="w-3.5 h-3.5" />
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={disableTutorialFromPage}
+                        className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700"
+                      >
+                        Finish Guide
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+
               <div>
                 <label className="block text-sm font-semibold mb-1.5 dark:text-gray-300">Rule Name</label>
                 <input

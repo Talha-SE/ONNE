@@ -10,7 +10,7 @@ export const RoleManager = {
         type: 'message_count',
         enabled: true,
         'requirements.messagesCount': { $lte: messageCount }
-      });
+      }).lean();
 
       for (const rule of rules) {
         await this.assignRole(guild, member, rule);
@@ -27,7 +27,7 @@ export const RoleManager = {
         type: 'activity_level',
         enabled: true,
         'requirements.minLevel': { $lte: level }
-      });
+      }).lean();
 
       for (const rule of rules) {
         await this.assignRole(guild, member, rule);
@@ -47,7 +47,7 @@ export const RoleManager = {
         type: 'time_in_server',
         enabled: true,
         'requirements.daysInServer': { $lte: daysInServer }
-      });
+      }).lean();
 
       for (const rule of rules) {
         await this.assignRole(guild, member, rule);
