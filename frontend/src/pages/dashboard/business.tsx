@@ -18,6 +18,10 @@ import {
   Sparkles,
   TrendingUp,
   UserPlus,
+  BookOpen,
+  ChevronLeft,
+  ChevronRight,
+  X,
 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import DashboardLayout from '@/components/DashboardLayout';
@@ -57,6 +61,86 @@ const TABS: { id: TabKey; label: string; icon: any }[] = [
   { id: 'reports', label: 'Reports', icon: Send },
 ];
 
+const GUIDED_TUTORIAL_STEPS: {
+  tab: TabKey;
+  title: string;
+  summary: string;
+  fields: { name: string; help: string }[];
+  actionTip: string;
+}[] = [
+  {
+    tab: 'overview',
+    title: 'Step 1: Overview & KPIs',
+    summary: 'Your live command center. It summarizes sponsor deal value, upcoming deliverables, tracked link performance, and your plan limits.',
+    fields: [
+      { name: 'Pipeline Value & Deals This Week', help: 'Total estimated USD value of open/active sponsor leads and deals with upcoming deadlines.' },
+      { name: 'Attribution Snapshot', help: 'Real-time clicks, conversions, conversion rate, and estimated revenue from your tracked links.' },
+      { name: 'Quota Usage', help: 'Shows how many leads, tracking links, and active campaigns you have used on your current plan.' },
+    ],
+    actionTip: 'Use Overview to check server sponsorship health at a glance, then jump to Pipeline to add your first brand.',
+  },
+  {
+    tab: 'pipeline',
+    title: 'Step 2: Sponsor Pipeline (CRM)',
+    summary: 'Track brands and sponsors from first contact to signed deal and renewal.',
+    fields: [
+      { name: 'Brand Name', help: 'The company or sponsor name (e.g. "HyperX" or "NordVPN").' },
+      { name: 'Source', help: 'Where the lead came from: Inbound (they messaged you), Outbound (you pitched them), Referral, or Repeat.' },
+      { name: 'Est. Deal Value ($)', help: 'Expected sponsorship payout in USD—updates your Pipeline Value KPI automatically.' },
+      { name: 'Next Action Date', help: 'Reminder date for your next follow-up or contract check-in.' },
+    ],
+    actionTip: 'Add a brand lead, then use the stage dropdown on the card (Lead -> Negotiating -> Active -> Renewal) as the deal progresses.',
+  },
+  {
+    tab: 'campaigns',
+    title: 'Step 3: Campaigns & Deliverables',
+    summary: 'Once a sponsor deal is active, create a Campaign and attach the exact posts or announcements you promised to deliver.',
+    fields: [
+      { name: 'Campaign Name', help: 'Title of the sponsorship run (e.g. "May Discord Launch").' },
+      { name: 'Sponsor Lead', help: 'Optionally link this campaign to a brand from your Pipeline.' },
+      { name: 'Budget ($) & Goals', help: 'Agreed campaign budget and target outcome (e.g. "500 clicks, 20 signups").' },
+      { name: 'Deliverables (Expandable)', help: 'Click a campaign to add tasks (Announcement, Event, Pin, Custom) with due dates and mark them Completed when posted.' },
+    ],
+    actionTip: 'Create a campaign, click "Manage Deliverables", and add each promised Discord post with its due date.',
+  },
+  {
+    tab: 'links',
+    title: 'Step 4: Attribution Links',
+    summary: 'Generate tracked short links to prove to sponsors how many clicks and conversions your Discord community drove.',
+    fields: [
+      { name: 'Destination URL', help: 'The sponsor landing page URL where members will be redirected (must start with https://).' },
+      { name: 'CTA Label', help: 'Friendly name for the link (e.g. "Try Sponsor Free").' },
+      { name: 'Campaign (Optional)', help: 'Connects link clicks and conversions directly to a specific campaign.' },
+      { name: 'Manual Conversion (+1)', help: 'Record a confirmed signup/sale if the sponsor reports conversions offline.' },
+    ],
+    actionTip: 'Create a link, copy the generated tracking URL, and paste it into your Discord announcement.',
+  },
+  {
+    tab: 'payouts',
+    title: 'Step 5: Payouts & Revenue Ops',
+    summary: 'Track money owed to creators, moderators, or affiliates from sponsor revenue.',
+    fields: [
+      { name: 'Recipient Label', help: 'Name or Discord handle of the person getting paid (e.g. "Alex (Community Lead)").' },
+      { name: 'Amount & Currency', help: 'Payout amount and currency (USD, EUR, etc.).' },
+      { name: 'Payout Method', help: 'How you will pay them (PayPal, Stripe, Wise, Crypto, or Manual).' },
+      { name: 'Period Month', help: 'Billing month in YYYY-MM format (e.g. "2026-12") for clean bookkeeping.' },
+    ],
+    actionTip: 'Log payouts as Pending, then mark them Approved and Paid once the transfer is sent.',
+  },
+  {
+    tab: 'reports',
+    title: 'Step 6: Weekly Reports',
+    summary: 'Automatically DM a weekly business summary (pipeline, deliverables, clicks, and payouts) to yourself or a partner.',
+    fields: [
+      { name: 'Weekly Auto DM', help: 'Toggle automatic weekly DM delivery on or off for this server.' },
+      { name: 'DM User ID (Optional)', help: 'Discord User ID to receive the report (leave blank to DM the server owner).' },
+      { name: 'Day (UTC) & Hour (UTC)', help: 'Exact day of the week and UTC hour when Saya sends the weekly summary.' },
+      { name: 'Send Now', help: 'Instantly test and deliver a business report DM right now.' },
+    ],
+    actionTip: 'Set your preferred UTC day/hour, click Save Schedule, and hit Send Now to preview the DM in Discord.',
+  },
+];
+
 function formatDate(value?: string | null) {
   if (!value) return 'Not set';
   const date = new Date(value);
@@ -91,6 +175,8 @@ export default function BusinessPage() {
   const [submitting, setSubmitting] = useState(false);
   const [savingSettings, setSavingSettings] = useState(false);
   const [sendingReport, setSendingReport] = useState(false);
+  const [tutorialEnabled, setTutorialEnabled] = useState(false);
+  const [tutorialStepIndex, setTutorialStepIndex] = useState(0);
 
   const [overviewPayload, setOverviewPayload] = useState<any>(null);
   const [leads, setLeads] = useState<any[]>([]);
@@ -148,6 +234,31 @@ export default function BusinessPage() {
     if (typeof window === 'undefined') return;
     setSelectedGuildId(localStorage.getItem('saya_selected_guild'));
   }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const syncTutorial = () => {
+      setTutorialEnabled(localStorage.getItem('saya_tutorial_enabled') === 'true');
+    };
+    syncTutorial();
+    window.addEventListener('tutorialModeChanged', syncTutorial);
+    return () => window.removeEventListener('tutorialModeChanged', syncTutorial);
+  }, []);
+
+  const toggleTutorial = () => {
+    const next = !tutorialEnabled;
+    setTutorialEnabled(next);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('saya_tutorial_enabled', String(next));
+      window.dispatchEvent(new Event('tutorialModeChanged'));
+    }
+  };
+
+  const goToTutorialStep = (index: number) => {
+    const bounded = Math.max(0, Math.min(GUIDED_TUTORIAL_STEPS.length - 1, index));
+    setTutorialStepIndex(bounded);
+    setActiveTab(GUIDED_TUTORIAL_STEPS[bounded].tab);
+  };
 
   const loadOverviewAndCore = useCallback(async (guildId: string, silent = false) => {
     if (silent) setRefreshing(true);
@@ -513,13 +624,26 @@ export default function BusinessPage() {
                 <Briefcase className="h-8 w-8 text-emerald-500" />
                 Creator Business Hub
               </h1>
-              <button
-                onClick={refreshAll}
-                className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/50 px-3 py-2 text-xs font-bold text-gray-700 transition hover:bg-white/80 dark:bg-white/10 dark:text-gray-200 dark:hover:bg-white/20"
-              >
-                <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} />
-                Refresh
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  onClick={toggleTutorial}
+                  className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold transition ${
+                    tutorialEnabled
+                      ? 'border-emerald-400/50 bg-emerald-500/20 text-emerald-800 dark:text-emerald-200'
+                      : 'border-white/20 bg-white/50 text-gray-700 hover:bg-white/80 dark:bg-white/10 dark:text-gray-200 dark:hover:bg-white/20'
+                  }`}
+                >
+                  <BookOpen className="h-3.5 w-3.5" />
+                  {tutorialEnabled ? 'Tutorial: On' : 'Guided Tutorial'}
+                </button>
+                <button
+                  onClick={refreshAll}
+                  className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/50 px-3 py-2 text-xs font-bold text-gray-700 transition hover:bg-white/80 dark:bg-white/10 dark:text-gray-200 dark:hover:bg-white/20"
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} />
+                  Refresh
+                </button>
+              </div>
             </div>
             <p className="mt-2 max-w-3xl text-sm text-gray-700 dark:text-gray-300 sm:text-base">
               Manage sponsors, campaign delivery, attribution links, and payout ops in one mobile-first workspace.
@@ -585,7 +709,11 @@ export default function BusinessPage() {
               return (
                 <button
                   key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
+                  onClick={() => {
+                    setActiveTab(tab.id);
+                    const matchedIdx = GUIDED_TUTORIAL_STEPS.findIndex((s) => s.tab === tab.id);
+                    if (matchedIdx !== -1) setTutorialStepIndex(matchedIdx);
+                  }}
                   className={`inline-flex min-w-[120px] flex-1 items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-xs font-bold uppercase tracking-wide transition ${
                     isActive
                       ? 'bg-emerald-600 text-white'
@@ -599,6 +727,69 @@ export default function BusinessPage() {
             })}
           </div>
         </section>
+
+        {tutorialEnabled && (() => {
+          const step = GUIDED_TUTORIAL_STEPS[tutorialStepIndex] || GUIDED_TUTORIAL_STEPS[0];
+          return (
+            <section className="rounded-3xl border border-emerald-500/30 bg-emerald-500/10 p-5 shadow-sm">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+                    <BookOpen className="h-4 w-4" />
+                    Guided Walkthrough ({tutorialStepIndex + 1} / {GUIDED_TUTORIAL_STEPS.length})
+                  </div>
+                  <h2 className="mt-1 text-lg font-black text-gray-900 dark:text-white">{step.title}</h2>
+                  <p className="mt-1 text-sm text-gray-700 dark:text-gray-300">{step.summary}</p>
+                </div>
+                <button
+                  onClick={toggleTutorial}
+                  title="Turn off tutorial"
+                  className="inline-flex items-center gap-1 rounded-xl border border-emerald-500/30 bg-white/60 px-2.5 py-1.5 text-xs font-bold text-gray-700 hover:bg-white dark:bg-white/10 dark:text-gray-200"
+                >
+                  <X className="h-3.5 w-3.5" />
+                  Hide Tutorial
+                </button>
+              </div>
+
+              <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
+                {step.fields.map((field) => (
+                  <div
+                    key={field.name}
+                    className="rounded-2xl border border-emerald-500/20 bg-white/75 p-3 dark:bg-[#0b1526]/70"
+                  >
+                    <p className="text-xs font-black text-emerald-700 dark:text-emerald-300">{field.name}</p>
+                    <p className="mt-1 text-xs text-gray-600 dark:text-gray-300">{field.help}</p>
+                  </div>
+                ))}
+              </div>
+
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-emerald-500/20 pt-3">
+                <p className="text-xs font-semibold text-gray-700 dark:text-gray-200">
+                  <span className="font-black text-emerald-700 dark:text-emerald-300">Try next: </span>
+                  {step.actionTip}
+                </p>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => goToTutorialStep(tutorialStepIndex - 1)}
+                    disabled={tutorialStepIndex === 0}
+                    className="inline-flex items-center gap-1 rounded-xl border border-emerald-500/30 bg-white/70 px-3 py-1.5 text-xs font-bold text-gray-700 disabled:opacity-40 dark:bg-white/10 dark:text-gray-200"
+                  >
+                    <ChevronLeft className="h-3.5 w-3.5" />
+                    Prev
+                  </button>
+                  <button
+                    onClick={() => goToTutorialStep(tutorialStepIndex + 1)}
+                    disabled={tutorialStepIndex === GUIDED_TUTORIAL_STEPS.length - 1}
+                    className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-40"
+                  >
+                    Next Step
+                    <ChevronRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+            </section>
+          );
+        })()}
 
         {activeTab === 'overview' && (
           <section className="space-y-4">
