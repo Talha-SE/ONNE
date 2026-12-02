@@ -77,4 +77,8 @@ pollSchema.virtual('totalVotes').get(function() {
 pollSchema.set('toJSON', { virtuals: true });
 pollSchema.set('toObject', { virtuals: true });
 
+pollSchema.index({ guildId: 1, status: 1, endsAt: 1 });
+pollSchema.index({ messageId: 1 });
+pollSchema.index({ 'settings.recurrence.enabled': 1, 'settings.recurrence.nextRun': 1 });
+
 export const Poll = mongoose.model('Poll', pollSchema);

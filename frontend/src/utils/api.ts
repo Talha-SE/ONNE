@@ -206,6 +206,11 @@ export const fetchPolls = async (guildId: string) => {
   return response.data;
 };
 
+export const fetchPollLimits = async (guildId: string) => {
+  const response = await api.get(`/api/polls/${guildId}/limits`);
+  return response.data;
+};
+
 // Admin API
 export const adminLogin = async (data: any) => {
   const response = await api.post('/api/admin/login', data);

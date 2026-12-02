@@ -18,9 +18,12 @@ import {
   Zap,
   Users,
   BrainCircuit,
+  GraduationCap,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { fetchGuildChannels, fetchPolls, createPoll, deletePoll } from '@/utils/api';
+import { fetchGuildChannels, fetchPolls, fetchPollLimits, createPoll, deletePoll } from '@/utils/api';
 import { toast } from 'react-hot-toast';
 import { useFeatureGate } from '@/hooks/useFeatureGate';
 
@@ -109,8 +112,31 @@ export default function Polls() {
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState('overview'); // overview, decisions, recurring, analytics
   const [trialLoading, setTrialLoading] = useState(false);
+  const [pollLimits, setPollLimits] = useState<{ activeCount: number; maxActive: number; plan: string } | null>(null);
+  const [tutorialEnabled, setTutorialEnabled] = useState(true);
+  const [pollGuideStep, setPollGuideStep] = useState(0);
   const { loading: gateLoading, access, startTrial, refresh: refreshGate } = useFeatureGate('polls', selectedGuildId);
   const isLocked = !!access && !access.allowed;
+
+  useEffect(() => {
+    setTutorialEnabled(localStorage.getItem('saya_tutorial_enabled') !== 'false');
+    const handleTutorialSync = (e: Event) => {
+      const custom = e as CustomEvent<boolean>;
+      if (typeof custom.detail === 'boolean') {
+        setTutorialEnabled(custom.detail);
+      } else {
+        setTutorialEnabled(localStorage.getItem('saya_tutorial_enabled') !== 'false');
+      }
+    };
+    window.addEventListener('tutorialModeChanged', handleTutorialSync);
+    return () => window.removeEventListener('tutorialModeChanged', handleTutorialSync);
+  }, []);
+
+  const disableTutorialFromPage = () => {
+    setTutorialEnabled(false);
+    localStorage.setItem('saya_tutorial_enabled', 'false');
+    window.dispatchEvent(new CustomEvent('tutorialModeChanged', { detail: false }));
+  };
   
   const [newPoll, setNewPoll] = useState({
     question: '',
@@ -163,13 +189,15 @@ export default function Polls() {
 
     if (!isBackground) setLoading(true);
     try {
-      const [pollsData, channelsData] = await Promise.all([
+      const [pollsData, channelsData, limitsData] = await Promise.all([
         fetchPolls(selectedGuildId),
-        fetchGuildChannels(selectedGuildId)
+        fetchGuildChannels(selectedGuildId),
+        fetchPollLimits(selectedGuildId).catch(() => null),
       ]);
       
       setPolls(pollsData);
       setChannels(channelsData);
+      if (limitsData) setPollLimits(limitsData);
     } catch (error: any) {
       if (error?.response?.data?.code !== 'FEATURE_LOCKED') {
         console.error('Error loading polls data:', error);
@@ -329,7 +357,19 @@ export default function Polls() {
             </p>
           </motion.div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 flex-wrap">
+            {pollLimits && (
+              <div
+                className={`px-3.5 py-2 rounded-xl text-xs font-bold border ${
+                  pollLimits.activeCount >= pollLimits.maxActive
+                    ? 'bg-amber-500/10 text-amber-500 border-amber-500/30'
+                    : 'bg-white/60 dark:bg-white/5 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-white/10'
+                }`}
+                title="Active polls running right now"
+              >
+                Active: {pollLimits.activeCount} / {pollLimits.maxActive} ({pollLimits.plan === 'free' ? 'Free' : 'Paid'})
+              </div>
+            )}
             <motion.button
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
@@ -343,7 +383,18 @@ export default function Polls() {
             <motion.button
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
-              onClick={() => setShowModal(true)}
+              onClick={() => {
+                if (pollLimits && pollLimits.activeCount >= pollLimits.maxActive) {
+                  toast.error(
+                    pollLimits.plan === 'free'
+                      ? 'Free servers can run 1 active poll at a time. Wait for it to expire or delete it first.'
+                      : `Maximum of ${pollLimits.maxActive} active polls reached.`
+                  );
+                  return;
+                }
+                setPollGuideStep(0);
+                setShowModal(true);
+              }}
               className="flex items-center justify-center gap-2 px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl font-bold shadow-lg shadow-blue-500/25 transition-all"
             >
               <Plus className="w-5 h-5" />
@@ -351,6 +402,34 @@ export default function Polls() {
             </motion.button>
           </div>
         </div>
+
+        {/* Tutorial Mode Guide Banner */}
+        {tutorialEnabled && (
+          <div className="p-4 rounded-2xl bg-emerald-500/[0.07] border border-emerald-500/20 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="flex items-start gap-3">
+              <div className="p-2 rounded-xl bg-emerald-500/15 text-emerald-500 shrink-0 mt-0.5">
+                <GraduationCap className="w-5 h-5" />
+              </div>
+              <div className="space-y-1 text-xs sm:text-sm text-gray-700 dark:text-gray-300">
+                <div className="font-bold text-emerald-600 dark:text-emerald-400">
+                  Tutorial Mode Active — How Community Polls Work
+                </div>
+                <div className="grid sm:grid-cols-3 gap-2 pt-1 text-xs text-gray-600 dark:text-gray-400">
+                  <div><strong className="text-gray-800 dark:text-gray-200">1. Interactive Buttons:</strong> Polls post with live progress bars &amp; Discord vote buttons.</div>
+                  <div><strong className="text-gray-800 dark:text-gray-200">2. Server Limits:</strong> Free servers run <strong>1</strong> active poll; Paid servers run up to <strong>5</strong>.</div>
+                  <div><strong className="text-gray-800 dark:text-gray-200">3. Auto-Close:</strong> Expired polls close automatically and stop using resources.</div>
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={disableTutorialFromPage}
+              className="self-start lg:self-center shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 transition-colors"
+            >
+              Hide Guide
+            </button>
+          </div>
+        )}
 
         {/* Navigation Tabs */}
         <div className="flex gap-4 overflow-x-auto pb-2">
@@ -598,6 +677,55 @@ export default function Polls() {
               </div>
 
               <div className="p-5 sm:p-8 overflow-y-auto custom-scrollbar space-y-8 grow">
+                {tutorialEnabled && (
+                  <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="flex items-start gap-2.5 min-w-0">
+                      <GraduationCap className="w-5 h-5 text-emerald-500 shrink-0 mt-0.5" />
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
+                          Step {pollGuideStep + 1} of 4 • Poll Setup Guide
+                        </div>
+                        <p className="text-xs text-gray-700 dark:text-gray-200 mt-0.5">
+                          {[
+                            'Choose Standard Poll (quick vote) or Decision (with context), then enter your question.',
+                            'Add 2 to 10 voting options—each option becomes a clickable Discord button.',
+                            'Configure Multi-select, Anonymous, or Recurring options if needed.',
+                            'Pick the target #channel and Duration, then click "Create Poll" to post it live!',
+                          ][pollGuideStep]}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
+                      {pollGuideStep > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setPollGuideStep((s) => Math.max(0, s - 1))}
+                          className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-white/80 dark:bg-gray-800 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 flex items-center gap-1"
+                        >
+                          <ChevronLeft className="w-3.5 h-3.5" /> Back
+                        </button>
+                      )}
+                      {pollGuideStep < 3 ? (
+                        <button
+                          type="button"
+                          onClick={() => setPollGuideStep((s) => Math.min(3, s + 1))}
+                          className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 flex items-center gap-1"
+                        >
+                          Next <ChevronRight className="w-3.5 h-3.5" />
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={disableTutorialFromPage}
+                          className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700"
+                        >
+                          Finish Guide
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
+
                 {/* Poll Type Selector */}
                 <div className="grid grid-cols-2 gap-4">
                     <button

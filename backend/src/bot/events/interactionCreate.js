@@ -359,6 +359,106 @@ export async function execute(interaction) {
       return;
     }
 
+    // 1.5 Modern Interactive Poll Vote Button (poll_vote_<pollId>_<optionIndex>)
+    if (interaction.customId.startsWith('poll_vote_')) {
+      try {
+        const parts = interaction.customId.split('_');
+        const optionIndex = parseInt(parts.pop(), 10);
+        const pollId = parts.slice(2).join('_');
+
+        const { Poll } = await import('../../models/Poll.js');
+        const { PollService } = await import('../../services/PollService.js');
+
+        const poll = await Poll.findById(pollId);
+        if (!poll) {
+          return interaction.reply({ content: 'This poll no longer exists.', ephemeral: true });
+        }
+
+        if (poll.status === 'closed' || new Date() > new Date(poll.endsAt)) {
+          if (poll.status !== 'closed') {
+            poll.status = 'closed';
+            await poll.save();
+          }
+          await interaction.update(PollService.buildPollPayload(poll, lang, true));
+          return;
+        }
+
+        if (Number.isNaN(optionIndex) || optionIndex < 0 || optionIndex >= poll.options.length) {
+          return interaction.reply({ content: 'Invalid poll option.', ephemeral: true });
+        }
+
+        const member = interaction.member;
+        if (poll.settings?.verifiedOnly && guildSettings?.captchaVerifiedRoleId) {
+          if (!member?.roles?.cache?.has(guildSettings.captchaVerifiedRoleId)) {
+            return interaction.reply({
+              content: 'You must be verified to vote in this poll.',
+              ephemeral: true,
+            });
+          }
+        }
+
+        let voteWeight = 1;
+        if (poll.settings?.weighted && Array.isArray(poll.settings.roleWeights)) {
+          for (const rw of poll.settings.roleWeights) {
+            if (member?.roles?.cache?.has(rw.roleId) && Number(rw.weight) > voteWeight) {
+              voteWeight = Number(rw.weight);
+            }
+          }
+        }
+
+        const userId = interaction.user.id;
+        const existingForThisIdx = poll.voters.findIndex(
+          (v) => v.userId === userId && v.optionIndex === optionIndex
+        );
+
+        if (existingForThisIdx !== -1) {
+          // Toggle off existing vote on this option
+          const prevWeight = poll.voters[existingForThisIdx].weight || 1;
+          poll.options[optionIndex].votes = Math.max(0, (poll.options[optionIndex].votes || 0) - prevWeight);
+          if (!poll.settings?.anonymous) {
+            poll.options[optionIndex].voters = (poll.options[optionIndex].voters || []).filter(
+              (id) => id !== userId
+            );
+          }
+          poll.voters.splice(existingForThisIdx, 1);
+        } else {
+          // If single-choice, remove previous vote on any other option
+          if (!poll.settings?.allowMultiple) {
+            const prevIdx = poll.voters.findIndex((v) => v.userId === userId);
+            if (prevIdx !== -1) {
+              const prevOpt = poll.voters[prevIdx].optionIndex;
+              const prevWeight = poll.voters[prevIdx].weight || 1;
+              if (poll.options[prevOpt]) {
+                poll.options[prevOpt].votes = Math.max(0, (poll.options[prevOpt].votes || 0) - prevWeight);
+                if (!poll.settings?.anonymous) {
+                  poll.options[prevOpt].voters = (poll.options[prevOpt].voters || []).filter(
+                    (id) => id !== userId
+                  );
+                }
+              }
+              poll.voters.splice(prevIdx, 1);
+            }
+          }
+
+          // Add new vote
+          poll.options[optionIndex].votes = (poll.options[optionIndex].votes || 0) + voteWeight;
+          if (!poll.settings?.anonymous) {
+            poll.options[optionIndex].voters.push(userId);
+          }
+          poll.voters.push({ userId, optionIndex, weight: voteWeight, timestamp: new Date() });
+        }
+
+        await poll.save();
+        await interaction.update(PollService.buildPollPayload(poll, lang, false));
+      } catch (err) {
+        console.error('Error handling poll button vote:', err);
+        if (!interaction.replied && !interaction.deferred) {
+          await interaction.reply({ content: 'Could not record your vote. Please try again.', ephemeral: true }).catch(() => {});
+        }
+      }
+      return;
+    }
+
     // 2. Role Assignment Button
     if (interaction.customId.startsWith('role_btn_')) {
       await interaction.deferReply({ ephemeral: true });

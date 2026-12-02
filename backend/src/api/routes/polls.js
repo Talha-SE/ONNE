@@ -8,6 +8,19 @@ import { requireFeature } from '../middleware/featureAccess.js';
 const router = Router();
 const gate = [authenticateToken, ensureGuildManagerAccess({ source: 'params', key: 'guildId' }), requireFeature('polls')];
 
+// Get active poll limits for a guild (1 for free, 5 for paid)
+router.get('/:guildId/limits', ...gate, async (req, res) => {
+  try {
+    const { guildId } = req.params;
+    const { PollService } = await import('../../services/PollService.js');
+    const limits = await PollService.getServerPollLimits(guildId);
+    res.json(limits);
+  } catch (error) {
+    console.error('Error fetching poll limits:', error);
+    res.status(500).json({ error: 'Failed to fetch poll limits' });
+  }
+});
+
 // Get polls for a guild
 router.get('/:guildId', ...gate, async (req, res) => {
   try {
@@ -50,6 +63,13 @@ router.post('/:guildId', ...gate, async (req, res) => {
 
     res.json(poll);
   } catch (error) {
+    if (error.code === 'POLL_LIMIT_REACHED') {
+      return res.status(403).json({
+        error: error.message,
+        code: 'POLL_LIMIT_REACHED',
+        ...error.details,
+      });
+    }
     console.error('Error creating poll:', error);
     res.status(500).json({ error: 'Failed to create poll' });
   }
