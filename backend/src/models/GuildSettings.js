@@ -196,6 +196,8 @@ const guildSettingsSchema = new mongoose.Schema({
         default: 'Happy Birthday {user}! 🎂 Hope you have an amazing day!',
       },
       time: { type: String, default: '09:00' },
+      timezone: { type: String, default: 'UTC' },
+      includeGif: { type: Boolean, default: true },
       mentionRole: { type: Boolean, default: false }
     },
     translation: {

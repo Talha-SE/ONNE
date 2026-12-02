@@ -8,6 +8,7 @@ import GrowthEngineService from '../../services/GrowthEngineService.js';
 import BusinessReportService from '../../services/BusinessReportService.js';
 import { AnnouncementQueue } from '../../services/AnnouncementQueue.js';
 import { AnnouncementService } from '../../services/AnnouncementService.js';
+import { BirthdayService } from '../../services/BirthdayService.js';
 
 const runningJobs = new Set();
 
@@ -53,6 +54,7 @@ export const Scheduler = {
       VoteRewardsService.processDueReminders(client).catch((error) => {
         console.error('Error processing initial vote reminders:', error);
       });
+      void runExclusive('birthday-initial', () => BirthdayService.checkBirthdays(client));
     }, 10000);
   },
 
@@ -163,6 +165,11 @@ export const Scheduler = {
   scheduleHourlyTasks() {
     cron.schedule('0 * * * *', () => {
       void runExclusive('hourly-tasks', () => this.runHourlyTasks(this.client));
+    }, { timezone: 'UTC' });
+
+    // Check birthdays every 15 minutes so server-configured times & timezones trigger reliably
+    cron.schedule('*/15 * * * *', () => {
+      void runExclusive('birthday-tasks', () => BirthdayService.checkBirthdays(this.client));
     }, { timezone: 'UTC' });
   },
 

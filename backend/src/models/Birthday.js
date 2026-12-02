@@ -18,6 +18,10 @@ const birthdaySchema = new mongoose.Schema({
     required: true,
   },
   age: Number,
+  lastCelebratedYear: {
+    type: Number,
+    default: null,
+  },
   createdAt: {
     type: Date,
     default: Date.now,
@@ -30,5 +34,6 @@ const birthdaySchema = new mongoose.Schema({
 
 // Ensure one birthday per user per guild
 birthdaySchema.index({ guildId: 1, userId: 1 }, { unique: true });
+birthdaySchema.index({ guildId: 1, lastCelebratedYear: 1 });
 
 export const Birthday = mongoose.model('Birthday', birthdaySchema);

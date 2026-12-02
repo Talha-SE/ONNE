@@ -23,7 +23,9 @@ import {
   Users,
   Trash2,
   X,
-  Send
+  Send,
+  GraduationCap,
+  Globe
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
@@ -134,16 +136,34 @@ export default function Birthdays() {
   const [sendingCollection, setSendingCollection] = useState(false);
   const [collectionMsg, setCollectionMsg] = useState({
     channelId: '',
-    embedTitle: 'Ã°Å¸Å½â€° Share Your Birthday!',
+    embedTitle: '🎉 Share Your Birthday!',
     embedDescription: 'Click the button below to set your birthday so we can celebrate with you!',
-    buttonText: 'Set Birthday Ã°Å¸Å½â€š'
+    buttonText: 'Set Birthday 🎂'
   });
 
   const [birthdays, setBirthdays] = useState<any[]>([]);
   const [upcomingBirthdays, setUpcomingBirthdays] = useState<any[]>([]);
   const [trialLoading, setTrialLoading] = useState(false);
+  const [tutorialEnabled, setTutorialEnabled] = useState(true);
   const { loading: gateLoading, access, startTrial, refresh: refreshGate } = useFeatureGate('birthdays', selectedGuildId);
   const isLocked = !!access && !access.allowed;
+
+  useEffect(() => {
+    setTutorialEnabled(localStorage.getItem('saya_tutorial_enabled') !== 'false');
+    const handleSync = (e: Event) => {
+      const custom = e as CustomEvent<boolean>;
+      if (typeof custom.detail === 'boolean') setTutorialEnabled(custom.detail);
+      else setTutorialEnabled(localStorage.getItem('saya_tutorial_enabled') !== 'false');
+    };
+    window.addEventListener('tutorialModeChanged', handleSync);
+    return () => window.removeEventListener('tutorialModeChanged', handleSync);
+  }, []);
+
+  const disableTutorial = () => {
+    setTutorialEnabled(false);
+    localStorage.setItem('saya_tutorial_enabled', 'false');
+    window.dispatchEvent(new CustomEvent('tutorialModeChanged', { detail: false }));
+  };
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -384,31 +404,84 @@ export default function Birthdays() {
           </div>
         </div>
 
-        {/* Stats Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <StatsCard
-            title="Total Tracked"
-            value={birthdays.length.toString()}
-            icon={Users}
-            color="blue"
-          />
-          <StatsCard
-            title="This Month"
-            value="12"
-            icon={Calendar}
-            color="purple"
-            trend="Next: Kovacs (May 15)"
-            trendUp={true}
-          />
-          <StatsCard
-            title="Last Celebrated"
-            value="Yesterday"
-            icon={PartyPopper}
-            color="orange"
-            trend="Sarah (27)"
-            trendUp={true}
-          />
-        </div>
+        {/* Stats Cards (Live Data Only) */}
+        {(() => {
+          const now = new Date();
+          const currentMonth = now.getUTCMonth();
+          const thisMonthCount = birthdays.filter((b) => {
+            const d = new Date(b.date);
+            return !Number.isNaN(d.getTime()) && d.getUTCMonth() === currentMonth;
+          }).length;
+
+          const nextBday = upcomingBirthdays[0];
+          const nextTrend = nextBday
+            ? `Next: ${nextBday.username || 'Member'} (${new Date(nextBday.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })})`
+            : 'No upcoming in 30d';
+
+          const celebratedThisYear = birthdays
+            .filter((b) => b.lastCelebratedYear === now.getUTCFullYear())
+            .sort((a, b) => new Date(b.updatedAt || b.date).getTime() - new Date(a.updatedAt || a.date).getTime());
+          const lastCelebrated = celebratedThisYear[0];
+          const lastValue = lastCelebrated
+            ? new Date(lastCelebrated.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
+            : 'None yet';
+          const lastTrend = lastCelebrated
+            ? `${lastCelebrated.username || 'Member'}${lastCelebrated.age ? ` (${lastCelebrated.age})` : ''}`
+            : 'Ready to celebrate';
+
+          return (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
+              <StatsCard
+                title="Total Tracked"
+                value={birthdays.length.toString()}
+                icon={Users}
+                color="blue"
+              />
+              <StatsCard
+                title="This Month"
+                value={thisMonthCount.toString()}
+                icon={Calendar}
+                color="purple"
+                trend={nextTrend}
+                trendUp={!!nextBday}
+              />
+              <StatsCard
+                title="Last Celebrated"
+                value={lastValue}
+                icon={PartyPopper}
+                color="orange"
+                trend={lastTrend}
+                trendUp={!!lastCelebrated}
+              />
+            </div>
+          );
+        })()}
+
+        {/* Simple Tutorial Banner */}
+        {tutorialEnabled && (
+          <div className="p-4 rounded-2xl bg-emerald-500/[0.07] border border-emerald-500/20 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <div className="p-2 rounded-xl bg-emerald-500/15 text-emerald-500 shrink-0 mt-0.5">
+                <GraduationCap className="w-5 h-5" />
+              </div>
+              <div className="text-xs text-gray-600 dark:text-gray-400 space-y-1">
+                <div className="font-bold text-sm text-emerald-600 dark:text-emerald-400">Quick Guide — Birthdays</div>
+                <div className="grid sm:grid-cols-3 gap-2">
+                  <div><strong className="text-gray-800 dark:text-gray-200">1. Settings:</strong> Enable birthdays, pick channel, time, timezone &amp; GIF.</div>
+                  <div><strong className="text-gray-800 dark:text-gray-200">2. Collection Setup:</strong> Post a button message so members submit their birthday.</div>
+                  <div><strong className="text-gray-800 dark:text-gray-200">3. Auto-Celebrate:</strong> Saya checks every 15 mins and celebrates once per year.</div>
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={disableTutorial}
+              className="self-start lg:self-center shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 transition-colors"
+            >
+              Hide Guide
+            </button>
+          </div>
+        )}
 
         {/* Tabs */}
         <div className="relative border-b border-gray-200 dark:border-white/5 overflow-x-auto no-scrollbar">
@@ -541,6 +614,36 @@ export default function Birthdays() {
                         className="w-full px-4 py-2.5 bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-xl text-sm outline-none focus:ring-2 focus:ring-pink-500/20 dark:text-white"
                       />
                     </div>
+
+                    <div className="space-y-2">
+                      <label className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 flex items-center gap-1.5">
+                        <Globe className="w-3.5 h-3.5 text-pink-500" /> Server Timezone
+                      </label>
+                      <select
+                        value={settings?.moderation?.birthdays?.timezone || 'UTC'}
+                        onChange={(e) => updateBdaySetting('timezone', e.target.value)}
+                        className="w-full px-4 py-2.5 bg-white dark:bg-gray-900 border border-gray-200 dark:border-white/10 rounded-xl text-sm outline-none focus:ring-2 focus:ring-pink-500/20 dark:text-white"
+                      >
+                        {[
+                          { label: 'UTC (Coordinated Universal Time)', value: 'UTC' },
+                          { label: 'US Eastern (America/New_York)', value: 'America/New_York' },
+                          { label: 'US Pacific (America/Los_Angeles)', value: 'America/Los_Angeles' },
+                          { label: 'UK / London (Europe/London)', value: 'Europe/London' },
+                          { label: 'Central Europe (Europe/Paris)', value: 'Europe/Paris' },
+                          { label: 'Pakistan (Asia/Karachi)', value: 'Asia/Karachi' },
+                          { label: 'Dubai / UAE (Asia/Dubai)', value: 'Asia/Dubai' },
+                          { label: 'India (Asia/Kolkata)', value: 'Asia/Kolkata' },
+                          { label: 'Japan (Asia/Tokyo)', value: 'Asia/Tokyo' },
+                          { label: 'Korea (Asia/Seoul)', value: 'Asia/Seoul' },
+                          { label: 'Australia (Australia/Sydney)', value: 'Australia/Sydney' },
+                        ].map((tz) => (
+                          <option key={tz.value} value={tz.value}>{tz.label}</option>
+                        ))}
+                      </select>
+                      <p className="text-[11px] text-gray-500 dark:text-gray-400">
+                        Birthday messages trigger at your chosen time in this timezone.
+                      </p>
+                    </div>
                   </div>
                 </div>
 
@@ -584,11 +687,30 @@ export default function Birthdays() {
                         <span className="text-xs font-bold text-pink-700 dark:text-pink-400 uppercase tracking-wider">Preview</span>
                       </div>
                       <p className="text-sm text-gray-600 dark:text-gray-300 italic">
-                        {settings?.moderation?.birthdays?.message
-                          .replace('{user}', 'Kovacs')
+                        {(settings?.moderation?.birthdays?.message || '')
+                          .replace('{user}', '@Member')
                           .replace('{age}', '21') || 'No message set...'}
                       </p>
+                      {settings?.moderation?.birthdays?.includeGif !== false && (
+                        <div className="mt-2 text-[11px] text-pink-600 dark:text-pink-400 font-medium">
+                          + Built-in celebratory birthday GIF attached automatically
+                        </div>
+                      )}
                     </div>
+
+                    <label className="flex items-center gap-3 cursor-pointer group">
+                      <div className="relative flex items-center">
+                        <input
+                        type="checkbox"
+                        checked={settings?.moderation?.birthdays?.includeGif !== false}
+                        onChange={(e) => updateBdaySetting('includeGif', e.target.checked)}
+                        className="w-5 h-5 rounded-lg border-gray-300 dark:border-white/10 text-pink-600 focus:ring-pink-500/20 bg-transparent transition-all"
+                      />
+                      </div>
+                      <span className="text-sm font-medium text-gray-600 dark:text-gray-400 group-hover:text-gray-900 dark:group-hover:text-gray-200 transition-colors">
+                        Include built-in birthday celebration GIF in announcement
+                      </span>
+                    </label>
 
                     <label className="flex items-center gap-3 cursor-pointer group">
                       <div className="relative flex items-center">
@@ -658,7 +780,7 @@ export default function Birthdays() {
                         value={collectionMsg.embedTitle}
                         onChange={(e) => setCollectionMsg({ ...collectionMsg, embedTitle: e.target.value })}
                         className="w-full px-4 py-3 bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-xl text-sm outline-none focus:ring-2 focus:ring-pink-500/20 dark:text-white"
-                        placeholder="e.g. Ã°Å¸Å½â€° Share Your Birthday!"
+                        placeholder="e.g. 🎉 Share Your Birthday!"
                       />
                     </div>
 
@@ -686,7 +808,7 @@ export default function Birthdays() {
                       value={collectionMsg.buttonText}
                       onChange={(e) => setCollectionMsg({ ...collectionMsg, buttonText: e.target.value })}
                       className="w-full px-4 py-3 bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-xl text-sm outline-none focus:ring-2 focus:ring-pink-500/20 dark:text-white"
-                      placeholder="e.g. Set Birthday Ã°Å¸Å½â€š"
+                      placeholder="e.g. Set Birthday 🎂"
                     />
                   </div>
 
@@ -696,8 +818,8 @@ export default function Birthdays() {
                       <div className="w-10 h-10 rounded-full bg-pink-500 flex-shrink-0" />
                       <div className="flex-1 space-y-2">
                         <div className="flex items-baseline gap-2">
-                          <span className="font-bold text-white">Bot Name</span>
-                          <span className="text-xs text-gray-400">BOT</span>
+                          <span className="font-bold text-white">Saya</span>
+                          <span className="bg-indigo-500 text-[10px] text-white px-1 rounded uppercase font-bold">BOT</span>
                           <span className="text-xs text-gray-400">Today at 12:00 PM</span>
                         </div>
                         
