@@ -4,6 +4,8 @@
     clientId: process.env.DISCORD_CLIENT_ID,
     clientSecret: process.env.DISCORD_CLIENT_SECRET,
     enablePresences: process.env.DISCORD_ENABLE_PRESENCES === 'true',
+    enableMembersIntent: process.env.DISCORD_ENABLE_MEMBERS_INTENT === 'true',
+    enableMessageContentIntent: process.env.DISCORD_ENABLE_MESSAGE_CONTENT_INTENT === 'true',
     memberCacheLimit: parseInt(process.env.DISCORD_MEMBER_CACHE_LIMIT, 10) || 25,
     messageCacheMaxSize: parseInt(process.env.DISCORD_MESSAGE_CACHE_MAX_SIZE, 10) || 10,
     messageCacheLifetimeSeconds: parseInt(process.env.DISCORD_MESSAGE_CACHE_LIFETIME_SECONDS, 10) || 120,

@@ -12,9 +12,13 @@ async function start() {
     await connectDatabase();
     console.log('✅ Database connected');
 
-    // Start Discord Bot
-    await startBot();
-    console.log('✅ Discord bot started');
+    // Start Discord Bot (do not block API server if gateway fails)
+    try {
+      await startBot();
+      console.log('✅ Discord bot started');
+    } catch (botError) {
+      console.error('⚠️ Discord bot failed to start (API server will still start):', botError.message || botError);
+    }
     
     // Init Backup Scheduler
     BackupSchedulerService.init();

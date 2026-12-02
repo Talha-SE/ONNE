@@ -14,15 +14,25 @@ let topggUnauthorizedHandled = false;
 export async function startBot() {
   const intents = [
     GatewayIntentBits.Guilds,
-    GatewayIntentBits.GuildMembers,
     GatewayIntentBits.GuildMessages,
-    GatewayIntentBits.MessageContent,
     GatewayIntentBits.GuildMessageReactions,
   ];
+
+  if (config.discord.enableMembersIntent) {
+    intents.push(GatewayIntentBits.GuildMembers);
+  }
+
+  if (config.discord.enableMessageContentIntent) {
+    intents.push(GatewayIntentBits.MessageContent);
+  }
 
   if (config.discord.enablePresences) {
     intents.push(GatewayIntentBits.GuildPresences);
   }
+
+  console.log(
+    `🔐 Bot intents configured (GuildMembers: ${config.discord.enableMembersIntent}, MessageContent: ${config.discord.enableMessageContentIntent}, GuildPresences: ${config.discord.enablePresences})`
+  );
 
   client = new Client({
     intents,
