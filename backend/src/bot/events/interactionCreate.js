@@ -1,4 +1,4 @@
-import { Events, ModalBuilder, TextInputBuilder, TextInputStyle, ActionRowBuilder, ChannelType, PermissionFlagsBits, ButtonBuilder, ButtonStyle, EmbedBuilder } from 'discord.js';
+import { Events, ModalBuilder, TextInputBuilder, TextInputStyle, ActionRowBuilder, ChannelType, PermissionFlagsBits, ButtonBuilder, ButtonStyle, EmbedBuilder, MessageFlags } from 'discord.js';
 import { verifyCode } from '../../services/verification.js';
 import { GuildSettings } from '../../models/GuildSettings.js';
 import { Birthday } from '../../models/Birthday.js';
@@ -512,30 +512,50 @@ export async function execute(interaction) {
       }
       return;
     }
-    // 3. Ticket Creation Button
+    // 3. Ticket Creation Button (stateless & restart-safe via panelId in customId)
     if (interaction.customId.startsWith('ticket_create_')) {
-      await interaction.deferReply({ ephemeral: true });
+      await interaction.deferReply({ flags: MessageFlags.Ephemeral });
       const panelId = interaction.customId.replace('ticket_create_', '');
 
       try {
-        const panel = await TicketPanel.findById(panelId);
+        const panel = await TicketPanel.findById(panelId).lean();
         if (!panel) {
           return interaction.editReply({ content: LocalizationService.get('ticket_error_panel', lang) });
         }
 
-        // Check for existing ticket
-        const existingChannel = interaction.guild.channels.cache.find(c => 
-          c.name === panel.namingScheme.replace('{username}', interaction.user.username.toLowerCase()).replace(/[^a-z0-9]/g, '')
-        );
-        if (existingChannel) {
-            return interaction.editReply({ content: LocalizationService.get('ticket_error_exists', lang, { channel: existingChannel.toString() }) });
+        // Check for existing open ticket in DB and verify the Discord channel still exists
+        const existingTicket = await Ticket.findOne({
+          guildId: interaction.guild.id,
+          openerId: interaction.user.id,
+          status: 'Open',
+        });
+
+        if (existingTicket) {
+          const existingChannel =
+            interaction.guild.channels.cache.get(existingTicket.channelId) ||
+            (await interaction.guild.channels.fetch(existingTicket.channelId).catch(() => null));
+
+          if (existingChannel) {
+            return interaction.editReply({
+              content: LocalizationService.get('ticket_error_exists', lang, { channel: existingChannel.toString() }),
+            });
+          }
+
+          // Channel was deleted manually in Discord; mark stale record closed
+          existingTicket.status = 'Closed';
+          existingTicket.closedAt = new Date();
+          await existingTicket.save();
         }
 
-        // Create Channel
-        const channelName = panel.namingScheme
+        // Build safe Discord channel name
+        const rawName = (panel.namingScheme || 'ticket-{username}')
           .replace('{username}', interaction.user.username)
-          .replace(/[^a-zA-Z0-9-]/g, '')
-          .toLowerCase();
+          .replace('{id}', interaction.user.id.slice(-4))
+          .toLowerCase()
+          .replace(/[^a-z0-9-]/g, '-')
+          .replace(/-+/g, '-')
+          .replace(/^-|-$/g, '');
+        const channelName = (rawName || `ticket-${interaction.user.id.slice(-4)}`).slice(0, 90);
 
         const permissionOverwrites = [
           {
@@ -544,151 +564,180 @@ export async function execute(interaction) {
           },
           {
             id: interaction.user.id,
-            allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory],
+            allow: [
+              PermissionFlagsBits.ViewChannel,
+              PermissionFlagsBits.SendMessages,
+              PermissionFlagsBits.ReadMessageHistory,
+              PermissionFlagsBits.AttachFiles,
+              PermissionFlagsBits.EmbedLinks,
+            ],
           },
           {
-             id: interaction.client.user.id,
-             allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory, PermissionFlagsBits.ManageChannels] 
-          }
+            id: interaction.client.user.id,
+            allow: [
+              PermissionFlagsBits.ViewChannel,
+              PermissionFlagsBits.SendMessages,
+              PermissionFlagsBits.ReadMessageHistory,
+              PermissionFlagsBits.ManageChannels,
+              PermissionFlagsBits.ManageMessages,
+            ],
+          },
         ];
 
         if (panel.supportRoleId) {
-          const role = interaction.guild.roles.cache.get(panel.supportRoleId);
+          const role =
+            interaction.guild.roles.cache.get(panel.supportRoleId) ||
+            (await interaction.guild.roles.fetch(panel.supportRoleId).catch(() => null));
           if (role) {
             permissionOverwrites.push({
               id: role.id,
-              allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory],
+              allow: [
+                PermissionFlagsBits.ViewChannel,
+                PermissionFlagsBits.SendMessages,
+                PermissionFlagsBits.ReadMessageHistory,
+                PermissionFlagsBits.AttachFiles,
+                PermissionFlagsBits.EmbedLinks,
+              ],
             });
+          }
+        }
+
+        // Validate parent category still exists so deleted categories don't break ticket creation
+        let parentId;
+        if (panel.ticketCategory) {
+          const category =
+            interaction.guild.channels.cache.get(panel.ticketCategory) ||
+            (await interaction.guild.channels.fetch(panel.ticketCategory).catch(() => null));
+          if (category?.type === ChannelType.GuildCategory) {
+            parentId = category.id;
           }
         }
 
         const ticketChannel = await interaction.guild.channels.create({
           name: channelName,
           type: ChannelType.GuildText,
-          parent: panel.ticketCategory || undefined,
+          parent: parentId,
           permissionOverwrites,
-          topic: `Ticket for ${interaction.user.tag} | Panel: ${panel.name}`
+          topic: `Ticket for ${interaction.user.tag} | Panel: ${panel.name}`,
         });
 
-        // Save Ticket to DB
-        const newTicket = new Ticket({
+        // Save lightweight ticket metadata to DB (no room messages stored)
+        const newTicket = await Ticket.create({
           guildId: interaction.guild.id,
           panelId: panel._id,
           channelId: ticketChannel.id,
           openerId: interaction.user.id,
-          status: 'Open'
+          status: 'Open',
         });
-        await newTicket.save();
 
-        // Send Welcome Message
+        // Send welcome embed + close button (fallback to plain channel.send if branding fails)
         const welcomeEmbed = new EmbedBuilder()
           .setTitle(`Ticket: ${channelName}`)
-          .setDescription(panel.welcomeMessage.replace('{user}', `<@${interaction.user.id}>`))
+          .setDescription((panel.welcomeMessage || 'Hello {user}, a staff member will be with you shortly.').replace('{user}', `<@${interaction.user.id}>`))
           .setColor(panel.embedColor || '#5865F2')
           .setTimestamp();
 
         const closeButton = new ButtonBuilder()
-          .setCustomId('ticket_close')
+          .setCustomId(`ticket_close_${newTicket._id}`)
           .setLabel(LocalizationService.get('ticket_btn_close', lang))
           .setStyle(ButtonStyle.Danger)
           .setEmoji('🔒');
 
         const row = new ActionRowBuilder().addComponents(closeButton);
+        const welcomePayload = {
+          content: `${panel.supportRoleId ? `<@&${panel.supportRoleId}> ` : ''}<@${interaction.user.id}>`,
+          embeds: [welcomeEmbed],
+          components: [row],
+        };
 
-        await sendBrandedMessage(
-          ticketChannel,
-          {
-            content: `${panel.supportRoleId ? `<@&${panel.supportRoleId}>` : ''} <@${interaction.user.id}>`,
-            embeds: [welcomeEmbed],
-            components: [row],
-          },
-          {
+        try {
+          await sendBrandedMessage(ticketChannel, welcomePayload, {
             guildId: interaction.guild.id,
             useWebhook: false,
-          }
-        );
+          });
+        } catch (sendErr) {
+          console.warn('[Tickets] Branded welcome failed, falling back to direct send:', sendErr.message);
+          await ticketChannel.send(welcomePayload).catch(() => {});
+        }
 
-        await interaction.editReply({ content: LocalizationService.get('ticket_created', lang, { channel: ticketChannel.toString() }) });
-
+        await interaction.editReply({
+          content: LocalizationService.get('ticket_created', lang, { channel: ticketChannel.toString() }),
+        });
       } catch (error) {
         console.error('Error creating ticket:', error);
-        await interaction.editReply({ content: LocalizationService.get('ticket_error_create', lang) });
+        await interaction.editReply({ content: LocalizationService.get('ticket_error_create', lang) }).catch(() => {});
       }
       return;
     }
 
-    // 4. Ticket Close Button
-    if (interaction.customId === 'ticket_close') {
-        if (!interaction.channel.name.includes('ticket')) {
-             return interaction.reply({ content: LocalizationService.get('ticket_command_only', lang), ephemeral: true });
-        }
-        
-        await interaction.reply({ content: LocalizationService.get('ticket_closing', lang) });
-        
+    // 4. Ticket Close Button (handles both legacy 'ticket_close' and 'ticket_close_<id>')
+    if (interaction.customId === 'ticket_close' || interaction.customId.startsWith('ticket_close_')) {
+      const ticket = await Ticket.findOne({ channelId: interaction.channel.id, status: 'Open' });
+      if (!ticket) {
+        return interaction.reply({
+          content: LocalizationService.get('ticket_command_only', lang),
+          flags: MessageFlags.Ephemeral,
+        });
+      }
+
+      const panel = ticket.panelId ? await TicketPanel.findById(ticket.panelId).lean().catch(() => null) : null;
+      const isOpener = ticket.openerId === interaction.user.id;
+      const isStaff = panel?.supportRoleId && interaction.member.roles?.cache?.has(panel.supportRoleId);
+      const isAdmin = interaction.member.permissions?.has(PermissionFlagsBits.ManageChannels);
+
+      if (!isOpener && !isStaff && !isAdmin) {
+        return interaction.reply({
+          content: '❌ Only the ticket creator or staff can close this ticket.',
+          flags: MessageFlags.Ephemeral,
+        });
+      }
+
+      await interaction.reply({ content: LocalizationService.get('ticket_closing', lang) });
+
+      try {
+        // Mark closed in DB without storing room messages
+        ticket.status = 'Closed';
+        ticket.closedAt = new Date();
+        await ticket.save();
+
+        // Optionally DM a lightweight recent-messages summary without persisting to MongoDB
         try {
-          // Fetch messages for transcript
-          let messages = [];
-          let lastId;
-          
-          while (true) {
-            const options = { limit: 100 };
-            if (lastId) options.before = lastId;
-            
-            const fetched = await interaction.channel.messages.fetch(options);
-            messages.push(...fetched.values());
-            lastId = fetched.last()?.id;
-            
-            if (fetched.size !== 100) break;
-          }
-          
-          messages = messages.reverse(); // Chronological order
+          const recent = await interaction.channel.messages.fetch({ limit: 50 });
+          const lines = [...recent.values()]
+            .reverse()
+            .filter(m => m.content || m.attachments.size > 0)
+            .map(m => `[${new Date(m.createdTimestamp).toISOString()}] ${m.author.tag}: ${m.content || '[attachment]'}`);
 
-          const transcriptData = messages.map(m => ({
-            authorId: m.author.id,
-            authorTag: m.author.tag,
-            content: m.content,
-            timestamp: m.createdTimestamp,
-            embeds: m.embeds,
-            attachments: m.attachments.map(a => a.url)
-          }));
-
-          // Update Ticket in DB
-          const ticket = await Ticket.findOne({ channelId: interaction.channel.id });
-          if (ticket) {
-            ticket.transcript = transcriptData;
-            ticket.status = 'Closed';
-            ticket.closedAt = new Date();
-            await ticket.save();
-
-            // DM Transcript to Opener
-            try {
-               const opener = await interaction.client.users.fetch(ticket.openerId);
-               if (opener) {
-                 await opener.send({ 
-                   content: LocalizationService.get('ticket_transcript_dm', lang, { channel: interaction.channel.name, guild: interaction.guild.name }),
-                   files: [{
-                     attachment: Buffer.from(messages.map(m => `[${new Date(m.createdTimestamp).toLocaleString()}] ${m.author.tag}: ${m.content}`).join('\n')),
-                     name: `transcript-${interaction.channel.name}.txt`
-                   }]
-                 });
-               }
-            } catch (dmError) {
-               console.log('Could not DM transcript:', dmError);
+          if (lines.length > 0) {
+            const opener = await interaction.client.users.fetch(ticket.openerId).catch(() => null);
+            if (opener) {
+              await opener.send({
+                content: LocalizationService.get('ticket_transcript_dm', lang, {
+                  channel: interaction.channel.name,
+                  guild: interaction.guild.name,
+                }),
+                files: [{
+                  attachment: Buffer.from(lines.join('\n')),
+                  name: `transcript-${interaction.channel.name}.txt`,
+                }],
+              }).catch(() => {});
             }
           }
-
-          setTimeout(() => {
-              interaction.channel.delete().catch(console.error);
-          }, 5000);
-
-        } catch (error) {
-          console.error('Error closing ticket:', error);
-          await interaction.followUp({ content: LocalizationService.get('ticket_error_close', lang) });
-          setTimeout(() => {
-             interaction.channel.delete().catch(console.error);
-          }, 5000);
+        } catch {
+          // Ignore DM failures
         }
-        return;
+
+        setTimeout(() => {
+          interaction.channel.delete().catch(() => {});
+        }, 5000);
+      } catch (error) {
+        console.error('Error closing ticket:', error);
+        await interaction.followUp({ content: LocalizationService.get('ticket_error_close', lang) }).catch(() => {});
+        setTimeout(() => {
+          interaction.channel.delete().catch(() => {});
+        }, 5000);
+      }
+      return;
     }
   }
 

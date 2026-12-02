@@ -28,7 +28,33 @@ router.get('/:guildId/active', ...gate, async (req, res) => {
   try {
     const { guildId } = req.params;
     const tickets = await Ticket.find({ guildId, status: 'Open' }).sort({ createdAt: -1 }).lean();
-    res.json(tickets);
+
+    const client = getClient();
+    const guild = client.guilds.cache.get(guildId);
+    if (!guild || tickets.length === 0) {
+      return res.json(tickets);
+    }
+
+    const active = [];
+    const staleIds = [];
+
+    for (const t of tickets) {
+      const ch = guild.channels.cache.get(t.channelId);
+      if (ch) {
+        active.push({ ...t, channelName: ch.name });
+      } else {
+        staleIds.push(t._id);
+      }
+    }
+
+    if (staleIds.length > 0) {
+      await Ticket.updateMany(
+        { _id: { $in: staleIds } },
+        { $set: { status: 'Closed', closedAt: new Date() } }
+      ).catch(() => {});
+    }
+
+    res.json(active);
   } catch (error) {
     console.error('Error fetching active tickets:', error);
     res.status(500).json({ error: 'Failed to fetch active tickets' });
@@ -52,46 +78,34 @@ router.post('/:guildId/close/:ticketId', ...gate, async (req, res) => {
     const client = getClient();
     const guild = client.guilds.cache.get(guildId);
     if (guild) {
-      const channel = guild.channels.cache.get(ticket.channelId);
+      const channel =
+        guild.channels.cache.get(ticket.channelId) ||
+        (await guild.channels.fetch(ticket.channelId).catch(() => null));
       if (channel) {
-        // Trigger the close logic via deletion or simulating the event
-        // Ideally, we reuse the close logic. For now, we'll just delete the channel and update DB.
-        // But we want the transcript! 
-        // We can't easily reuse the interaction logic here without refactoring.
-        // Let's just do a basic close: Update DB, Delete Channel.
-        // Transcript might be missed if we don't fetch messages here.
-        
         try {
-           // Fetch messages for transcript (Simplified version)
-           let messages = await channel.messages.fetch({ limit: 100 });
-           messages = messages.reverse();
-           
-           const transcriptData = messages.map(m => ({
-            authorId: m.author.id,
-            authorTag: m.author.tag,
-            content: m.content,
-            timestamp: m.createdTimestamp,
-            embeds: m.embeds,
-            attachments: m.attachments.map(a => a.url)
-          }));
+          // Optionally DM a lightweight summary of recent messages without storing in MongoDB
+          const recent = await channel.messages.fetch({ limit: 50 }).catch(() => null);
+          if (recent && recent.size > 0) {
+            const lines = [...recent.values()]
+              .reverse()
+              .filter(m => m.content || m.attachments.size > 0)
+              .map(m => `[${new Date(m.createdTimestamp).toISOString()}] ${m.author.tag}: ${m.content || '[attachment]'}`);
 
-          ticket.transcript = transcriptData;
-          
-          // Try to DM user
-          try {
-            const opener = await client.users.fetch(ticket.openerId);
-            if (opener) {
-              await opener.send({ 
-                content: `Your ticket **${channel.name}** in **${guild.name}** has been closed by an admin via Dashboard.`,
-                files: [{
-                  attachment: Buffer.from(messages.map(m => `[${new Date(m.createdTimestamp).toLocaleString()}] ${m.author.tag}: ${m.content}`).join('\n')),
-                  name: `transcript-${channel.name}.txt`
-                }]
-              });
+            if (lines.length > 0) {
+              const opener = await client.users.fetch(ticket.openerId).catch(() => null);
+              if (opener) {
+                await opener.send({
+                  content: `Your ticket **${channel.name}** in **${guild.name}** has been closed by an admin via Dashboard.`,
+                  files: [{
+                    attachment: Buffer.from(lines.join('\n')),
+                    name: `transcript-${channel.name}.txt`,
+                  }],
+                }).catch(() => {});
+              }
             }
-          } catch (e) {}
+          }
 
-          await channel.delete();
+          await channel.delete().catch(() => {});
         } catch (err) {
           console.error('Error cleaning up discord ticket:', err);
         }
@@ -141,9 +155,11 @@ router.post('/:guildId', ...gate, async (req, res) => {
       return res.status(404).json({ error: 'Guild not found' });
     }
 
-    // Get Channel
-    const channel = guild.channels.cache.get(channelId);
-    if (!channel || channel.type !== ChannelType.GuildText) {
+    // Get Channel (supports Text and Announcement channels)
+    const channel =
+      guild.channels.cache.get(channelId) ||
+      (await guild.channels.fetch(channelId).catch(() => null));
+    if (!channel || (channel.type !== ChannelType.GuildText && channel.type !== ChannelType.GuildAnnouncement)) {
       return res.status(400).json({ error: 'Invalid text channel' });
     }
 
@@ -153,11 +169,6 @@ router.post('/:guildId', ...gate, async (req, res) => {
       .setDescription(embedDescription || 'Click the button below to open a support ticket.')
       .setColor(embedColor || '#5865F2');
 
-    // Create Button
-    // We'll generate a temporary ID, but we will save the panel first to get the _id
-    // Actually, we need the _id for the customId: `ticket_create_${panel._id}`
-    
-    // So save to DB first (without messageId)
     const panel = new TicketPanel({
       guildId,
       name,
@@ -166,7 +177,7 @@ router.post('/:guildId', ...gate, async (req, res) => {
       embedDescription,
       embedColor,
       buttonText,
-      buttonEmoji,
+      buttonEmoji: buttonEmoji || '🎫',
       buttonStyle,
       supportRoleId,
       ticketCategory,
@@ -189,24 +200,38 @@ router.post('/:guildId', ...gate, async (req, res) => {
       .setLabel(buttonText || 'Open Ticket')
       .setStyle(styleEnum);
 
-    if (buttonEmoji) {
-      button.setEmoji(buttonEmoji);
+    if (buttonEmoji && buttonEmoji.trim()) {
+      try {
+        button.setEmoji(buttonEmoji.trim());
+      } catch {
+        // Ignore invalid emoji string
+      }
     }
 
     const row = new ActionRowBuilder().addComponents(button);
 
-    // Send Message
-    const message = await sendBrandedMessage(
-      channel,
-      {
-        embeds: [embed],
-        components: [row]
-      },
-      {
-        guildId,
-        useWebhook: false,
+    // Send Message to selected channel (rollback DB if Discord send fails)
+    let message;
+    try {
+      message = await sendBrandedMessage(
+        channel,
+        {
+          embeds: [embed],
+          components: [row]
+        },
+        {
+          guildId,
+          useWebhook: false,
+        }
+      );
+    } catch (sendErr) {
+      try {
+        message = await channel.send({ embeds: [embed], components: [row] });
+      } catch (fallbackErr) {
+        await TicketPanel.deleteOne({ _id: savedPanel._id }).catch(() => {});
+        throw fallbackErr;
       }
-    );
+    }
 
     // Update panel with messageId
     savedPanel.messageId = message.id;

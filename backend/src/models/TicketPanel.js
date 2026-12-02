@@ -27,4 +27,6 @@ const ticketPanelSchema = new mongoose.Schema({
   createdAt: { type: Date, default: Date.now }
 });
 
+ticketPanelSchema.index({ guildId: 1, createdAt: -1 });
+
 export const TicketPanel = mongoose.model('TicketPanel', ticketPanelSchema);

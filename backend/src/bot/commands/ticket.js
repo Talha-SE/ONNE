@@ -1,4 +1,4 @@
-import { SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelType, PermissionFlagsBits } from 'discord.js';
+import { SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelType, PermissionFlagsBits, MessageFlags } from 'discord.js';
 import { Ticket } from '../../models/Ticket.js';
 import { getGuildSettingsFull } from '../../services/cacheService.js';
 import { sendBrandedMessage } from '../../services/brandingMessenger.js';
@@ -58,7 +58,7 @@ export async function execute(interaction) {
     }
   } catch (error) {
     console.error('[Ticket] Error:', error);
-    const payload = { content: '❌ Something went wrong.', ephemeral: true };
+    const payload = { content: '❌ Something went wrong.', flags: MessageFlags.Ephemeral };
     if (interaction.deferred || interaction.replied) {
       return interaction.editReply(payload);
     }
@@ -72,15 +72,22 @@ async function handleOpen(interaction) {
   const guild = interaction.guild;
   const guildId = guild.id;
 
+  await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+
   const existing = await Ticket.findOne({ guildId, openerId: interaction.user.id, status: 'Open' });
   if (existing) {
-    return interaction.reply({
-      content: `⚠️ You already have an open ticket: <#${existing.channelId}>\nUse \`/ticket close\` to close it first.`,
-      ephemeral: true,
-    });
+    const existingChannel =
+      guild.channels.cache.get(existing.channelId) ||
+      (await guild.channels.fetch(existing.channelId).catch(() => null));
+    if (existingChannel) {
+      return interaction.editReply({
+        content: `⚠️ You already have an open ticket: <#${existing.channelId}>\nUse \`/ticket close\` to close it first.`,
+      });
+    }
+    existing.status = 'Closed';
+    existing.closedAt = new Date();
+    await existing.save();
   }
-
-  await interaction.deferReply({ ephemeral: true });
 
   // Get or create category
   let category = guild.channels.cache.find(c => c.name === TICKET_CATEGORY_NAME && c.type === ChannelType.GuildCategory);
@@ -138,17 +145,12 @@ async function handleOpen(interaction) {
       .setStyle(ButtonStyle.Danger)
   );
 
-  await sendBrandedMessage(channel, { embeds: [embed], components: [closeRow] }, { allowWebhookWithComponents: true });
-
-  // Close button handler
-  const collector = channel.createMessageComponentCollector({
-    filter: i => i.customId === `ticket_close_${ticket._id}`,
-    time: 86400000,
-  });
-
-  collector.on('collect', async (btn) => {
-    await doClose(btn, ticket._id, btn.user, interaction.client);
-  });
+  const welcomePayload = { embeds: [embed], components: [closeRow] };
+  try {
+    await sendBrandedMessage(channel, welcomePayload, { guildId, useWebhook: false });
+  } catch {
+    await channel.send(welcomePayload).catch(() => {});
+  }
 
   await interaction.editReply({ content: `✅ Ticket opened: <#${channel.id}>` });
 }
@@ -159,12 +161,12 @@ async function handleClose(interaction) {
   if (!ticket) {
     return interaction.reply({
       content: '❌ This isn\'t an open ticket channel.\n\n**Tip:** Use `/ticket close` inside the ticket channel you want to close.',
-      ephemeral: true,
+      flags: MessageFlags.Ephemeral,
     });
   }
 
   if (ticket.openerId !== interaction.user.id && !interaction.member.permissions.has(PermissionFlagsBits.Administrator)) {
-    return interaction.reply({ content: '❌ Only the ticket creator or an admin can close this ticket.', ephemeral: true });
+    return interaction.reply({ content: '❌ Only the ticket creator or an admin can close this ticket.', flags: MessageFlags.Ephemeral });
   }
 
   await doClose(interaction, ticket._id, interaction.user, interaction.client);
@@ -198,7 +200,7 @@ async function handleList(interaction) {
   const tickets = await Ticket.find({ guildId: interaction.guild.id, status: 'Open' }).sort({ createdAt: -1 }).limit(25);
 
   if (tickets.length === 0) {
-    return interaction.reply({ content: '📭 **No open tickets.**\n\nUsers can create one with `/ticket open`', ephemeral: true });
+    return interaction.reply({ content: '📭 **No open tickets.**\n\nUsers can create one with `/ticket open`', flags: MessageFlags.Ephemeral });
   }
 
   const list = tickets.map((t, i) => {
@@ -212,20 +214,20 @@ async function handleList(interaction) {
     .setColor(0x5865f2)
     .setTimestamp();
 
-  await interaction.reply({ embeds: [embed], ephemeral: true });
+  await interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral });
 }
 
 // ─── ADD ─────────────────────────────────────────────────────────
 async function handleAdd(interaction) {
   const ticket = await Ticket.findOne({ channelId: interaction.channel.id, status: 'Open' });
   if (!ticket) {
-    return interaction.reply({ content: '❌ This isn\'t an open ticket channel.', ephemeral: true });
+    return interaction.reply({ content: '❌ This isn\'t an open ticket channel.', flags: MessageFlags.Ephemeral });
   }
 
   const user = interaction.options.getUser('user');
   const member = await interaction.guild.members.fetch(user.id).catch(() => null);
   if (!member) {
-    return interaction.reply({ content: '❌ That user isn\'t in this server.', ephemeral: true });
+    return interaction.reply({ content: '❌ That user isn\'t in this server.', flags: MessageFlags.Ephemeral });
   }
 
   await interaction.channel.permissionOverwrites.edit(user.id, {
@@ -239,12 +241,12 @@ async function handleAdd(interaction) {
 async function handleRemove(interaction) {
   const ticket = await Ticket.findOne({ channelId: interaction.channel.id, status: 'Open' });
   if (!ticket) {
-    return interaction.reply({ content: '❌ This isn\'t an open ticket channel.', ephemeral: true });
+    return interaction.reply({ content: '❌ This isn\'t an open ticket channel.', flags: MessageFlags.Ephemeral });
   }
 
   const user = interaction.options.getUser('user');
   if (user.id === ticket.openerId) {
-    return interaction.reply({ content: '❌ You can\'t remove the ticket creator. Use `/ticket close` instead.', ephemeral: true });
+    return interaction.reply({ content: '❌ You can\'t remove the ticket creator. Use `/ticket close` instead.', flags: MessageFlags.Ephemeral });
   }
 
   await interaction.channel.permissionOverwrites.edit(user.id, { ViewChannel: false });

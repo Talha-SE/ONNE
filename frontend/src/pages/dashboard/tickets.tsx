@@ -15,7 +15,10 @@ import {
   MousePointer,
   Clock,
   MessageCircle,
-  AlertCircle
+  AlertCircle,
+  BookOpen,
+  ChevronDown,
+  ChevronUp
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { fetchTicketPanels, createTicketPanel, deleteTicketPanel, fetchGuildChannels, fetchGuildRoles, fetchActiveTickets, closeTicket } from '@/utils/api';
@@ -32,6 +35,9 @@ export default function Tickets() {
   const [categories, setCategories] = useState<any[]>([]);
   const [roles, setRoles] = useState<any[]>([]);
   const [showModal, setShowModal] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [tutorialEnabled, setTutorialEnabled] = useState(false);
+  const [tutorialExpanded, setTutorialExpanded] = useState(true);
   const [trialLoading, setTrialLoading] = useState(false);
   const { loading: gateLoading, access, startTrial, refresh: refreshGate } = useFeatureGate('tickets', selectedGuildId);
   const isLocked = !!access && !access.allowed;
@@ -43,7 +49,7 @@ export default function Tickets() {
     embedDescription: 'Click the button below to open a support ticket.',
     embedColor: '#5865F2',
     buttonText: 'Open Ticket',
-    buttonEmoji: 'Ã°Å¸Å½Â«',
+    buttonEmoji: '🎫',
     buttonStyle: 'Primary',
     supportRoleId: '',
     ticketCategory: '',
@@ -58,9 +64,17 @@ export default function Tickets() {
       setSelectedGuildId(localStorage.getItem('saya_selected_guild'));
     };
 
+    const syncTutorial = () => {
+      setTutorialEnabled(localStorage.getItem('saya_tutorial_enabled') === 'true');
+    };
     syncSelectedGuild();
+    syncTutorial();
     window.addEventListener('guildChanged', syncSelectedGuild);
-    return () => window.removeEventListener('guildChanged', syncSelectedGuild);
+    window.addEventListener('tutorialModeChanged', syncTutorial);
+    return () => {
+      window.removeEventListener('guildChanged', syncSelectedGuild);
+      window.removeEventListener('tutorialModeChanged', syncTutorial);
+    };
   }, []);
 
   const loadData = useCallback(async () => {
@@ -116,14 +130,15 @@ export default function Tickets() {
     const savedGuildId = localStorage.getItem('saya_selected_guild');
     if (!savedGuildId) return;
 
-    if (!newPanel.name || !newPanel.channelId) {
-      alert('Please fill in Name and Channel');
+    if (!newPanel.name.trim() || !newPanel.channelId) {
+      toast.error('Please enter a panel name and select a channel.');
       return;
     }
 
     try {
-      setLoading(true);
+      setSubmitting(true);
       await createTicketPanel(savedGuildId, newPanel);
+      toast.success('Ticket panel created and posted to Discord!');
       setShowModal(false);
       setNewPanel({
         name: '',
@@ -132,7 +147,7 @@ export default function Tickets() {
         embedDescription: 'Click the button below to open a support ticket.',
         embedColor: '#5865F2',
         buttonText: 'Open Ticket',
-        buttonEmoji: 'Ã°Å¸Å½Â«',
+        buttonEmoji: '🎫',
         buttonStyle: 'Primary',
         supportRoleId: '',
         ticketCategory: '',
@@ -140,10 +155,11 @@ export default function Tickets() {
         welcomeMessage: 'Hello {user}, a staff member will be with you shortly.'
       });
       await loadData();
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error creating panel:', error);
-      alert('Failed to create ticket panel');
-      setLoading(false);
+      toast.error(error?.response?.data?.error || 'Failed to create ticket panel');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -151,31 +167,36 @@ export default function Tickets() {
     const savedGuildId = localStorage.getItem('saya_selected_guild');
     if (!savedGuildId) return;
 
-    if (!confirm('Are you sure you want to delete this ticket panel? This will also try to delete the message in Discord.')) return;
+    if (!confirm('Are you sure you want to delete this ticket panel? This will also remove the panel message in Discord.')) return;
 
     try {
-      setLoading(true);
+      setSubmitting(true);
       await deleteTicketPanel(savedGuildId, panelId);
+      toast.success('Ticket panel deleted');
       await loadData();
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error deleting panel:', error);
-      setLoading(false);
+      toast.error(error?.response?.data?.error || 'Failed to delete ticket panel');
+    } finally {
+      setSubmitting(false);
     }
   };
 
   const handleCloseTicket = async (ticketId: string) => {
     const savedGuildId = localStorage.getItem('saya_selected_guild');
     if (!savedGuildId) return;
-    if (!confirm('Are you sure you want to force close this ticket? This will delete the channel and save a transcript.')) return;
+    if (!confirm('Force close this ticket? This will delete the private ticket channel in Discord.')) return;
 
     try {
-      setLoading(true);
+      setSubmitting(true);
       await closeTicket(savedGuildId, ticketId);
+      toast.success('Ticket closed');
       await loadData();
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error closing ticket:', error);
-      alert('Failed to close ticket');
-      setLoading(false);
+      toast.error(error?.response?.data?.error || 'Failed to close ticket');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -216,6 +237,45 @@ export default function Tickets() {
             </button>
           )}
         </div>
+
+        {/* Tutorial Banner */}
+        {(tutorialEnabled || panels.length === 0) && (
+          <div className="bg-blue-500/10 border border-blue-500/20 rounded-2xl p-4">
+            <button
+              type="button"
+              onClick={() => setTutorialExpanded(v => !v)}
+              className="w-full flex items-center justify-between text-left"
+            >
+              <div className="flex items-center gap-2.5">
+                <BookOpen className="w-4 h-4 text-blue-500 shrink-0" />
+                <span className="text-sm font-bold text-gray-900 dark:text-white">
+                  Quick Guide — How Ticket Panels Work
+                </span>
+              </div>
+              {tutorialExpanded ? (
+                <ChevronUp className="w-4 h-4 text-gray-400" />
+              ) : (
+                <ChevronDown className="w-4 h-4 text-gray-400" />
+              )}
+            </button>
+            {tutorialExpanded && (
+              <div className="mt-3 grid grid-cols-1 md:grid-cols-3 gap-3 text-xs text-gray-600 dark:text-gray-300">
+                <div className="bg-white/60 dark:bg-gray-900/40 rounded-xl p-3 border border-gray-200/60 dark:border-gray-700/60">
+                  <span className="font-bold text-blue-600 dark:text-blue-400 block mb-1">1. Create &amp; Post Panel</span>
+                  Pick a channel, customize the embed &amp; button, and click <strong>Create Panel</strong>. Saya posts it directly in Discord.
+                </div>
+                <div className="bg-white/60 dark:bg-gray-900/40 rounded-xl p-3 border border-gray-200/60 dark:border-gray-700/60">
+                  <span className="font-bold text-blue-600 dark:text-blue-400 block mb-1">2. Private Support Rooms</span>
+                  Clicking the button creates a private channel visible only to the member and your Support Role.
+                </div>
+                <div className="bg-white/60 dark:bg-gray-900/40 rounded-xl p-3 border border-gray-200/60 dark:border-gray-700/60">
+                  <span className="font-bold text-blue-600 dark:text-blue-400 block mb-1">3. Persistent &amp; Lightweight</span>
+                  Panels and Close buttons keep working after bot restarts. Only ticket metadata is stored—never chat messages.
+                </div>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Tabs */}
         <div className="flex gap-2 border-b border-gray-200 dark:border-gray-700">
@@ -298,11 +358,11 @@ export default function Tickets() {
                   {/* Preview Mini */}
                   <div className="bg-[#36393f] p-4 rounded-lg mb-4 text-sm font-sans">
                     <div className="flex gap-3">
-                      <div className="w-10 h-10 rounded-full bg-blue-500 shrink-0"></div>
+                      <img src="/Sayalogo.png" alt="Saya" className="w-10 h-10 rounded-full object-cover shrink-0" />
                       <div className="flex-1">
                         <div className="flex items-baseline gap-2">
                            <span className="font-semibold text-white">Saya</span>
-                           <span className="text-xs text-gray-400">BOT</span>
+                           <span className="px-1.5 py-0.5 text-[10px] font-bold bg-[#5865f2] text-white rounded">APP</span>
                         </div>
                         <div className="mt-1 bg-[#2f3136] rounded border-l-4 p-3" style={{ borderLeftColor: panel.embedColor }}>
                           <div className="font-bold text-white mb-1">{panel.embedTitle}</div>
@@ -375,9 +435,9 @@ export default function Tickets() {
                            </div>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
-                           <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
-                             <Hash className="w-4 h-4" />
-                             {ticket.channelId}
+                           <div className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+                             <Hash className="w-4 h-4 text-gray-400" />
+                             <span>{ticket.channelName || ticket.channelId}</span>
                            </div>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
@@ -389,7 +449,8 @@ export default function Tickets() {
                         <td className="px-6 py-4 whitespace-nowrap text-right">
                            <button 
                              onClick={() => handleCloseTicket(ticket._id)}
-                             className="text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 font-medium text-sm flex items-center gap-1 justify-end"
+                             disabled={submitting}
+                             className="inline-flex items-center gap-1.5 text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 font-medium text-sm disabled:opacity-50"
                            >
                              <AlertCircle className="w-4 h-4" />
                              Close Ticket
@@ -430,7 +491,7 @@ export default function Tickets() {
                     {/* Basic Info */}
                     <div className="space-y-4">
                       <h4 className="text-xs font-bold uppercase text-gray-500 tracking-wider">General</h4>
-                      <div className="grid grid-cols-2 gap-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                           <label className="block text-sm font-medium mb-1 dark:text-gray-300">Panel Name</label>
                           <input
@@ -503,7 +564,7 @@ export default function Tickets() {
                       <h4 className="text-xs font-bold uppercase text-gray-500 tracking-wider flex items-center gap-2">
                         <MousePointer className="w-3 h-3" /> Button Style
                       </h4>
-                      <div className="grid grid-cols-2 gap-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                           <label className="block text-sm font-medium mb-1 dark:text-gray-300">Button Text</label>
                           <input
@@ -553,7 +614,7 @@ export default function Tickets() {
                       <h4 className="text-xs font-bold uppercase text-gray-500 tracking-wider flex items-center gap-2">
                         <Settings className="w-3 h-3" /> Ticket Logic
                       </h4>
-                      <div className="grid grid-cols-2 gap-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                           <label className="block text-sm font-medium mb-1 dark:text-gray-300">Ticket Category</label>
                           <select
@@ -613,10 +674,10 @@ export default function Tickets() {
                     </button>
                     <button
                       onClick={handleCreate}
-                      disabled={loading || !newPanel.name || !newPanel.channelId}
+                      disabled={submitting || !newPanel.name.trim() || !newPanel.channelId}
                       className="flex-1 px-4 py-3 bg-blue-600 text-white font-semibold rounded-xl hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-blue-600/20 transition-all"
                     >
-                      {loading ? 'Creating...' : 'Create Panel'}
+                      {submitting ? 'Creating...' : 'Create Panel'}
                     </button>
                   </div>
                 </div>
@@ -626,11 +687,11 @@ export default function Tickets() {
                   <h4 className="text-white/50 text-xs font-bold uppercase tracking-widest mb-6">Preview</h4>
                   <div className="w-full max-w-sm">
                     <div className="flex gap-3">
-                      <div className="w-10 h-10 rounded-full bg-blue-500 shrink-0"></div>
+                      <img src="/Sayalogo.png" alt="Saya" className="w-10 h-10 rounded-full object-cover shrink-0" />
                       <div className="flex-1">
                         <div className="flex items-baseline gap-2">
                            <span className="font-semibold text-white">Saya</span>
-                           <span className="text-xs text-gray-400">BOT</span>
+                           <span className="px-1.5 py-0.5 text-[10px] font-bold bg-[#5865f2] text-white rounded">APP</span>
                            <span className="text-xs text-gray-400">Today at 12:00 PM</span>
                         </div>
                         <div className="mt-1 bg-[#2f3136] rounded border-l-4 p-3 shadow-sm" style={{ borderLeftColor: newPanel.embedColor }}>
