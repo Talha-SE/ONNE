@@ -10,14 +10,15 @@ import {
   Type, Bell,
   AlertCircle, CheckCircle2, XCircle, Clock3, Bot, FileText,
   Plus, Filter,
-  Zap, Activity, ThumbsUp, MessageCircle
+  Zap, Activity, ThumbsUp, MessageCircle,
+  GraduationCap, ChevronLeft, ChevronRight
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   fetchAnnouncements, createAnnouncement, deleteAnnouncement,
   updateAnnouncement, togglePauseAnnouncement, skipNextOccurrence,
   fetchAnnouncementStats, fetchAnnouncementCalendar,
-  fetchAnnouncementTemplates, generateAIContent, fetchGuildChannels,
+  generateAIContent, fetchGuildChannels,
   fetchGuildRoles, fetchAnnouncementAudit
 } from '@/utils/api';
 import { useFeatureGate } from '@/hooks/useFeatureGate';
@@ -73,7 +74,6 @@ interface AnnouncementForm {
     author: { name: string; iconURL: string; url: string };
     fields: { name: string; value: string; inline: boolean }[];
   };
-  templateId: string | null;
   variables: Record<string, string>;
   recurrence: { endAfter: string; endBy: string; };
 }
@@ -89,7 +89,6 @@ const emptyForm: AnnouncementForm = {
   type: 'announcement',
   mentions: [],
   embed: { title: '', description: '', color: '#ec4899', image: '', thumbnail: '', footer: '', author: { name: '', iconURL: '', url: '' }, fields: [] },
-  templateId: null,
   variables: {},
   recurrence: { endAfter: '', endBy: '' },
 };
@@ -107,7 +106,6 @@ export default function Announcements() {
   const [activeTab, setActiveTab] = useState('content');
   const [viewMode, setViewMode] = useState<'list' | 'calendar' | 'stats'>('list');
   const [filterStatus, setFilterStatus] = useState('all');
-  const [templates, setTemplates] = useState<any[]>([]);
   const [stats, setStats] = useState<any>(null);
   const [calendarEvents, setCalendarEvents] = useState<any[]>([]);
   const [showPreview, setShowPreview] = useState(false);
@@ -117,8 +115,30 @@ export default function Announcements() {
   const [showAudit, setShowAudit] = useState(false);
   const [showCalendar, setShowCalendar] = useState(false);
   const [targetingLoadError, setTargetingLoadError] = useState<string | null>(null);
+  const [tutorialEnabled, setTutorialEnabled] = useState(true);
+  const [annGuideStep, setAnnGuideStep] = useState(0);
 
   const [form, setForm] = useState<AnnouncementForm>(emptyForm);
+
+  useEffect(() => {
+    setTutorialEnabled(localStorage.getItem('saya_tutorial_enabled') !== 'false');
+    const handleTutorialSync = (e: Event) => {
+      const custom = e as CustomEvent<boolean>;
+      if (typeof custom.detail === 'boolean') {
+        setTutorialEnabled(custom.detail);
+      } else {
+        setTutorialEnabled(localStorage.getItem('saya_tutorial_enabled') !== 'false');
+      }
+    };
+    window.addEventListener('tutorialModeChanged', handleTutorialSync);
+    return () => window.removeEventListener('tutorialModeChanged', handleTutorialSync);
+  }, []);
+
+  const disableTutorialFromPage = () => {
+    setTutorialEnabled(false);
+    localStorage.setItem('saya_tutorial_enabled', 'false');
+    window.dispatchEvent(new CustomEvent('tutorialModeChanged', { detail: false }));
+  };
 
   const { loading: gateLoading, access, startTrial, refresh: refreshGate } = useFeatureGate('announcements', selectedGuildId);
   const isLocked = !!access && !access.allowed;
@@ -129,11 +149,10 @@ export default function Announcements() {
     silent ? setRefreshing(true) : setLoading(true);
     setTargetingLoadError(null);
     try {
-      const [annResult, chResult, roleResult, tplResult] = await Promise.allSettled([
+      const [annResult, chResult, roleResult] = await Promise.allSettled([
         fetchAnnouncements(selectedGuildId, { limit: 100 }),
         fetchGuildChannels(selectedGuildId),
         fetchGuildRoles(selectedGuildId),
-        fetchAnnouncementTemplates(),
       ]);
 
       // Announcements are critical — if this fails, show error
@@ -158,11 +177,6 @@ export default function Announcements() {
         targetingErrors.push(roleResult.reason?.response?.data?.error || roleResult.reason?.message || 'Failed to load roles');
       }
       setTargetingLoadError(targetingErrors.length > 0 ? targetingErrors.join('; ') : null);
-
-      // Templates are non-critical
-      if (tplResult.status === 'fulfilled') {
-        setTemplates(tplResult.value || []);
-      }
 
       setLastRefreshedAt(new Date());
     } catch (error: any) {
@@ -326,7 +340,6 @@ export default function Announcements() {
         author: ann.embed?.author || { name: '', iconURL: '', url: '' },
         fields: ann.embed?.fields || [],
       },
-      templateId: ann.templateId || null,
       variables: ann.variables || {},
       recurrence: {
         endAfter: ann.recurrence?.endAfter?.toString() || '',
@@ -336,6 +349,7 @@ export default function Announcements() {
     setEditingId(ann._id);
     setShowModal(true);
     setActiveTab('content');
+    setAnnGuideStep(0);
   };
 
   const loadAudit = async (id: string) => {
@@ -354,19 +368,19 @@ export default function Announcements() {
       <div className={`${isLocked ? 'pointer-events-none select-none opacity-90' : ''}`}>
 
         {/* Header */}
-        <div className="mb-8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div className="mb-6 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
-              <Megaphone className="w-8 h-8 text-pink-500" />
+            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white flex items-center gap-2.5">
+              <Megaphone className="w-7 h-7 sm:w-8 sm:h-8 text-pink-500 shrink-0" />
               Announcements
             </h1>
-            <p className="text-gray-600 dark:text-gray-400 mt-1">Schedule messages, set up recurring announcements with advanced timing</p>
+            <p className="text-sm sm:text-base text-gray-600 dark:text-gray-400 mt-1">Schedule messages and recurring announcements with timezone-aware timing</p>
           </div>
-          <div className="flex items-center gap-2 flex-wrap">
-            <div className="flex bg-gray-100 dark:bg-white/5 p-1 rounded-xl">
+          <div className="flex items-center gap-2.5 flex-wrap w-full lg:w-auto">
+            <div className="flex bg-gray-100 dark:bg-white/5 p-1 rounded-xl overflow-x-auto">
               {(['list', 'calendar', 'stats'] as const).map(v => (
                 <button key={v} onClick={() => { setViewMode(v); if (v !== 'calendar') setShowCalendar(false); }}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap
                     ${viewMode === v ? 'bg-white dark:bg-white/10 shadow text-pink-600 dark:text-pink-400' : 'text-gray-500'}`}>
                   {v === 'list' && <List className="w-3.5 h-3.5" />}
                   {v === 'calendar' && <CalendarDays className="w-3.5 h-3.5" />}
@@ -375,12 +389,40 @@ export default function Announcements() {
                 </button>
               ))}
             </div>
-            <button onClick={() => { setForm(emptyForm); setEditingId(null); setShowModal(true); setActiveTab('content'); }}
-              className="px-4 py-2 bg-pink-600 text-white rounded-xl hover:bg-pink-700 flex items-center gap-2 font-bold shadow-lg shadow-pink-500/20">
+            <button onClick={() => { setForm(emptyForm); setEditingId(null); setShowModal(true); setActiveTab('content'); setAnnGuideStep(0); }}
+              className="px-4 py-2 bg-pink-600 text-white rounded-xl hover:bg-pink-700 flex items-center gap-2 font-bold shadow-lg shadow-pink-500/20 text-sm whitespace-nowrap ml-auto sm:ml-0">
               <Plus className="w-4 h-4" /> New Announcement
             </button>
           </div>
         </div>
+
+        {/* Tutorial Mode Guide Banner */}
+        {tutorialEnabled && (
+          <div className="mb-6 p-4 rounded-2xl bg-emerald-500/[0.07] border border-emerald-500/20 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="flex items-start gap-3">
+              <div className="p-2 rounded-xl bg-emerald-500/15 text-emerald-500 shrink-0 mt-0.5">
+                <GraduationCap className="w-5 h-5" />
+              </div>
+              <div className="space-y-1 text-xs sm:text-sm text-gray-700 dark:text-gray-300">
+                <div className="font-bold text-emerald-600 dark:text-emerald-400">
+                  Tutorial Mode Active — How Announcements Work
+                </div>
+                <div className="grid sm:grid-cols-3 gap-2 pt-1 text-xs text-gray-600 dark:text-gray-400">
+                  <div><strong className="text-gray-800 dark:text-gray-200">1. Create:</strong> Click <em>New Announcement</em> to write a message or rich embed.</div>
+                  <div><strong className="text-gray-800 dark:text-gray-200">2. Target &amp; Time:</strong> Pick channels, mentions, and send now or schedule/repeat.</div>
+                  <div><strong className="text-gray-800 dark:text-gray-200">3. Track:</strong> Switch between <em>List</em>, <em>Calendar</em>, and <em>Stats</em> anytime.</div>
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={disableTutorialFromPage}
+              className="self-start lg:self-center shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 transition-colors"
+            >
+              Hide Guide
+            </button>
+          </div>
+        )}
 
         {/* List View */}
         {viewMode === 'list' && (
@@ -597,38 +639,85 @@ export default function Announcements() {
                   </button>
                 </div>
               </div>
-              <div className="flex flex-1 overflow-hidden">
-                <div className="w-56 bg-gray-50 dark:bg-black/20 border-r border-gray-100 dark:border-white/5 p-3 space-y-1">
+              <div className="flex flex-col md:flex-row flex-1 overflow-hidden">
+                <div className="md:w-56 bg-gray-50 dark:bg-black/20 border-b md:border-b-0 md:border-r border-gray-100 dark:border-white/5 p-2.5 sm:p-3 flex md:flex-col gap-1 overflow-x-auto shrink-0">
                   {[
                     { id: 'content', label: 'Content', icon: Type },
                     { id: 'embed', label: 'Embed Builder', icon: Sparkles },
                     { id: 'targeting', label: 'Channels & Mentions', icon: Hash },
                     { id: 'schedule', label: 'Schedule & Repeat', icon: Clock },
                     { id: 'advanced', label: 'Advanced', icon: Zap },
-                  ].map(tab => (
-                    <button key={tab.id} onClick={() => setActiveTab(tab.id)}
-                      className={`w-full flex items-center gap-3 p-2.5 rounded-xl text-sm font-bold transition-all
+                  ].map((tab, idx) => (
+                    <button key={tab.id} onClick={() => { setActiveTab(tab.id); setAnnGuideStep(idx); }}
+                      className={`md:w-full flex items-center gap-2.5 px-3 py-2 sm:p-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap shrink-0
                         ${activeTab === tab.id ? 'bg-pink-500 text-white shadow shadow-pink-500/20' : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-white/5'}`}>
-                      <tab.icon className="w-4 h-4" /> {tab.label}
+                      <tab.icon className="w-4 h-4 shrink-0" /> {tab.label}
                     </button>
                   ))}
                 </div>
-                <div className="flex-1 p-6 overflow-y-auto custom-scrollbar">
+                <div className="flex-1 p-4 sm:p-6 overflow-y-auto custom-scrollbar">
+                  {tutorialEnabled && (
+                    <div className="mb-4 p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="flex items-start gap-2.5 min-w-0">
+                        <GraduationCap className="w-5 h-5 text-emerald-500 shrink-0 mt-0.5" />
+                        <div className="min-w-0">
+                          <div className="text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
+                            Step {annGuideStep + 1} of 5 • Announcement Guide
+                          </div>
+                          <p className="text-xs text-gray-700 dark:text-gray-200 mt-0.5">
+                            {[
+                              'Write your announcement message (or use the AI generator) and check the live preview.',
+                              'Optional: Add a styled Discord Embed card with a title, description, color, or image.',
+                              'Select one or more target #channels and any roles/everyone you want to mention.',
+                              'Leave the date empty to send immediately, or pick a date, timezone, and repeat interval.',
+                              'Optionally enable Auto-Crosspost for Discord Announcement channels, then click Save & Launch!',
+                            ][annGuideStep]}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
+                        {annGuideStep > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const prev = Math.max(0, annGuideStep - 1);
+                              const tabs = ['content', 'embed', 'targeting', 'schedule', 'advanced'];
+                              setAnnGuideStep(prev);
+                              setActiveTab(tabs[prev]);
+                            }}
+                            className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-white/80 dark:bg-gray-800 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 flex items-center gap-1"
+                          >
+                            <ChevronLeft className="w-3.5 h-3.5" /> Back
+                          </button>
+                        )}
+                        {annGuideStep < 4 ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const next = Math.min(4, annGuideStep + 1);
+                              const tabs = ['content', 'embed', 'targeting', 'schedule', 'advanced'];
+                              setAnnGuideStep(next);
+                              setActiveTab(tabs[next]);
+                            }}
+                            className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 flex items-center gap-1"
+                          >
+                            Next <ChevronRight className="w-3.5 h-3.5" />
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={disableTutorialFromPage}
+                            className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700"
+                          >
+                            Finish Guide
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
                   {activeTab === 'content' && (
                     <div className="space-y-4 animate-in fade-in slide-in-from-right-4 duration-300">
-                      {templates.length > 0 && (
-                        <div>
-                          <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Templates</label>
-                          <div className="flex gap-2 flex-wrap">
-                            {templates.map((t: any) => (
-                              <button key={t.id} onClick={() => setForm(f => ({ ...f, content: t.content }))}
-                                className="px-3 py-1.5 text-xs font-bold bg-gray-100 dark:bg-white/5 rounded-lg hover:bg-pink-500/10 hover:text-pink-500 transition-all">
-                                {t.name}
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                      )}
                       <div className="p-4 bg-gradient-to-r from-purple-500/10 to-pink-500/10 rounded-xl border border-purple-500/20">
                         <div className="flex items-center gap-2 mb-2">
                           <Bot className="w-4 h-4 text-purple-500" />

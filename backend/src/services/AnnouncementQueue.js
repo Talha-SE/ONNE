@@ -13,6 +13,12 @@ function logQueueError(message, error) {
 }
 
 export function initQueue() {
+  if (!process.env.REDIS_URL) {
+    console.log('ℹ️ REDIS_URL not set — AnnouncementQueue skipped (using node-cron SchedulerService)');
+    announcementQueue = null;
+    return;
+  }
+
   try {
     announcementQueue = new Queue('announcements', REDIS_URL, {
       redis: {
