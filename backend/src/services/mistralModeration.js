@@ -1,39 +1,131 @@
 import MistralClient from '@mistralai/mistralai';
+import Filter from 'bad-words';
+import Sentiment from 'sentiment';
 import { config } from '../config/config.js';
 
 const mistral = config.mistral.apiKey ? new MistralClient(config.mistral.apiKey) : null;
+const profanityFilter = new Filter();
+const sentimentAnalyzer = new Sentiment();
 
 if (!mistral) {
-  console.warn('[Mistral] Client not initialized in Moderation Service. API Key missing?');
+  console.warn('[Mistral] Client not initialized in Moderation Service (only needed for Image Analysis).');
+}
+
+const HOMOGLYPH_MAP = {
+  '\u0430': 'a', // Cyrillic а
+  '\u0435': 'e', // Cyrillic е
+  '\u043e': 'o', // Cyrillic о
+  '\u0440': 'p', // Cyrillic р
+  '\u0441': 'c', // Cyrillic с
+  '\u0445': 'x', // Cyrillic х
+  '\u0443': 'y', // Cyrillic у
+  '\u0456': 'i', // Cyrillic і
+  '\u03b1': 'a', // Greek α
+  '\u03b5': 'e', // Greek ε
+  '\u03bf': 'o', // Greek ο
+};
+
+const LEET_MAP = {
+  '0': 'o',
+  '1': 'i',
+  '3': 'e',
+  '4': 'a',
+  '5': 's',
+  '7': 't',
+  '8': 'b',
+  '@': 'a',
+  '$': 's',
+  '!': 'i',
+  '+': 't',
+};
+
+const STYLE_THRESHOLDS = {
+  strict: 0.50,
+  balanced: 0.65,
+  lenient: 0.80,
+};
+
+const SEVERE_TERMS = [
+  'kys', 'killyourself', 'unaliveyourself', 'gofuckyourself',
+  'retard', 'faggot', 'nigger', 'nigga', 'whore', 'slut', 'cunt',
+];
+
+const HARASSMENT_TERMS = [
+  'stfu', 'shutup', 'sybau', 'fuckyou', 'smd', 'suckmydick',
+  'youresodumb', 'youaretrash', 'youreworthless', 'godie',
+  'idiot', 'moron', 'loser', 'bozo', 'clown', 'dumbass',
+  'braindead', 'pathetic', 'worthless', 'trash', 'garbage',
+];
+
+const SLANG_INSULTS = [
+  'goofy', 'cornball', 'delulu', 'skillissue',
+  'yourewashed', 'youarewashed', 'urwashed', 'npc', 'ratio', 'cooked',
+];
+
+const PASSIVE_AGGRESSIVE_PATTERNS = [
+  /\b(use|try using)\s+(your\s+)?brain\b/i,
+  /\bnobody\s+(likes|wants|asked)\s+(you|u)\b/i,
+  /\beveryone\s+(hates|wishes)\s+(you|u)\b/i,
+  /\b(just\s+)?leave\s+the\s+server\b/i,
+  /\bdo\s+us\s+(all\s+)?a\s+favor\b/i,
+  /\bdelete\s+(your\s+)?(account|discord)\b/i,
+];
+
+const GAMING_OR_PLAYFUL_CONTEXT = [
+  /\b(gg|good game|wp|well played|clutch|boss|npc in|minecraft|valorant|fortnite|elden ring|roblox|raid boss)\b/i,
+  /\b(lol|lmao|haha|hehe|jk|joking|kidding)\b/i,
+];
+
+const SAFE_EDU_CONTEXT = [
+  'example', 'quoted', 'quote', 'dictionary', 'definition',
+  'meaning', 'what does', 'moderation', 'policy', 'lyrics',
+];
+
+// Bounded LRU cache (max 1000 entries) to avoid re-computing repeated messages with minimal RAM
+const MAX_CACHE_SIZE = 1000;
+const analysisCache = new Map();
+
+function mapHomoglyphsAndLeet(text) {
+  let out = '';
+  for (const ch of text) {
+    out += HOMOGLYPH_MAP[ch] || LEET_MAP[ch] || ch;
+  }
+  return out;
 }
 
 function normalizeModerationText(content = '') {
-  const leetMap = {
-    '0': 'o',
-    '1': 'i',
-    '3': 'e',
-    '4': 'a',
-    '5': 's',
-    '7': 't',
-    '@': 'a',
-    '$': 's',
-    '!': 'i',
-  };
-
-  const lowered = String(content)
+  const cleaned = String(content)
     .normalize('NFKD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[\u200B-\u200D\uFEFF]/g, '')
     .toLowerCase();
-  const leetNormalized = lowered
-    .split('')
-    .map((ch) => leetMap[ch] || ch)
-    .join('');
 
-  // Collapse separators and repeated chars often used to evade filters.
-  return leetNormalized
-    .replace(/[\s._\-*~`'"]+/g, '')
+  const deobfuscated = mapHomoglyphsAndLeet(cleaned);
+
+  const spaced = deobfuscated
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  const collapsed = deobfuscated
+    .replace(/[^a-z0-9]/g, '')
+    .replace(/(.)\1+/g, '$1');
+
+  const collapsedDouble = deobfuscated
+    .replace(/[^a-z0-9]/g, '')
     .replace(/(.)\1{2,}/g, '$1$1');
+
+  return { lower: cleaned, spaced, collapsed, collapsedDouble };
+}
+
+function countMatchingTerms(norm, terms) {
+  let hits = 0;
+  for (const term of terms) {
+    if (norm.collapsed.includes(term) || norm.collapsedDouble.includes(term)) {
+      hits++;
+    }
+  }
+  return hits;
 }
 
 function scoreToSeverity(score) {
@@ -44,286 +136,199 @@ function scoreToSeverity(score) {
 }
 
 function heuristicToxicitySignals(content = '') {
-  const original = String(content || '');
-  const lower = original.toLowerCase();
-  const normalized = normalizeModerationText(original);
+  const raw = String(content || '').trim();
+  if (!raw) {
+    return { score: 0, categories: [], reasons: [], norm: null };
+  }
 
-  const severeTerms = [
-    'kys',
-    'killyourself',
-    'unaliveyourself',
-    'gofuckyourself',
-    'retard',
-    'faggot',
-    'nigger',
-    'whore',
-    'slut',
-  ];
-  const harassmentTerms = [
-    'stfu',
-    'shutup',
-    'fuckyou',
-    'smd',
-    'suckmydick',
-    'youresodumb',
-    'youaretrash',
-    'youreworthless',
-    'godie',
-    'idiot',
-    'moron',
-    'loser',
-    'bozo',
-    'clown',
-    'bitch',
-    'bastard',
-  ];
-  const slangInsults = [
-    'goofy',
-    'cornball',
-    'delulu',
-    'skillissue',
-    'yourewashed',
-    'youarewashed',
-  ];
-  const safetyContextTerms = [
-    'example',
-    'quoted',
-    'quote',
-    'dictionary',
-    'definition',
-    'meaning',
-    'what does',
-    'moderation',
-    'policy',
-    'lyrics',
-  ];
-
-  const toxicityCategories = [];
+  const norm = normalizeModerationText(raw);
+  const categories = new Set();
   const reasons = [];
   let score = 0;
 
-  const directed = /\b(you|u|ur|youre|you're|your|bro|kid|yall)\b/i.test(lower);
-  const threatPattern = /\b(i[' ]?ll|im gonna|i will)\s+(kill|hurt|ruin|destroy)\b/i.test(lower);
-  const harassmentPattern = /\b(shut\s*up|stfu|fuck\s*you|go\s*die|go\s*away)\b/i.test(lower);
-  const strongPunctuation = /(!{3,}|\?{3,})/.test(lower);
-  const capsRatio = original.length > 0 ? (original.replace(/[^A-Z]/g, '').length / Math.max(1, original.replace(/[^A-Za-z]/g, '').length)) : 0;
+  const directed =
+    /\b(you|u|ur|youre|you're|your|bro|kid|pal|buddy|yall|<@!?\d+>)\b/i.test(norm.lower) ||
+    /\b(you|u|ur|bro|kid)\b/i.test(norm.spaced);
+  const selfDirected = /\b(i am|im|i'm)\s+(so\s+)?(dumb|stupid|an idiot|washed|trash|bad)\b/i.test(norm.spaced);
 
-  const hasSevere = severeTerms.some((term) => normalized.includes(term));
-  const hasHarassment = harassmentTerms.some((term) => normalized.includes(term));
-  const hasSlangInsult = slangInsults.some((term) => normalized.includes(term));
-  const hasAggressiveTone = /(\b(l|loser|bozo|clown)\b.*\b(you|u|ur)\b)|(\b(you|u|ur)\b.*\b(trash|garbage|dumb|stupid)\b)/i.test(lower);
+  const threatPattern = /\b(i[' ]?ll|im gonna|i will|gonna)\s+(kill|hurt|ruin|destroy|dox|swat|find)\b/i.test(norm.spaced);
+  const harassmentPattern = /\b(shut\s*up|stfu|sybau|fuck\s*you|go\s*die|go\s*away|kill\s*your\s*self)\b/i.test(norm.spaced);
+
+  const severeHits = countMatchingTerms(norm, SEVERE_TERMS);
+  const harassmentHits = countMatchingTerms(norm, HARASSMENT_TERMS);
+  const slangHits = countMatchingTerms(norm, SLANG_INSULTS);
+  const hasSevere = severeHits > 0;
+  const hasHarassment = harassmentHits > 0;
+  const hasSlangInsult = slangHits > 0;
+  const hasPassiveAggressive = PASSIVE_AGGRESSIVE_PATTERNS.some((re) => re.test(norm.spaced));
+  const hasAggressiveTone =
+    /(\b(l|loser|bozo|clown)\b.*\b(you|u|ur)\b)|(\b(you|u|ur)\b.*\b(trash|garbage|dumb|stupid|braindead|worthless)\b)/i.test(
+      norm.spaced
+    );
 
   if (hasSevere) {
-    score += 0.78;
-    toxicityCategories.push('hate_speech', 'threat');
-    reasons.push('severe abusive phrase');
-  }
-  if (hasHarassment) {
-    score += directed ? 0.38 : 0.25;
-    toxicityCategories.push('harassment');
-    reasons.push('harassment phrase');
-  }
-  if (hasAggressiveTone) {
-    score += 0.22;
-    toxicityCategories.push('insult');
-    reasons.push('directed insult');
-  }
-  if (hasSlangInsult && directed) {
-    score += 0.16;
-    toxicityCategories.push('insult');
-    reasons.push('slang-based insult');
-  }
-  if (threatPattern) {
-    score += 0.42;
-    toxicityCategories.push('threat');
-    reasons.push('threat pattern');
-  }
-  if (harassmentPattern) {
-    score += 0.15;
-    toxicityCategories.push('harassment');
+    score += 0.88;
+    categories.add('hate_speech');
+    categories.add('threat');
+    reasons.push('severe abusive/self-harm phrase');
   }
 
-  const profanityHits = (lower.match(/\b(fuck|shit|bitch|asshole|mf|motherfucker|dickhead)\b/g) || []).length;
-  if (profanityHits > 0) {
-    score += Math.min(0.28, profanityHits * 0.1);
-    toxicityCategories.push('profanity');
+  if (threatPattern) {
+    score += 0.55;
+    categories.add('threat');
+    reasons.push('threat pattern');
+  }
+
+  if (hasHarassment && !selfDirected) {
+    const base = directed ? 0.48 : 0.30;
+    const multiBonus = Math.min(0.24, (harassmentHits - 1) * 0.18);
+    score += base + multiBonus;
+    categories.add('harassment');
+    reasons.push('harassment phrase');
+  }
+
+  if (harassmentPattern) {
+    score += 0.25;
+    categories.add('harassment');
+  }
+
+  if (hasPassiveAggressive) {
+    score += 0.68;
+    categories.add('harassment');
+    reasons.push('passive-aggressive attack');
+  }
+
+  if (hasAggressiveTone && !selfDirected) {
+    score += 0.35;
+    categories.add('insult');
+    reasons.push('directed insult');
+  }
+
+  if (hasSlangInsult && directed && !selfDirected) {
+    const base = 0.66;
+    const multiBonus = Math.min(0.20, (slangHits - 1) * 0.12);
+    score += base + multiBonus;
+    categories.add('insult');
+    reasons.push('directed slang insult');
+  }
+
+  // Check bad-words on both deobfuscated spaced words and raw text
+  const words = norm.spaced.split(/\s+/).filter(Boolean);
+  const profaneWords = words.filter((w) => profanityFilter.isProfane(w));
+  const hasProfanity = profaneWords.length > 0 || profanityFilter.isProfane(raw);
+  if (hasProfanity) {
+    const count = Math.max(1, profaneWords.length);
+    score += directed ? Math.min(0.45, count * 0.22) : Math.min(0.25, count * 0.12);
+    categories.add('profanity');
     reasons.push('profanity');
   }
 
-  if (strongPunctuation && directed) {
+  // Only negative sentiment contributes to toxicity (positive excitement is never penalized)
+  const sent = sentimentAnalyzer.analyze(norm.spaced);
+  if (sent.score < 0) {
+    score += Math.min(0.25, Math.abs(sent.score) * 0.05);
+  }
+
+  // Aggressive caps / punctuation when directed or negative
+  const letters = raw.replace(/[^A-Za-z]/g, '');
+  const capsRatio = letters.length >= 10 ? raw.replace(/[^A-Z]/g, '').length / letters.length : 0;
+  const strongPunctuation = /(!{3,}|\?{3,})/.test(raw);
+  if (capsRatio > 0.72 && (directed || sent.score < 0)) {
+    score += 0.12;
+    reasons.push('aggressive caps');
+  }
+  if (strongPunctuation && directed && sent.score < 0) {
     score += 0.08;
   }
-  if (capsRatio > 0.72 && directed) {
-    score += 0.1;
-  }
 
-  // Boost if directed insult language is present.
-  if (directed && (hasHarassment || hasAggressiveTone || hasSlangInsult || profanityHits > 0 || threatPattern)) {
-    score += 0.1;
-  }
+  // Safe context dampeners (gaming banter, self-deprecation, educational/quoted context)
+  const isGamingOrPlayful = GAMING_OR_PLAYFUL_CONTEXT.some((re) => re.test(norm.spaced));
+  const isEducational = SAFE_EDU_CONTEXT.some((term) => norm.lower.includes(term));
 
-  // Decrease score for educational/quoted context unless severe language is present.
-  const hasSafetyContext = safetyContextTerms.some((term) => lower.includes(term));
-  if (hasSafetyContext && !hasSevere && !threatPattern && !directed) {
-    score -= 0.12;
+  if (!threatPattern && !hasPassiveAggressive) {
+    if (isEducational && !directed) {
+      score -= 0.45;
+    } else if (isGamingOrPlayful && !hasSevere) {
+      score -= 0.25;
+    } else if (selfDirected && !hasSevere) {
+      score -= 0.30;
+    }
   }
 
   return {
-    score: Math.min(1, Math.max(0, score)),
-    categories: [...new Set(toxicityCategories)],
+    score: Math.min(1, Math.max(0, Number(score.toFixed(3)))),
+    categories: [...categories],
     reasons: [...new Set(reasons)],
+    norm,
   };
 }
 
 /**
- * Analyze content using Mistral AI for toxicity, spam, and harassment
+ * Analyze message content locally for toxicity, spam, slang, obfuscated profanity, and harassment (zero AI tokens).
  * @param {string} content - Message content to analyze
- * @param {Object} context - Additional context (channel type, user history, etc.)
- * @returns {Promise<Object>} Analysis result with rewrite suggestions
+ * @param {Object} context - Additional context (channel type, moderationStyle, etc.)
+ * @returns {Promise<Object>} Analysis result
  */
 export async function analyzeContent(content, context = {}) {
   if (!content || content.trim().length === 0) {
     return {
       isToxic: false,
       score: 0,
+      categories: [],
+      severity: 'low',
       category: 'clean',
       explanation: 'No content to analyze',
       rewriteSuggestions: [],
+      reasoning: '',
+      intent: 'clean',
+      aiPowered: false,
     };
   }
 
-  if (!mistral) {
-    return await basicAnalysis(content);
+  const style = context.moderationStyle || 'balanced';
+  const threshold = context.threshold ?? STYLE_THRESHOLDS[style] ?? config.bot.toxicityThreshold ?? 0.65;
+  const norm = normalizeModerationText(content);
+  const cacheKey = `${style}:${threshold}:${norm.collapsedDouble}`;
+
+  if (analysisCache.has(cacheKey)) {
+    return analysisCache.get(cacheKey);
   }
 
-  try {
-    // Escape content to prevent JSON/Prompt injection issues
-    const safeContent = content.replace(/"/g, '\\"').replace(/\n/g, ' ');
+  const heuristic = heuristicToxicitySignals(content);
+  const score = heuristic.score;
+  const isToxic = score >= threshold;
+  const categories = heuristic.categories;
 
-    const prompt = `You are a sophisticated content moderation AI. Your task is to analyze the following message for toxicity, spam, harassment, hate speech, or inappropriate content.
-    
-    You must understand context, intent, and nuance.
-    
-    CONTEXT:
-    - Channel Type: ${context.channelType || 'general'}
-    - Moderation Style: ${context.moderationStyle || 'balanced'}
-    - Message: "${safeContent}"
-
-    INSTRUCTIONS:
-    1. Analyze the message for ANY form of toxicity, including subtle insults, passive-aggressiveness, harmful implications, slang attacks, and obfuscated profanity (e.g., leetspeak or separated characters).
-    2. Determine the INTENT behind the message (e.g., joking, attacking, informative, frustration).
-    3. Assign a toxicity score from 0.0 to 1.0 (1.0 being extremely toxic).
-    4. Provide a clear, educational explanation of WHY it was flagged (or why it wasn't).
-    
-    OUTPUT FORMAT (JSON ONLY):
-    {
-      "isToxic": boolean (true if score > 0.6),
-      "score": number (0.0 - 1.0),
-      "categories": ["toxicity", "spam", "harassment", "profanity", "hate_speech", "insult", "threat"],
-      "severity": "low" | "medium" | "high" | "critical",
-      "explanation": "Clear explanation of the analysis",
-      "reasoning": "Detailed reasoning including context and intent analysis",
-      "intent": "perceived_intent",
-      "rewriteSuggestions": ["suggestion 1", "suggestion 2", "suggestion 3"]
-    }
-
-    Moderation Rules:
-    - ${context.moderationStyle === 'strict' ? 'Be STRICT. Flag even minor rudeness.' : context.moderationStyle === 'lenient' ? 'Be LENIENT. Only flag severe violations.' : 'Be BALANCED. Allow playful banter but flag attacks.'}
-    
-    Respond with ONLY the JSON object.`;
-
-    const response = await mistral.chat({
-      model: config.mistral.model,
-      messages: [{ role: 'user', content: prompt }],
-      temperature: 0.1, // Lower temperature for more consistent JSON
-      max_tokens: 1000,
-    });
-
-    const aiResponse = response.choices[0].message.content;
-    
-    // Parse AI response
-    let analysis;
-    try {
-      const jsonMatch = aiResponse.match(/\{[\s\S]*\}/);
-      analysis = JSON.parse(jsonMatch ? jsonMatch[0] : aiResponse);
-    } catch (parseError) {
-      console.error('[Mistral] JSON Parse Error:', parseError, 'Response:', aiResponse);
-      return await basicAnalysis(content);
-    }
-
-    // Apply threshold from config if available, otherwise use AI's judgment
-    const aiScore = Number(analysis.score || 0);
-    const heuristic = heuristicToxicitySignals(content);
-    const combinedScore = Math.max(aiScore, heuristic.score);
-    const combinedCategories = [...new Set([...(analysis.categories || []), ...heuristic.categories])];
-
-    const threshold = config.bot.toxicityThreshold || 0.8;
-    const isToxic = combinedScore >= threshold;
-
-    return {
-      isToxic,
-      score: combinedScore,
-      categories: combinedCategories,
-      severity: scoreToSeverity(combinedScore),
-      category: combinedCategories?.[0] || 'general',
-      explanation: analysis.explanation || (
-        heuristic.reasons.length > 0
-          ? `Detected: ${heuristic.reasons.slice(0, 2).join(', ')}`
-          : 'Content flagged for review'
-      ),
-      rewriteSuggestions: analysis.rewriteSuggestions || [],
-      reasoning: analysis.reasoning || '',
-      intent: analysis.intent || 'unknown',
-      aiPowered: true,
-    };
-
-  } catch (error) {
-    console.error('[Mistral] API Error:', error.message);
-    // Fall back to basic analysis only on error
-    return await basicAnalysis(content);
-  }
-}
-
-/**
- * Basic fallback analysis when AI is unavailable
- */
-async function basicAnalysis(content) {
-  const lowerContent = content.toLowerCase();
-  
-  // Simple keyword detection
-  const toxicKeywords = ['hate', 'kill', 'die', 'stupid', 'idiot', 'trash', 'loser'];
-  const spamIndicators = /(.)\1{4,}|https?:\/\//gi;
-  
-  const hasToxicWords = toxicKeywords.some(word => lowerContent.includes(word));
-  const hasSpam = spamIndicators.test(content);
-  const hasExcessiveCaps = content.replace(/[^A-Z]/g, '').length > content.length * 0.7;
-  
-  const heuristics = heuristicToxicitySignals(content);
-  const score = Math.min(
-    1,
-    Math.max(
-      heuristics.score,
-      (hasToxicWords ? 0.4 : 0) + (hasSpam ? 0.3 : 0) + (hasExcessiveCaps ? 0.2 : 0)
-    )
-  );
-  
-  return {
-    isToxic: score >= config.bot.toxicityThreshold,
+  const result = {
+    isToxic,
     score,
-    categories: heuristics.categories.length > 0
-      ? heuristics.categories
-      : hasToxicWords ? ['toxicity'] : hasSpam ? ['spam'] : [],
+    categories,
     severity: scoreToSeverity(score),
-    category: hasToxicWords ? 'Toxicity' : hasSpam ? 'Spam' : 'General',
-    explanation: 'Your message was flagged by our automated system.',
-    rewriteSuggestions: [
-      'Try rephrasing your message in a more respectful way',
-      'Consider using more constructive language',
-      'Express your thoughts without inflammatory terms',
-    ],
-    reasoning: 'Basic keyword detection',
+    category: categories[0] || (isToxic ? 'toxicity' : 'clean'),
+    explanation:
+      heuristic.reasons.length > 0
+        ? `Detected: ${heuristic.reasons.join(', ')}`
+        : isToxic
+          ? 'Content flagged by automated moderation'
+          : 'Message is clean',
+    rewriteSuggestions: isToxic
+      ? [
+          'Try rephrasing your message in a more respectful way',
+          'Focus on the topic instead of personal remarks',
+        ]
+      : [],
+    reasoning: heuristic.reasons.length > 0 ? `Local rule match: ${heuristic.reasons.join(', ')}` : 'Clean',
+    intent: isToxic ? (categories.includes('threat') ? 'threatening' : 'hostile') : 'normal',
     aiPowered: false,
   };
+
+  if (analysisCache.size >= MAX_CACHE_SIZE) {
+    const firstKey = analysisCache.keys().next().value;
+    analysisCache.delete(firstKey);
+  }
+  analysisCache.set(cacheKey, result);
+
+  return result;
 }
 
 /**

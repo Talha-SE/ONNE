@@ -583,7 +583,7 @@ export default function Moderation() {
         <div>
           <h1 className="text-3xl font-bold mb-2 text-foreground dark:text-white">Moderation Panel</h1>
           <p className="text-muted-foreground dark:text-gray-400">
-            Monitor and manage server moderation with AI-powered tools
+            Monitor and manage server moderation with smart automated tools
           </p>
         </div>
 
@@ -604,7 +604,7 @@ export default function Moderation() {
             trendUp={appeals.filter(a => a.status === 'pending').length === 0}
           />
           <StatsCard
-            title="AI Accuracy"
+            title="Detection Accuracy"
             value={`${Math.round(stats?.aiAccuracy || 100)}%`}
             icon={CheckCircle}
             color="green"
@@ -896,7 +896,7 @@ export default function Moderation() {
                   </div>
                   <div>
                     <h2 className="text-xl font-bold text-foreground dark:text-white">Auto-Moderation Rules</h2>
-                    <p className="text-sm text-muted-foreground dark:text-gray-400">AI-powered security enforcement</p>
+                    <p className="text-sm text-muted-foreground dark:text-gray-400">Automated smart security enforcement</p>
                   </div>
                 </div>
 
@@ -911,9 +911,9 @@ export default function Moderation() {
                         <div>
                           <div className="flex items-center">
                             <h3 className="font-bold text-foreground dark:text-white text-lg">Toxicity Detection</h3>
-                            <InfoPopover title="Toxicity Detection" description="Uses AI to analyze message sentiment. It can detect insults, hate speech, and harassment. Set the sensitivity threshold to determine how strict the AI should be." />
+                            <InfoPopover title="Toxicity Detection" description="Analyzes message sentiment, slang, obfuscated profanity, and harassment locally in real time without using AI tokens. Set the sensitivity threshold to determine how strict detection should be." />
                           </div>
-                          <p className="text-xs text-muted-foreground dark:text-gray-400">Nuanced AI sentiment analysis</p>
+                          <p className="text-xs text-muted-foreground dark:text-gray-400">Real-time smart toxicity &amp; slang analysis</p>
                         </div>
                       </div>
                       <label className="relative inline-flex items-center cursor-pointer">
